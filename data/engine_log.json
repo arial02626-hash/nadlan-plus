@@ -29,5 +29,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-07",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא נמצאו נתונים רשמיים עדכניים על נדל\"ן מסחרי"
+   },
+   {
+    "category": "mortgage",
+    "status": "published",
+    "reason": null
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: אין חומר חדש: הכתבה הרלוונטית על מכרזי רמ\"י מ-13.10 ישנה מדי"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: אין מקור עדכני וקריא מ-48 השעות האחרונות לשכירות: נתוני הלמ\"ס לא נגישים מהסביבה ואתר ice.co.il חסום; הנתונים הזמינים כבר שימשו בכתבת המשכנתאות"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

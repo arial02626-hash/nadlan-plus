@@ -24,6 +24,29 @@ css = (d / 'style.css').read_text(encoding='utf8')
 body = (d / 'body.html').read_text(encoding='utf8')
 src = {f: (d / f).read_text(encoding='utf8') for f in JS_FILES}
 js = "(() => {\n'use strict';\n" + '\n'.join(src.values()) + "\ninit();\n})();\n"
+
+def slim_js(code):
+    """הקטנה בטוחה בלי כלים חיצוניים: מוחק שורות שכולן הערה (// או בלוק /* */ שמתחיל בתחילת שורה), שורות ריקות ורווחים בתחילת שורה.
+    לא נוגע בתוך שורות קוד — מחרוזות ותבניות HTML נשארות כמו שהן (חוץ מהזחה בתחילת שורה בתבנית, שלא משנה את התצוגה)."""
+    out, in_block = [], False
+    for line in code.split('\n'):
+        t = line.strip()
+        if in_block:
+            if '*/' in t: in_block = False
+            continue
+        if t.startswith('/*'):
+            if '*/' not in t: in_block = True
+            continue
+        if not t or t.startswith('//'): continue
+        out.append(t)
+    return '\n'.join(out) + '\n'
+
+def slim_css(code):
+    code = re.sub(r'/\*.*?\*/', '', code, flags=re.S)
+    return '\n'.join(l.strip() for l in code.split('\n') if l.strip()) + '\n'
+
+import os as _os
+if not _os.environ.get('NO_SLIM'): js, css = slim_js(js), slim_css(css)
 DEMO = bool(re.search(r'demoMode:\s*true', src['app1.js']))
 cities = []
 for c in re.findall(r"city: '([^']+)'", src['app1.js']):

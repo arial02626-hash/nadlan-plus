@@ -1,0 +1,169 @@
+"""בונה את האתר מתוך src/ (להריץ: python src/build.py).
+
+מה נוצר בתיקייה הראשית:
+  index.html            — דף הבית
+  <עיר>.html            — דף לכל עיר (למשל tel-aviv.html), עם כותרת ותיאור משלו
+  assets/app.css, app.js — העיצוב והקוד, משותפים לכל הדפים (הדפדפן שומר אותם פעם אחת)
+  assets/icons/*.png    — אייקוני האפליקציה ותמונת שיתוף (נוצרים פעם אחת)
+  manifest.webmanifest, sw.js — התקנה כאפליקציה ועבודה בלי אינטרנט
+  robots.txt, sitemap.xml, 404.html — קידום בגוגל
+
+הגדרות בראש הקובץ: SITE_URL (כתובת האתר אחרי העלאה).
+"""
+import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
+
+# ===== הגדרות =====
+SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
+CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
+              'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
+JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js']
+
+d = pathlib.Path(__file__).parent
+root = d.parent
+css = (d / 'style.css').read_text(encoding='utf8')
+body = (d / 'body.html').read_text(encoding='utf8')
+src = {f: (d / f).read_text(encoding='utf8') for f in JS_FILES}
+js = "(() => {\n'use strict';\n" + '\n'.join(src.values()) + "\ninit();\n})();\n"
+DEMO = bool(re.search(r'demoMode:\s*true', src['app1.js']))
+cities = []
+for c in re.findall(r"city: '([^']+)'", src['app1.js']):
+    if c.startswith('ti-') or c in cities: continue
+    if c in CITY_SLUGS: cities.append(c)
+    else: print('אזהרה: אין כתובת באנגלית לעיר', c, '— להוסיף ל-CITY_SLUGS')
+
+# ===== קבצים משותפים (עם גרסה בשם, כדי שהדפדפן יטען מחדש רק כשמשהו השתנה) =====
+assets = root / 'assets'; (assets / 'icons').mkdir(parents=True, exist_ok=True)
+(assets / 'app.css').write_text(css, encoding='utf8'); (assets / 'app.js').write_text(js, encoding='utf8')
+VER = hashlib.sha1((css + js + body).encode('utf8')).hexdigest()[:10]
+
+# ===== אייקונים (ציור פשוט של הלוגו, בלי ספריות חיצוניות) =====
+def png(path, w, h, color_at):
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        for x in range(w): raw.extend(color_at(x, y))
+    def chunk(t, data): return struct.pack('>I', len(data)) + t + data + struct.pack('>I', zlib.crc32(t + data) & 0xffffffff)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
+
+BRAND, GOLD, LIGHT = (155, 84, 112), (226, 180, 124), (248, 238, 241)
+BARS = [(3, 23, 9, 15, GOLD, 1), (15, 14, 9, 24, (255, 255, 255), .78), (27, 5, 9, 33, (255, 255, 255), 1)]   # מתוך ה-favicon (44×40)
+def in_rrect(px, py, x, y, w, h, r):
+    if px < x or px > x + w or py < y or py > y + h: return False
+    cx, cy = min(max(px, x + r), x + w - r), min(max(py, y + r), y + h - r)
+    return (px - cx) ** 2 + (py - cy) ** 2 <= r * r
+
+def logo_icon(size, maskable=False, bg=BRAND, bars=BARS, round_bg=True):
+    logo = size * (.5 if maskable else .62); ox, oy = (size - logo) / 2, (size - logo * 40 / 44) / 2; k = logo / 44
+    def color(x, y):
+        acc = [0, 0, 0, 0]
+        for sx in (.25, .75):
+            for sy in (.25, .75):
+                px, py = x + sx, y + sy
+                if not maskable and round_bg and not in_rrect(px, py, 0, 0, size, size, size * .22): continue
+                c = list(bg) + [255]
+                lx, ly = (px - ox) / k, (py - oy) / k
+                for bx, by, bw, bh, bc, a in bars:
+                    if in_rrect(lx, ly, bx, by, bw, bh, 3): c = [round(bc[i] * a + c[i] * (1 - a)) for i in range(3)] + [255]
+                for i in range(4): acc[i] += c[i]
+        return bytes(round(v / 4) for v in acc)
+    return color
+
+ICONS = {'icon-192.png': (192, False), 'icon-512.png': (512, False), 'maskable-512.png': (512, True), 'apple-touch-icon.png': (180, True)}
+for name, (s, m) in ICONS.items():
+    p = assets / 'icons' / name
+    if not p.exists(): png(p, s, s, logo_icon(s, m))
+og = assets / 'icons' / 'og.png'
+if not og.exists():
+    ogbars = [(bx, by, bw, bh, (GOLD if i == 0 else BRAND), a) for i, (bx, by, bw, bh, _, a) in enumerate(BARS)]
+    f = logo_icon(630, True, LIGHT, ogbars)
+    png(og, 1200, 630, lambda x, y: f(x - 285, y) if 285 <= x < 915 else bytes(LIGHT + (255,)))
+
+# ===== תבנית דף =====
+fav = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Crect x='3' y='23' width='9' height='15' rx='3' fill='%23E2B47C'/%3E%3Crect x='15' y='14' width='9' height='24' rx='3' fill='%239B5470' opacity='.72'/%3E%3Crect x='27' y='5' width='9' height='33' rx='3' fill='%239B5470'/%3E%3C/svg%3E"
+ORG = {"@type": "Organization", "name": "נדלן+", "description": "פלטפורמת נדל״ן: חיפוש חכם, ניתוח מחיר וכל המידע על נכסים במקום אחד."}
+
+def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
+    url = SITE_URL + ('' if path == 'index.html' else path) if SITE_URL else ''
+    ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "נדלן+", "inLanguage": "he", **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
+    e = lambda s: H.escape(s, quote=True)
+    head = [
+        f'<title>{e(title)}</title>', f'<meta name="description" content="{e(desc)}">',
+        '<meta name="robots" content="noindex,follow">' if noindex else '',
+        f'<link rel="canonical" href="{url}">' if url else '',
+        '<meta name="theme-color" content="#9B5470">',
+        f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
+        '<meta property="og:type" content="website">', '<meta property="og:locale" content="he_IL">', '<meta property="og:site_name" content="נדלן+">',
+        f'<meta property="og:url" content="{url}">' if url else '',
+        f'<meta property="og:image" content="{SITE_URL}assets/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if SITE_URL else '',
+    ]
+    preset_js = f'<script>window.NP_PAGE={json.dumps(preset, ensure_ascii=False)};</script>' if preset else ''
+    return f'''<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+{chr(10).join(x for x in head if x)}
+<link rel="icon" href="{fav}">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="נדלן+"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- סיור תלת־ממדי (app10.js): Spark (MIT) ו-three.js 0.180. נטענים רק כשפותחים סיור כזה -->
+<script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}}}</script>
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+{preset_js}
+<link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Secular+One&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/app.css?v={VER}">
+</head>
+<body>
+{body}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/app.js?v={VER}"></script>
+</body>
+</html>
+'''
+
+pages = {'index.html': page('index.html', 'נדלן+ — הבית הבא שלך מתחיל כאן', 'נדלן+ — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
+city_links = [{'name': c, 'href': CITY_SLUGS[c] + '.html'} for c in cities]
+for c in cities:
+    slug = CITY_SLUGS[c] + '.html'
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "נדלן+", **({"item": SITE_URL} if SITE_URL else {})}, {"@type": "ListItem", "position": 2, "name": c, **({"item": SITE_URL + slug} if SITE_URL else {})}]}
+    # בזמן גרסת הדגמה: noindex — שגוגל לא יאנדקס מודעות לדוגמה כאילו הן אמיתיות
+    pages[slug] = page(slug, f'דירות למכירה ולהשכרה ב{c} | נדלן+', f'נכסים למכירה ולהשכרה ב{c}: חיפוש לפי מחיר, חדרים ושכונה, ניתוח מחיר ומחשבוני משכנתא ועלויות — במקום אחד.',
+                       preset={'city': c, 'title': f'נכסים ב{c} | נדלן+', 'cities': city_links}, noindex=DEMO, ld_extra=[crumbs])
+pages['index.html'] = pages['index.html'].replace('<script src="https://cdnjs', f'<script>window.NP_PAGE={json.dumps({"cities": city_links}, ensure_ascii=False)};</script>\n<script src="https://cdnjs', 1)
+for name, h in pages.items(): (root / name).write_text(h, encoding='utf8')
+
+# ===== אפליקציה: manifest ו-service worker =====
+manifest = {
+    "name": "נדלן+ — הבית הבא שלך מתחיל כאן", "short_name": "נדלן+", "description": "חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד.",
+    "lang": "he", "dir": "rtl", "start_url": "./?source=app", "scope": "./", "display": "standalone",
+    "background_color": "#FCFAF8", "theme_color": "#9B5470", "categories": ["lifestyle", "business"],
+    "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+              {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+              {"src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+    "shortcuts": [{"name": "נכסים", "url": "./#listings"}, {"name": "מחשבונים", "url": "./#insights"}, {"name": "מחשבון תשואה", "url": "./#yield"}]
+}
+(root / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf8')
+precache = ['./', 'index.html', f'assets/app.css?v={VER}', f'assets/app.js?v={VER}', 'manifest.webmanifest', 'assets/icons/icon-192.png']
+(root / 'sw.js').write_text((d / 'sw.template.js').read_text(encoding='utf8').replace('__VERSION__', VER).replace('__PRECACHE__', json.dumps(precache)), encoding='utf8')
+
+# ===== גוגל: robots, sitemap, 404 =====
+(root / 'robots.txt').write_text('User-agent: *\nAllow: /\n' + (f'Sitemap: {SITE_URL}sitemap.xml\n' if SITE_URL else ''), encoding='utf8')
+sm = root / 'sitemap.xml'
+if SITE_URL:
+    today = datetime.date.today().isoformat()
+    urls = [SITE_URL] + ([] if DEMO else [SITE_URL + CITY_SLUGS[c] + '.html' for c in cities])
+    sm.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf8')
+elif sm.exists(): sm.unlink()
+(root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | נדלן+</title>
+<style>body{font-family:Heebo,system-ui,sans-serif;background:#FCFAF8;color:#2B2326;display:grid;place-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}a{display:inline-block;margin-top:16px;padding:.7em 1.4em;border-radius:999px;background:#9B5470;color:#fff;text-decoration:none;font-weight:700}</style></head>
+<body><h1>העמוד לא נמצא</h1><p>אולי הכתובת השתנתה. אפשר להמשיך מדף הבית.</p><a id="home" href="/">לדף הבית של נדלן+</a>
+<script>/* באתר פרויקט ב-GitHub Pages הבית הוא /שם-המאגר/ */var p=location.pathname.split('/').filter(Boolean);if(/github\\.io$/.test(location.hostname)&&p.length)document.getElementById('home').href='/'+p[0]+'/';</script></body></html>
+''', encoding='utf8')
+
+kb = lambda s: len(s.encode('utf8')) // 1024
+print(f'index.html {kb(pages["index.html"])}KB · app.js {kb(js)}KB · app.css {kb(css)}KB · {len(cities)} דפי עיר' + (' (noindex — גרסת הדגמה)' if DEMO else '') + ('' if SITE_URL else ' · אין SITE_URL: בלי sitemap'))

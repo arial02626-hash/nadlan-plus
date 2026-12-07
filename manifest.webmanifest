@@ -1,0 +1,50 @@
+{
+ "name": "נדלן+ — הבית הבא שלך מתחיל כאן",
+ "short_name": "נדלן+",
+ "description": "חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד.",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "./?source=app",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FCFAF8",
+ "theme_color": "#9B5470",
+ "categories": [
+  "lifestyle",
+  "business"
+ ],
+ "icons": [
+  {
+   "src": "assets/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "נכסים",
+   "url": "./#listings"
+  },
+  {
+   "name": "מחשבונים",
+   "url": "./#insights"
+  },
+  {
+   "name": "מחשבון תשואה",
+   "url": "./#yield"
+  }
+ ]
+}

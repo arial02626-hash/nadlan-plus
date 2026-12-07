@@ -1,0 +1,58 @@
+name: כתבות יומיות
+on:
+  schedule:
+    - cron: '30 3 * * *'        # 03:30 UTC, בערך 05:30-06:30 בבוקר בישראל
+  workflow_dispatch:
+    inputs:
+      categories:
+        description: 'אופציונלי: קטגוריות מופרדות בפסיק (market,mortgage,new,rent,commercial,law)'
+        required: false
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: daily-articles
+  cancel-in-progress: false
+jobs:
+  articles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # בלי מפתח API (ANTHROPIC_API_KEY ב-Secrets) המשימה מדלגת בשקט — לא נכשלת כל יום
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: No API key yet — skipping
+        if: env.HAS_KEY != 'true'
+        run: echo "אין ANTHROPIC_API_KEY — מדלגים. להפעלה מוסיפים את המפתח ב-Settings ← Secrets and variables ← Actions."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-python@v5
+        if: env.HAS_KEY == 'true'
+        with:
+          python-version: '3.12'
+      - name: Run unit tests
+        if: env.HAS_KEY == 'true'
+        run: python scripts/test_pipeline.py
+      - name: Generate articles
+        if: env.HAS_KEY == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}              # אופציונלי (ברירת מחדל claude-sonnet-5-5; claude-haiku-5-5 זול יותר)
+          CATEGORIES_PER_RUN: ${{ vars.CATEGORIES_PER_RUN }}        # אופציונלי: למשל 2, כדי להפיק רק 2 קטגוריות ביום
+          MAX_SEARCHES_PER_ARTICLE: ${{ vars.MAX_SEARCHES_PER_ARTICLE }}
+        run: python scripts/daily_articles.py ${{ github.event.inputs.categories && format('--categories {0}', github.event.inputs.categories) || '' }}
+      - name: Publish (direct commit, or pull request when PUBLISH_MODE=pr)
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_MODE: ${{ vars.PUBLISH_MODE }}                    # ריק/direct = מפרסם מיד. pr = פותח Pull Request לאישור ידני
+        run: |
+          git config user.name "nadlan-plus-bot"; git config user.email "bot@users.noreply.github.com"
+          git add data/articles.json data/engine_log.json
+          if git diff --staged --quiet; then echo "אין שינויים"; exit 0; fi
+          if [ "$PUBLISH_MODE" = "pr" ]; then
+            B="articles/$(date -u +%F)"; git checkout -b "$B"; git commit -m "כתבות יומיות $(date -u +%F)"; git push -u origin "$B"
+            gh pr create --title "כתבות יומיות $(date -u +%F)" --body "כתבות שנוצרו אוטומטית. לבדוק ולאשר (Merge) כדי לפרסם."
+          else
+            git commit -m "כתבות יומיות $(date -u +%F)"; git push
+          fi

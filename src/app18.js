@@ -1,0 +1,213 @@
+/* =====================================================================
+   הרשמה, כניסה ו"החשבון שלי": בעלי נכסים, מתווכים ויזמים
+   - כניסה במייל (בלי סיסמה): בפרויקט אמיתי נשלח קישור כניסה; בהדגמה נכנסים מיד
+   - פרופיל: שם, טלפון, משרד/חברה, ולמתווך — מספר רישיון (חובה לפי חוק המתווכים)
+   - מודעות: הוספה עם תמונות, עריכה, הורדה. כל מודעה נשלחת לאישור לפני שהיא עולה
+   ===================================================================== */
+VIEWS.account = 'החשבון שלי'; VIEWS.admin = 'ניהול האתר';
+let ACC = { editing: null, newPhotos: [], keptPhotos: [] };
+
+/* ----- חלון כניסה / הרשמה ----- */
+function openAuth(o = {}) {
+  const demo = !backendLive(), role = o.role || 'owner';
+  const html = `<h3 id="dlgTitle">${o.title || 'כניסה או הרשמה'}</h3>
+    <p class="tv-sub">${demo ? 'גרסת הדגמה: הכניסה מיידית והנתונים נשמרים רק בדפדפן הזה.' : 'נשלח לכם קישור כניסה למייל — בלי סיסמה.'}</p>
+    <form id="authForm" novalidate>
+      <label>אימייל *<input type="email" name="email" required autocomplete="email" dir="ltr" maxlength="120"></label>
+      <label>שם מלא<input name="full_name" autocomplete="name" maxlength="80"></label>
+      <fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="chk"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
+      ${demo ? '<label class="chk demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד — באתר האמיתי מנהל מוגדר רק במסד הנתונים)</span></label>' : ''}
+      <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+      <div class="form-err" role="alert" hidden></div>
+      <button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-login-2"></i>${demo ? 'כניסה' : 'שליחת קישור כניסה'}</button></form>`;
+  openDlg('html', { html, after: () => {
+    const f = $('#authForm'), valid = bindValidation(f);
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
+      if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
+      const fd = Object.fromEntries(new FormData(f)), b = $('button[type=submit]', f); b.disabled = true;
+      try {
+        const r = await Backend.signIn(fd.email, { role: fd.role, full_name: fd.full_name, admin: !!fd.admin });
+        if (r.sent) { f.outerHTML = `<div class="ok" role="status">שלחנו קישור כניסה ל-<b dir="ltr">${escH(fd.email)}</b>. פתחו אותו מהמייל (אפשר גם בטלפון). הקישור תקף לזמן קצר.</div>`; return; }
+        closeDlg(); toast('נכנסת בהצלחה'); goTo('account'); if (o.next === 'new') setTimeout(() => openEditor(), 200); if (o.next === 'car') setTimeout(() => openCarEditor(), 200); if (o.next === 'project') setTimeout(() => startProjectPublish(), 300); if (o.next && o.next.startsWith('msg:')) { const [, k, id] = o.next.split(':'); setTimeout(() => startChat(k, id), 300); }
+      } catch (ex) { b.disabled = false; err.textContent = /rate|429/i.test(ex.message || '') ? 'נשלחו יותר מדי מיילים. נסו שוב בעוד כמה דקות.' : 'לא הצלחנו לשלוח. בדקו את כתובת המייל ונסו שוב.'; err.hidden = false; }
+    });
+  } });
+}
+function startCarPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openCarEditor(), 150); } else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
+function startPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openEditor(), 150); } else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
+
+/* ----- "החשבון שלי" ----- */
+const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
+const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
+async function renderAccount() {
+  const root = $('#accountRoot'); if (!root) return;
+  const u = Backend.user();
+  if (!u) {
+    root.innerHTML = `<div class="page-head"><h1>החשבון שלי</h1><p class="lead">בעלי נכסים, מתווכים ויזמים: מפרסמים נכסים, עוקבים אחרי הסטטוס ומעדכנים בכל רגע.</p></div>
+      <div class="acc-empty panel"><i class="ti ti-user-circle"></i><p>כדי לפרסם נכס צריך להיכנס. ההרשמה בחינם ולוקחת חצי דקה.</p><button class="btn btn-primary btn-lg" data-auth><i class="ti ti-login-2"></i>כניסה או הרשמה</button></div>`;
+    return;
+  }
+  const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars ? await Backend.myCars().catch(() => []) : [];
+  const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
+      <p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString('he-IL')}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
+      <div class="acc-actions">${u.role === 'admin' ? '<a class="btn btn-line" href="#admin"><i class="ti ti-shield-check"></i>ניהול האתר</a>' : ''}<button class="btn btn-primary" data-new-listing><i class="ti ti-home-plus"></i>מודעת נכס</button><button class="btn btn-primary" data-new-car><i class="ti ti-car"></i>מודעת רכב</button><button class="btn btn-line" data-signout><i class="ti ti-logout"></i>יציאה</button></div></div>
+    ${backendLive() ? '' : '<p class="demo-note"><i class="ti ti-info-circle"></i>גרסת הדגמה: החשבון והמודעות נשמרים רק בדפדפן הזה. כשיחובר השרת הם יישמרו באמת.</p>'}
+    ${profileIncomplete(u) ? `<div class="panel acc-warn"><b><i class="ti ti-alert-circle"></i>השלימו את הפרופיל לפני פרסום</b>${u.role === 'broker' ? '<span>למתווך חובה מספר רישיון תיווך — הוא יופיע במודעות, כפי שהחוק דורש.</span>' : ''}</div>` : ''}
+    <div class="acc-grid">
+      <section class="panel"><h2 class="acc-h2">המודעות שלי <small>${list.length}</small></h2>
+        ${list.length ? `<div class="acc-list">${list.map(x => x._k === 'car' ? carRowHTML(x) : accRowHTML(x)).join('')}</div>` : '<p class="tv-hint">עוד אין מודעות. לחצו "מודעת נכס" או "מודעת רכב" כדי לפרסם.</p>'}
+        <div id="lstEditor"></div></section>
+      <aside class="panel"><h2 class="acc-h2">הפרופיל שלי</h2>${profileFormHTML(u)}
+        ${['broker', 'developer'].includes(u.role) && !premiumActive(u) ? '<div class="acc-prem"><b><i class="ti ti-crown"></i>פרימיום</b><span>מודעות מודגשות בראש האתר ובראש הרשימה.</span><a class="btn btn-line" href="#pro">פרטים ומחירים</a></div>' : ''}</aside>
+    </div>`;
+  if (typeof renderMyProjects === 'function') await renderMyProjects(root);
+  if (typeof renderMyMessages === 'function') await renderMyMessages(root);
+  bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
+}
+function accRowHTML(l) {
+  const ph = (l.photos || [])[0];
+  return `<article class="acc-row" data-lid="${l.id}"><div class="acc-ph">${ph ? `<img data-ph="${escH(ph)}" alt="">` : '<i class="ti ti-photo"></i>'}</div>
+    <div class="acc-main"><b>${escH(l.street)}, ${escH(l.city)}</b><span>${l.mode === 'rent' || l.sub === 'rent' ? '₪' + nf.format(l.price) + ' לחודש' : short(l.price)}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}</span>
+      <span class="st st-${l.status}">${STATUS_LABEL[l.status]}</span>${l.status === 'rejected' && l.reject_reason ? `<small class="tv-err">סיבה: ${escH(l.reject_reason)}</small>` : ''}</div>
+    <div class="acc-btns">${l.status === 'approved' ? `<button class="tl" data-view-listing="u${l.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${l.status !== 'removed' ? `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-pencil"></i>עריכה</button><button class="tl" data-remove-listing="${l.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-refresh"></i>פרסום מחדש</button>`}</div></article>`;
+}
+async function hydrateThumbs(root) { for (const im of $$('img[data-ph]', root)) im.src = await demoPhotoUrl(im.dataset.ph); for (const v of $$('video[data-vid]', root)) v.src = await demoPhotoUrl(v.dataset.vid); }
+function profileFormHTML(u) {
+  return `<form id="profForm" class="adv-form" novalidate>
+    <label><span>שם מלא *</span><input name="full_name" required maxlength="80" value="${escH(u.full_name || '')}" autocomplete="name"></label>
+    <label><span>טלפון *</span><input name="phone" type="tel" required dir="ltr" inputmode="tel" value="${escH(u.phone || '')}" autocomplete="tel"></label>
+    <label><span>אני</span><select name="role">${['owner', 'broker', 'developer', 'dealer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}${u.role === 'admin' ? '<option value="admin" selected>מנהל האתר</option>' : ''}</select></label>
+    <label class="f-company"><span>משרד / חברה</span><input name="company" maxlength="80" value="${escH(u.company || '')}" autocomplete="organization"></label>
+    <label class="f-license"><span>מספר רישיון תיווך *</span><input name="license_no" maxlength="20" dir="ltr" value="${escH(u.license_no || '')}"></label>
+    <label class="chk"><input type="checkbox" name="email_alerts"${u.email_alerts === false ? '' : ' checked'}><span>מייל כשמגיעה אליי הודעה חדשה באתר (בלי תוכן ההודעה, לכל היותר פעם ברבע שעה לשיחה)</span></label>
+    <div class="form-err" role="alert" hidden></div><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy"></i>שמירה</button></form>`;
+}
+function bindProfileForm() {
+  const f = $('#profForm'); if (!f) return;
+  const sync = () => { const r = f.role.value; $('.f-license', f).hidden = r !== 'broker'; f.license_no.required = r === 'broker'; $('.f-company', f).hidden = r === 'owner'; $('.f-company span', f).textContent = r === 'dealer' ? 'שם הסוכנות / המגרש' : 'משרד / חברה'; };
+  sync(); f.role.addEventListener('change', sync); const valid = bindValidation(f);
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); sync(); if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
+    const fd = Object.fromEntries(new FormData(f)); fd.email_alerts = !!fd.email_alerts; if (fd.role !== 'broker') fd.license_no = null; if (fd.role === 'owner') fd.company = null;
+    try { await Backend.saveProfile(fd); toast('הפרופיל נשמר'); renderAccount(); } catch (ex) { const er = $('.form-err', f); er.textContent = 'השמירה נכשלה. נסו שוב.'; er.hidden = false; }
+  });
+}
+
+/* ----- טופס מודעה ----- */
+async function openEditor(id) {
+  const box = $('#lstEditor'); if (!box) return;
+  const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); $('#profForm input')?.focus(); return; }
+  const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
+  ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null;
+  const v = (k, d = '') => escH(l && l[k] != null ? l[k] : d), mode = l ? l.mode : 'buy', cityKnown = !l || CITY_CENTER[l.city];
+  box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form" novalidate>
+    <h3 class="acc-h2">${l ? 'עריכת מודעה' : 'מודעה חדשה'}</h3>
+    ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
+    <fieldset><legend>סוג</legend><div class="seg">${[['buy', 'מכירה'], ['rent', 'השכרה'], ['commercial', 'מסחרי']].map(([k, t]) => `<label class="chk"><input type="radio" name="mode" value="${k}"${mode === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <div class="adv-2 f-com"><label><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label>
+      <label><span>סוג נכס</span><select name="kind">${['משרד', 'חנות', 'מחסן', 'קליניקה', 'אחר'].map(k => `<option${l && l.kind === k ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></fieldset>
+    <fieldset><legend>מיקום</legend>
+      <div class="adv-2"><label><span>עיר *</span><select name="citySel">${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
+      <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
+      <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
+      <p class="sm">במפה יוצג מיקום משוער באזור העיר, לא הכתובת המדויקת.</p></fieldset>
+    <fieldset><legend>פרטים</legend>
+      <div class="adv-2"><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label>
+      <label class="f-rooms"><span>חדרים</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
+      <div class="adv-2"><label><span>שטח (מ״ר)</span><input name="sqm" type="number" inputmode="numeric" min="5" max="99999" value="${v('sqm')}"></label><label><span>קומה</span><input name="floor" type="number" inputmode="numeric" min="-5" max="120" value="${v('floor')}"></label></div>
+      <div class="lst-tags">${LISTING_TAGS.map(t => `<label class="chk"><input type="checkbox" name="tags" value="${t}"${l && (l.tags || []).includes(t) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset>
+    <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
+      <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>התמונות מוקטנות במכשיר, ונתוני המיקום מהטלפון נמחקים.</span></label></fieldset>
+    <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
+      <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
+    <label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
+    <div class="form-err" role="alert" hidden></div>
+    <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
+  const f = $('#lstForm'), valid = bindValidation(f);
+  const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
+  sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo();
+  $('#lstVid').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
+    const dur = await videoDuration(file); if (dur > 61) { toast(`הסרטון ארוך מדי (${Math.round(dur)} שניות). עד 60 שניות.`); return; }
+    ACC.newVideo = file; ACC.video = null; renderEditorVideo();
+  });
+  $('#lstFiles').addEventListener('change', async e => {
+    const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
+    if (files.length > room) toast(`אפשר עוד ${Math.max(0, room)} תמונות`);
+    for (const file of files.slice(0, Math.max(0, room))) { try { const bm = await toBitmap(file), b = await encode(bm, 1600); if (bm.close) bm.close(); ACC.newPhotos.push(b); } catch (ex) { toast('תמונה אחת לא נקראה'); } }
+    e.target.value = ''; renderEditorPhotos();
+  });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
+    if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
+    const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
+    const row = { mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
+      city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
+      price: Math.round(+fd.get('price')), rooms: m === 'commercial' || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
+      floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };
+    if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
+    b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
+    try {
+      const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
+      row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
+      row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
+      await Backend.saveListing(row); ACC.editing = null; toast('המודעה נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
+    } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
+  });
+  box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+function videoDuration(file) {   // אורך הסרטון בשניות (0 אם הדפדפן לא קורא את הסוג)
+  return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(v.duration || 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
+}
+async function renderEditorVideo() {
+  const box = $('#lstVideo'); if (!box) return;
+  const src = ACC.newVideo ? URL.createObjectURL(ACC.newVideo) : ACC.video ? await demoPhotoUrl(ACC.video) : '';
+  box.innerHTML = src ? `<figure class="lst-vid"><video src="${escH(src)}" muted playsinline controls preload="metadata"></video><button type="button" class="btn btn-line" data-rm-video><i class="ti ti-trash"></i>הסרת הסרטון</button></figure>` : '';
+}
+async function renderEditorPhotos() {
+  const box = $('#lstPhotos'); if (!box) return;
+  const kept = await Promise.all(ACC.keptPhotos.map(demoPhotoUrl)), fresh = ACC.newPhotos.map(b => URL.createObjectURL(b));
+  box.innerHTML = [...kept.map((u, i) => [u, 'k' + i]), ...fresh.map((u, i) => [u, 'n' + i])].map(([u, k], i) => `<figure><img src="${escH(u)}" alt="תמונה ${i + 1}">${i === 0 ? '<span>ראשית</span>' : ''}<button type="button" data-rm-photo="${k}" aria-label="הסרת תמונה ${i + 1}"><i class="ti ti-x"></i></button></figure>`).join('') || '<p class="tv-hint">עוד אין תמונות. מודעה עם תמונות מקבלת הרבה יותר פניות.</p>';
+}
+
+/* ----- חיבור ----- */
+function syncAuthButtons() {
+  const u = Backend.user();
+  $$('[data-open="login"]').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
+}
+function initAccount() {
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    const op = t.closest('[data-open="login"],[data-open="register"],[data-open="publish"],[data-open="pro"],[data-open="developers"]');
+    if (op) {
+      e.preventDefault(); e.stopImmediatePropagation(); if ($('#nav').classList.contains('open')) $('#navClose').click();
+      const k = op.dataset.open;
+      if (k === 'publish') startPublish();
+      else if (Backend.user()) goTo('account');
+      else openAuth(k === 'pro' ? { role: 'broker', title: 'הצטרפות מתווכים' } : k === 'developers' ? { role: 'developer', title: 'הצטרפות יזמים וקבלנים' } : {});
+      return;
+    }
+    if (t.closest('[data-auth]')) { openAuth(); return; }
+    if (t.closest('[data-signout]')) { await Backend.signOut(); toast('יצאת מהחשבון'); goTo('top'); return; }
+    if (t.closest('[data-new-listing]')) { openEditor(); return; }
+    if (t.closest('[data-new-car]')) { openCarEditor(); return; }
+    const ec = t.closest('[data-edit-car]'); if (ec) { openCarEditor(ec.dataset.editCar); return; }
+    const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
+    const vc = t.closest('[data-view-car]'); if (vc) { openCar(vc.dataset.viewCar); return; }
+    if (t.closest('[data-cancel-editor]')) { ACC.editing = null; $('#lstEditor').innerHTML = ''; return; }
+    const ed = t.closest('[data-edit-listing]'); if (ed) { openEditor(ed.dataset.editListing); return; }
+    const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
+    const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.viewListing); return; }
+    if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
+    const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
+  }, true);
+  Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
+  addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
+  syncAuthButtons();
+  if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot')));
+  if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin();
+}

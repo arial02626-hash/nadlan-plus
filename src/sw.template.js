@@ -1,0 +1,55 @@
+/* נדלן+ — service worker (נוצר על ידי src/build.py; לא לערוך את sw.js ישירות)
+   מטרה: התקנה כאפליקציה ועבודה בסיסית בלי אינטרנט.
+   - דפי האתר: קודם רשת (תמיד הגרסה העדכנית), ואם אין רשת — מהזיכרון
+   - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
+   - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
+   - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
+const VERSION = '__VERSION__';
+const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
+const PRECACHE = __PRECACHE__;
+const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CORE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('np-core-') && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+async function trim(cacheName, max) {
+  const c = await caches.open(cacheName), keys = await c.keys();
+  for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
+}
+async function networkFirst(req, fallbackUrl) {
+  try {
+    const res = await fetch(req);
+    if (res.ok) { const c = await caches.open(RUNTIME); c.put(req, res.clone()); }
+    return res;
+  } catch (err) {
+    return (await caches.match(req, { ignoreSearch: req.mode === 'navigate' })) || (fallbackUrl && await caches.match(fallbackUrl)) || Response.error();
+  }
+}
+async function cacheFirst(req, cacheName, max) {
+  const hit = await caches.match(req); if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === 'opaque') { const c = await caches.open(cacheName); c.put(req, res.clone()); if (max) trim(cacheName, max); }
+  return res;
+}
+async function staleWhileRevalidate(req) {
+  const hit = await caches.match(req);
+  const net = fetch(req).then(res => { if (res.ok) caches.open(RUNTIME).then(c => c.put(req, res.clone())); return res; }).catch(() => hit);
+  return hit || net;
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin) {
+    if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+    if (url.pathname.endsWith('.json')) { e.respondWith(networkFirst(req)); return; }   // כתבות: תמיד עדכני כשיש רשת
+    e.respondWith(staleWhileRevalidate(req)); return;
+  }
+  if (CDN.test(req.url)) { e.respondWith(cacheFirst(req, RUNTIME)); return; }
+  if (url.hostname === 'images.unsplash.com') { e.respondWith(cacheFirst(req, IMAGES, MAX_IMAGES)); return; }
+  // כל השאר (אריחי מפה, טפסים, שירותים מוטמעים): ישירות לרשת
+});

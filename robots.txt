@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://arial02626-hash.github.io/nadlan-plus/sitemap.xml

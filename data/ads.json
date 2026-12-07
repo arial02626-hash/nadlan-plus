@@ -1,0 +1,18 @@
+{
+ "_comment": "מודעות שמוצגות באתר. מודעה מוצגת רק אם approved: true והתאריך היום בין start ל-end. slot: listings / mortgage / lawyer / abroad. ליצירת מודעה: לפתוח את האתר עם ?ads-admin בסוף הכתובת. המודעה לדוגמה כאן כבויה (approved: false).",
+ "ads": [
+  {
+   "id": "example",
+   "slot": "mortgage",
+   "field": "יועץ משכנתאות",
+   "advertiser": "שם העסק",
+   "headline": "כותרת המודעה",
+   "text": "טקסט קצר",
+   "cta": "לפרטים",
+   "url": "https://example.com",
+   "start": "2026-12-01",
+   "end": "2026-12-31",
+   "approved": false
+  }
+ ]
+}

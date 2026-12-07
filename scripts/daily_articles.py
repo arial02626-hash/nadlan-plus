@@ -15,20 +15,27 @@
 
 הרצה: python scripts/daily_articles.py [--dry-run] [--categories market,law] [--max 3] [--fixture קובץ.json]
 דרוש: משתנה סביבה ANTHROPIC_API_KEY (חוץ ממצב --fixture).  ללא ספריות חיצוניות.
+
+מצב מנוי (בלי מפתח API) — המשימה היומית בענן של Claude (scripts/ROUTINE_ARTICLES.md):
+  python scripts/daily_articles.py --plan 4          מדפיס את הקטגוריות של היום (סבב)
+  python scripts/daily_articles.py --drafts data/drafts   בודק טיוטות שהמשימה כתבה ומפרסם רק את מה שעובר
+  בטיוטות אין "תוצאות חיפוש" לבדוק מולן, ולכן כל קישור נבדק ברשת: קישור שלא קיים (404 / דומיין לא קיים) נמחק.
 """
 import argparse, datetime as dt, json, os, re, sys, urllib.error, urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA, LOG, CFG = ROOT / 'data' / 'articles.json', ROOT / 'data' / 'engine_log.json', ROOT / 'data' / 'sources.json'
 API = 'https://api.anthropic.com/v1/messages'
 MODEL = os.environ.get('ANTHROPIC_MODEL') or 'claude-sonnet-5-5'
 MAX_SEARCHES = int(os.environ.get('MAX_SEARCHES_PER_ARTICLE') or 5)
-MAX_TOKENS = int(os.environ.get('MAX_TOKENS_PER_ARTICLE') or 5000)
+MAX_TOKENS = int(os.environ.get('MAX_TOKENS_PER_ARTICLE') or 16000)
 KEEP_DAYS, KEEP_MAX = 120, 150
-TZ = ZoneInfo('Asia/Jerusalem')
+try: TZ = ZoneInfo('Asia/Jerusalem')
+except ZoneInfoNotFoundError: TZ = dt.timezone(dt.timedelta(hours=2))   # במחשב בלי tzdata (Windows): קירוב
+MIN_WORDS, MAX_WORDS = int(os.environ.get('MIN_WORDS') or 600), int(os.environ.get('MAX_WORDS') or 1600)   # כתבות ארוכות (בקשת אריאל, 7.12.2026)
 
 SYSTEM = """אתה עורך מדור נדל"ן באתר ישראלי. אתה כותב כתבות מקוריות בעברית, ענייניות וניטרליות.
 כללים מחייבים:
@@ -42,7 +49,7 @@ SYSTEM = """אתה עורך מדור נדל"ן באתר ישראלי. אתה כ�
 {"skip": false, "title": "...", "dek": "משפט תקציר", "body": [{"h": "כותרת משנה", "p": "פסקה"}, ...],
  "claims": [{"text": "הטענה המדויקת כפי שנכתבה", "status": "confirmed|partial|unverified", "note": "הערה קצרה אם יש", "source_urls": ["https://..."]}],
  "sources": [{"title": "...", "publisher": "...", "url": "https://..."}], "readMin": 3}
-גוף הכתבה: 3 עד 5 סעיפים, 180 עד 450 מילים. רשום ב-claims כל נתון מספרי וכל טענה עובדתית מרכזית."""
+גוף הכתבה: 4 עד 7 סעיפים, 800 עד 1,200 מילים: מה קרה, הנתונים, ההקשר (מה היה קודם, השוואה), מה זה אומר לקונים / שוכרים / בעלי רכב, ומה כדאי לבדוק. בלי מילוי ובלי חזרות. רשום ב-claims כל נתון מספרי וכל טענה עובדתית מרכזית."""
 
 def now_il(): return dt.datetime.now(TZ)
 
@@ -66,7 +73,7 @@ def post(body):
 def call_model(cat, recent_titles, today):
     user = (f"תאריך היום: {today}.\nקטגוריה: {cat['name']} ({cat['brief']}).\nמילות חיפוש מוצעות: {', '.join(cat['queries'])}.\n"
             f"כתבות שכבר פורסמו לאחרונה, אל תחזור עליהן: {json.dumps(recent_titles[:20], ensure_ascii=False)}.\nכתוב את כתבת היום.")
-    tools = [{'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': MAX_SEARCHES, 'user_location': {'type': 'approximate', 'country': 'IL', 'timezone': 'Asia/Jerusalem'}}]
+    tools = [{'type': 'web_search_20260209', 'name': 'web_search', 'max_uses': MAX_SEARCHES, 'user_location': {'type': 'approximate', 'country': 'IL', 'timezone': 'Asia/Jerusalem'}}]
     msgs, text, urls, usage = [{'role': 'user', 'content': user}], [], set(), {'in': 0, 'out': 0, 'searches': 0}
     for _ in range(4):                                       # המשך אם התגובה נעצרה באמצע (pause_turn)
         r = post({'model': MODEL, 'max_tokens': MAX_TOKENS, 'system': SYSTEM, 'tools': tools, 'messages': msgs})
@@ -104,9 +111,9 @@ def build_article(cat, raw, retrieved, official, recent_titles, today, meta):
     if raw.get('skip'): return None, 'skip: ' + str(raw.get('reason', ''))[:160]
     title, body = (raw.get('title') or '').strip(), raw.get('body') or []
     if not title or len(title) > 140: return None, 'כותרת חסרה או ארוכה מדי'
-    if not (2 <= len(body) <= 8) or not all(isinstance(s, dict) and s.get('p') for s in body): return None, 'מבנה גוף הכתבה לא תקין'
+    if not (2 <= len(body) <= 9) or not all(isinstance(s, dict) and s.get('p') for s in body): return None, 'מבנה גוף הכתבה לא תקין'
     wc = sum(len(words(s.get('p', ''))) for s in body)
-    if not 120 <= wc <= 800: return None, f'אורך לא תקין ({wc} מילים)'
+    if not MIN_WORDS <= wc <= MAX_WORDS: return None, f'אורך לא תקין ({wc} מילים; צריך {MIN_WORDS}–{MAX_WORDS})'
     if any(similar(title, t) > .6 for t in recent_titles): return None, 'דומה מדי לכתבה קודמת'
     rc = {canon(u) for u in retrieved}
     sources, idx = [], {}
@@ -136,7 +143,7 @@ def build_article(cat, raw, retrieved, official, recent_titles, today, meta):
     if len(loose) > 1: return None, f'מספרים בגוף שלא מופיעים בטענות: {loose[:4]}'
     art = {'id': f"{today}-{cat['id']}", 'category': cat['id'], 'date': today, 'title': title, 'dek': (raw.get('dek') or '')[:240],
            'body': [{'h': (s.get('h') or '')[:90], 'p': s['p']} for s in body], 'claims': claims, 'sources': sources,
-           'readMin': max(1, round(wc / 200)), 'engine': {'model': MODEL, **meta}}
+           'readMin': max(1, round(wc / 200)), 'engine': {'model': meta.pop('model', MODEL), **meta}}
     return art, None
 
 def merge(existing, new, today):
@@ -149,14 +156,56 @@ def load(p, default):
     try: return json.loads(p.read_text(encoding='utf-8'))
     except Exception: return default
 
+# ---------- מצב מנוי: טיוטות שהמשימה היומית כתבה ----------
+def reachable(u):
+    """האם הקישור קיים? 404/410 או דומיין שלא קיים = מומצא. 401/403/405/429 = קיים אבל חוסם רובוטים."""
+    for method in ('HEAD', 'GET'):
+        try:
+            req = urllib.request.Request(u, method=method, headers={'User-Agent': 'Mozilla/5.0 (nadlan-plus link check)'})
+            with urllib.request.urlopen(req, timeout=15) as r: return r.status < 400
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410): return False
+            if e.code in (401, 403, 429): return True
+            if e.code == 405 and method == 'HEAD': continue
+            return e.code < 500
+        except Exception: return False
+    return False
+
+def plan(n, cats, today):
+    start = dt.date.fromisoformat(today).toordinal() % len(cats); return [cats[(start + i) % len(cats)] for i in range(min(n, len(cats)))]
+
+def run_drafts(folder, cfg, store, dry, check_links=reachable):
+    """כל קובץ בתיקייה: {"category": "market", "raw": {...אותו מבנה JSON כמו של המודל...}}. מחזיר (חדשות, יומן)"""
+    official, cats = cfg.get('official_domains', []), {c['id']: c for c in cfg['categories']}
+    today = now_il().date().isoformat(); existing = store.get('articles', []); recent = [x['title'] for x in existing if not x.get('sample') and x.get('date') != today]
+    new, log = [], {'date': today, 'model': 'claude-subscription-routine', 'results': [], 'usage': {'in': 0, 'out': 0, 'searches': 0}}
+    for f in sorted(Path(folder).glob('*.json')):
+        try:
+            d = json.loads(f.read_text(encoding='utf-8')); cat = cats[d['category']]; raw = d['raw']
+            urls = {s.get('url') for s in raw.get('sources') or [] if (s.get('url') or '').startswith('http')}
+            ok = {u for u in urls if check_links(u)}
+            art, why = build_article(cat, raw, ok, official, recent + [x['title'] for x in new], today, {'model': 'claude-subscription-routine', 'generatedAt': now_il().isoformat(timespec='seconds'), 'linksChecked': len(urls), 'linksOk': len(ok)})
+        except Exception as e: art, why, cat = None, f'שגיאה: {e}', {'id': f.stem}
+        log['results'].append({'category': cat['id'], 'status': 'published' if art else 'not_published', 'reason': why})
+        print(f"[{cat['id']}] {'פורסמה: ' + art['title'] if art else 'לא פורסמה: ' + str(why)}")
+        if art: new.append(art)
+        if not dry: f.unlink()                                 # טיוטה שטופלה נמחקת (התוצאה ביומן)
+    return new, log
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--categories', default=''); ap.add_argument('--max', type=int, default=int(os.environ.get('CATEGORIES_PER_RUN') or 0)); ap.add_argument('--fixture')
+    ap = argparse.ArgumentParser(); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--categories', default=''); ap.add_argument('--max', type=int, default=int(os.environ.get('CATEGORIES_PER_RUN') or 0)); ap.add_argument('--fixture'); ap.add_argument('--plan', type=int); ap.add_argument('--drafts')
     a = ap.parse_args(); cfg = load(CFG, {}); official = cfg.get('official_domains', [])
     cats = [c for c in cfg['categories'] if not a.categories or c['id'] in a.categories.split(',')]
     today = now_il().date().isoformat()
     store = load(DATA, {'articles': []}); existing = store.get('articles', []); recent = [x['title'] for x in existing if not x.get('sample')]
+    if a.plan: print(' '.join(c['id'] for c in plan(a.plan, cats, today))); return 0
+    if a.drafts:
+        new, log = run_drafts(a.drafts, cfg, store, a.dry_run)
+        if a.dry_run: return 0
+        if new: DATA.write_text(json.dumps({'sample': False, 'updated': now_il().isoformat(timespec='seconds'), 'articles': merge(existing, new, today)}, ensure_ascii=False, indent=1), encoding='utf-8')
+        runs = load(LOG, []); runs.append(log); LOG.write_text(json.dumps(runs[-60:], ensure_ascii=False, indent=1), encoding='utf-8'); return 0
     if a.max and not a.categories:                            # סבב קטגוריות: כך מוציאים פחות כסף ביום
-        start = dt.date.fromisoformat(today).toordinal() % len(cats); cats = [cats[(start + i) % len(cats)] for i in range(min(a.max, len(cats)))]
+        cats = plan(a.max, cats, today)
     new, log = [], {'date': today, 'model': MODEL, 'results': [], 'usage': {'in': 0, 'out': 0, 'searches': 0}}
     for cat in cats:
         try:

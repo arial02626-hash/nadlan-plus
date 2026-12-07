@@ -4,6 +4,7 @@ import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import daily_articles as D
+D.MIN_WORDS, D.MAX_WORDS = 120, 800   # הכתבות לדוגמה בבדיקות קצרות; האורך הארוך נבדק בנפרד למטה
 
 CAT = {'id': 'market', 'name': 'שוק ומחירים', 'brief': '', 'queries': []}
 OFFICIAL = ['gov.il', 'boi.org.il', 'cbs.gov.il']
@@ -77,10 +78,31 @@ class T(unittest.TestCase):
     def test_official_domain_matching(self):
         self.assertTrue(D.is_official('https://www.boi.org.il/x', OFFICIAL)); self.assertTrue(D.is_official('https://data.gov.il/x', OFFICIAL))
         self.assertFalse(D.is_official('https://evilgov.il/x', OFFICIAL)); self.assertFalse(D.is_official('https://gov.il.evil.com/x', OFFICIAL))
+    def test_long_article_limits(self):
+        old = D.MIN_WORDS, D.MAX_WORDS
+        try:
+            D.MIN_WORDS, D.MAX_WORDS = 600, 1600
+            a, why = run(good()); self.assertIsNone(a); self.assertIn('אורך', why)          # ~140 מילים: קצר מדי לכתבה ארוכה
+            r = good(); r['body'] = r['body'] + [{'h': f'סעיף {i}', 'p': para() + para()} for i in range(5)]
+            a, why = run(r); self.assertIsNone(why); self.assertGreaterEqual(a['readMin'], 3)
+        finally: D.MIN_WORDS, D.MAX_WORDS = old
+    def test_drafts_mode_drops_dead_links_and_publishes(self):
+        cfg = {'official_domains': OFFICIAL, 'categories': [CAT]}
+        with tempfile.TemporaryDirectory() as d:
+            ok = good(); (Path(d) / 'market.json').write_text(json.dumps({'category': 'market', 'raw': ok}, ensure_ascii=False), encoding='utf-8')
+            new, log = D.run_drafts(d, cfg, {'articles': []}, dry=False, check_links=lambda u: True)
+            self.assertEqual(len(new), 1); self.assertEqual(new[0]['engine']['model'], 'claude-subscription-routine'); self.assertFalse(list(Path(d).glob('*.json')))
+            (Path(d) / 'market.json').write_text(json.dumps({'category': 'market', 'raw': ok}, ensure_ascii=False), encoding='utf-8')
+            new, log = D.run_drafts(d, cfg, {'articles': []}, dry=True, check_links=lambda u: u == GOV)   # קישור החדשות "לא קיים"
+            self.assertEqual(new, []); self.assertIn('מקורות', log['results'][0]['reason'])
+    def test_plan_rotates_categories(self):
+        cats = [{'id': str(i)} for i in range(7)]
+        a, b = D.plan(4, cats, '2026-12-07'), D.plan(4, cats, '2026-12-08')
+        self.assertEqual(len(a), 4); self.assertNotEqual(a[0]['id'], b[0]['id'])
     def test_cli_with_fixture_dry_run(self):
         with tempfile.TemporaryDirectory() as d:
             fx = Path(d) / 'fx.json'; fx.write_text(json.dumps({'text': json.dumps(good(), ensure_ascii=False), 'urls': sorted(RETRIEVED)}, ensure_ascii=False), encoding='utf-8')
-            out = subprocess.run([sys.executable, str(Path(__file__).parent / 'daily_articles.py'), '--dry-run', '--categories', 'market', '--fixture', str(fx)], capture_output=True, text=True, encoding='utf-8')
+            out = subprocess.run([sys.executable, str(Path(__file__).parent / 'daily_articles.py'), '--dry-run', '--categories', 'market', '--fixture', str(fx)], capture_output=True, text=True, encoding='utf-8', env={**__import__('os').environ, 'MIN_WORDS': '120', 'MAX_WORDS': '800', 'PYTHONIOENCODING': 'utf-8'})
             self.assertEqual(out.returncode, 0, out.stderr); self.assertIn('פורסמה', out.stdout)
 
 if __name__ == '__main__': unittest.main(verbosity=1)

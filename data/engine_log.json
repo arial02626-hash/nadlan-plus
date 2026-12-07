@@ -1,0 +1,33 @@
+[
+ {
+  "date": "2026-12-07",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: אין גישת רשת למקורות (boi.org.il ואתרי חדשות לא נגישים מהסביבה); אי אפשר לקרוא מקורות ולכן לא נכתבה כתבה"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: אין גישת רשת למקורות (boi.org.il ואתרי חדשות לא נגישים מהסביבה); אי אפשר לקרוא מקורות ולכן לא נכתבה כתבה"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: אין גישת רשת למקורות (boi.org.il ואתרי חדשות לא נגישים מהסביבה); אי אפשר לקרוא מקורות ולכן לא נכתבה כתבה"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: אין גישת רשת למקורות (boi.org.il ואתרי חדשות לא נגישים מהסביבה); אי אפשר לקרוא מקורות ולכן לא נכתבה כתבה"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ }
+]

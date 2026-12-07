@@ -1664,3 +1664,8 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .mr-badge,.msg-dot{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;font-size:.72rem;font-weight:800;display:inline-grid;place-items:center}
 [data-open="login"]{position:relative}
 .msg-dot{position:absolute;top:-4px;inset-inline-start:-4px;z-index:1}
+
+/* ---------- מפה וקטורית (app25.js) ---------- */
+.vec .leaflet-tile-pane{filter:none}
+.vec .leaflet-gl-layer{z-index:1}
+.leaflet-control-attribution a{color:var(--ink-3)}

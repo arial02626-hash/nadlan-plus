@@ -89,7 +89,7 @@ function initMap() {
   const el = $('#map');
   if (!window.L) { el.innerHTML = '<div class="map-fallback"><div><i class="ti ti-map-2" style="font-size:42px;color:var(--brand-2)"></i><p style="margin-top:10px;font-weight:700">המפה לא נטענה</p><p style="font-size:.9rem">בדקו את החיבור לאינטרנט ורענו את הדף.</p></div></div>'; return; }
   const m = MAP.map = L.map(el, { center: [32.07, 34.78], zoom: 12, zoomControl: true, scrollWheelZoom: false, attributionControl: true });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
+  addBaseMap(m);
   MAP.layer = L.layerGroup().addTo(m);
   m.on('zoomend', renderPins);
   m.on('click', () => { if (!m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable(); });

@@ -168,7 +168,7 @@ function mountMini(l) {
   if (!window.L) { el.innerHTML = '<div class="map-fallback">המפה לא נטענה</div>'; return; }
   requestAnimationFrame(() => {
     mini = L.map(el, { center: [l.lat, l.lng], zoom: 15, scrollWheelZoom: false, attributionControl: true });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mini);
+    addBaseMap(mini);
     L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${l.mode === 'commercial' ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
     setTimeout(() => mini && mini.invalidateSize(), 80);
   });

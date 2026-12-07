@@ -1725,3 +1725,4 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .ab-cmp th,.ab-cmp td{text-align:start;vertical-align:top;white-space:normal;min-width:120px}
 #abCmpBar{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom))}
 @media (max-width:860px){.abh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.abh-kpis>div:last-child{grid-column:1/-1}#abCmpBar{bottom:calc(136px + env(safe-area-inset-bottom))}}
+.legal-t{width:100%;border-collapse:collapse;font-size:.86rem;margin:6px 0 12px}.legal-t th,.legal-t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}.legal-t th{color:var(--muted);font-size:.78rem}

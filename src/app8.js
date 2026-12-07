@@ -183,6 +183,7 @@ const FC = [
 ];
 const FC_ST = { offers: 'פתוח להצעות', auction: 'התמחרות קרובה', sold: 'נמכר' };
 function fcCard(f) {
+  if (typeof fcLocked === 'function' && fcLocked()) return fcTeaserCard(f);
   const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
   const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
   const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
@@ -206,9 +207,12 @@ function initForeclosure() {
   };
   $('#fcStatus').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st = b.dataset.s; $$('#fcStatus button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
   citySel.addEventListener('change', render);
+  addEventListener('np:fc', render);
   $('#fcAlert').addEventListener('click', () => openDlg('alert'));
   $('#fcGrid').addEventListener('click', e => {
+    if (e.target.closest('[data-fc-sub]')) { if (typeof openFcSubscribe === 'function') openFcSubscribe(); return; }
     const b = e.target.closest('[data-fc]'); if (!b) return; const f = FC.find(x => x.id === b.dataset.fc);
+    if (typeof fcLocked === 'function' && fcLocked()) { openFcSubscribe(); return; }
     openDlg('html', { wide: true, html: `<div class="a-head"><span class="ccat">כונס נכסים · נכס לדוגמה</span><h2 id="dlgTitle">${f.street}, ${f.city}</h2></div>
       <div class="fc-dl">
         <div class="kv"><div><span>שומת שמאי</span><b class="num">${short(f.appr)}</b></div><div><span>${f.status === 'sold' ? 'נמכר ב' : 'הצעה מינימלית'}</span><b class="num">${short(f.sold || f.min)}</b></div><div><span>סטטוס</span><b>${FC_ST[f.status]}</b></div><div><span>מצב תפוסה</span><b>${f.occ}</b></div></div>

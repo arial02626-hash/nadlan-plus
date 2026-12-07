@@ -1689,3 +1689,11 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .sub-terms li{display:flex;gap:8px;align-items:flex-start}.sub-terms i{color:var(--good);margin-top:3px}
 .sub-sum{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--sand);margin:6px 0 12px}
 .sub-sum b{font-size:1.6rem}.sub-sum small{color:var(--muted)}
+
+/* ---------- כונס נכסים: מנוי קונים (app27.js) ---------- */
+.fc-gate{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;margin:0 0 16px;border-radius:20px;background:var(--night);color:var(--n-text)}
+.fc-gate>div{display:grid;gap:4px;flex:1 1 280px}.fc-gate b{display:flex;gap:6px;align-items:center}.fc-gate span{color:var(--n-soft);font-size:.9rem}
+.fc-gate.ok{background:var(--mint);color:var(--ink);justify-content:flex-start}.fc-gate.ok i{color:var(--good)}
+.fc-lockic{position:absolute;bottom:10px;inset-inline-start:10px;display:inline-flex;gap:4px;align-items:center;padding:.25em .7em;border-radius:999px;background:rgb(var(--night-rgb) / .75);color:#fff;font-size:.76rem;font-weight:800}
+.fc-blur{color:var(--muted);filter:blur(.5px);letter-spacing:.02em}
+.fc-lock .btn{justify-content:center}

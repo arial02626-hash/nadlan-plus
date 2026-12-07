@@ -11,6 +11,8 @@ const PLANS = {   // המחירים מעמוד Pro באתר. לשינוי מחי
   pro: { name: 'מקצועי', price: 299, perks: ['נכסים ללא הגבלה', 'הקפצת מודעות (פרימיום · מסגרת זהב)', 'ניהול לידים ודוחות', 'דף משרד ממותג'] }
 };
 const TRIAL_DAYS = 14;
+const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // trialDays: 7 = ניסיון 7 ימים בלי התחייבות (אריאל: "בהמשך"). 0 = חיוב מהיום הראשון   // מנוי קונים לכונס נכסים (app27.js). בלי ניסיון
+const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
 const daysLeft = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 864e5));
 const heDate = iso => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -24,9 +26,10 @@ function subState(s) {   // מצב בפועל (תאריכים שעברו = הס�
 const Billing = {
   async checkout(plan) {
     if (!backendLive()) {   // הדגמה: מדמים את דף התשלום של חברת הסליקה
-      openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${PLANS[plan].name}</h3>
+      const P = planInfo(plan);
+      openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${P.name}</h3>
         <p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך נדלן+). בגרסת ההדגמה לא נגבה כסף.</p>
-        <div class="sub-sum"><span>מסלול ${PLANS[plan].name}</span><b class="num">₪${PLANS[plan].price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
+        <div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">₪${P.price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
         <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
       return;
     }
@@ -43,6 +46,7 @@ function planCardHTML(k, trialOk, cur) {
 }
 async function renderMySubscription(root) {
   const u = Backend.user(); if (!u || u.role === 'admin' || !Backend.mySubscription) return;
+  if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
   const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
   let head = '';
   if (st === 'trialing') {
@@ -62,6 +66,7 @@ async function renderMySubscription(root) {
     ${['active', 'past_due'].includes(st) ? '' : `<div class="sub-plans">${Object.keys(PLANS).map(k => planCardHTML(k, trialOk, s && s.plan)).join('')}</div>`}
     <p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="#" data-legal="terms">תקנון</a>.</p>`;
   const grid = $('.acc-grid', root); if (grid) grid.before(sec); else root.append(sec);
+  if (typeof renderMyFc === 'function') await renderMyFc(root);
 }
 function openTrialConsent(plan) {
   openDlg('html', { html: `<h3 id="dlgTitle">${TRIAL_DAYS} יום בחינם · מסלול ${PLANS[plan].name}</h3>
@@ -90,7 +95,8 @@ function initSubscriptions() {
     const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי נדלן+ Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
     const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
     const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
-    const dp = t.closest('[data-demo-pay]'); if (dp) { await Backend.demoPay(dp.dataset.demoPay); closeDlg(); toast('תשלום לדוגמה התקבל — המנוי פעיל'); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); return; }
+    const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }
+      await Backend.demoPay(dp.dataset.demoPay); closeDlg(); toast('תשלום לדוגמה התקבל — המנוי פעיל'); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); return; }
     if (t.closest('[data-sub-cancel]')) {
       const s = await Backend.mySubscription(); const trial = s && s.status === 'trialing';
       if (!confirm(trial ? 'לבטל את תקופת הניסיון? הפרימיום יוסר עכשיו.' : `לבטל את המנוי? הוא יישאר פעיל עד ${heDate(s.current_period_end)} ולא יחודש.`)) return;

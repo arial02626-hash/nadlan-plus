@@ -140,7 +140,7 @@ const Demo = {
   async leads() { try { return (JSON.parse(localStorage.getItem('nadlanplus_leads')) || []).map((r, i) => ({ id: i, type: r['סוג פנייה'] || r.form_type || '', data: r, handled: !!r._handled, created_at: r['נשלח'] || '' })).reverse(); } catch (e) { return []; } },
   async markLead(id, handled) { const a = JSON.parse(localStorage.getItem('nadlanplus_leads') || '[]'); if (a[id]) { a[id]._handled = handled; localStorage.setItem('nadlanplus_leads', JSON.stringify(a)); } },
   async addLead() { /* בהדגמה הפניות כבר נשמרות ב-submitLead */ },
-  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null })); },
+  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null, fc: (d.fcs || {})[u.id] || null })); },
   // מנויים (007_subscriptions.sql) — אותה לוגיקה כמו בפונקציות של המסד
   mySubscription() { const d = this.db(); return Promise.resolve((d.subs || {})[d.session] || null); },
   _syncPremium(d, uid) {
@@ -155,6 +155,14 @@ const Demo = {
   },
   async cancelSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (!s) return; if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this._syncPremium(d, d.session); this.save(d); this.emit(); },
   async resumeSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (s && ['active', 'past_due'].includes(s.status)) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
+  // מנוי כונס נכסים לקונים (008_foreclosure_access.sql)
+  async myFc() { const d = this.db(); return (d.fcs || {})[d.session] || null; },
+  async demoPayFc() { const d = this.db(); d.fcs = d.fcs || {}; const cur = d.fcs[d.session], from = cur && new Date(cur.current_period_end) > new Date() ? new Date(cur.current_period_end) : new Date();
+    d.fcs[d.session] = { user_id: d.session, status: 'active', current_period_end: new Date(from.getTime() + 30 * 864e5).toISOString(), cancel_at_period_end: false, provider: 'demo' }; this.save(d); this.emit(); },
+  async startFcTrial(days) { const d = this.db(); d.fcs = d.fcs || {}; const c = d.fcs[d.session]; if (c && (c.trial_used || ['active', 'past_due'].includes(c.status))) throw new Error('trial used');
+    d.fcs[d.session] = { user_id: d.session, status: 'trialing', trial_used: true, current_period_end: new Date(Date.now() + days * 864e5).toISOString(), cancel_at_period_end: false }; this.save(d); this.emit(); },
+  async cancelFc() { const d = this.db(), s = (d.fcs || {})[d.session]; if (s) { if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this.save(d); this.emit(); } },
+  async resumeFc() { const d = this.db(), s = (d.fcs || {})[d.session]; if (s) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
   async demoPay(plan) {   // הדגמה בלבד: מדמה תשלום מוצלח (בשרת האמיתי זה קורה רק מה-Webhook של חברת הסליקה)
     const d = this.db(); d.subs = d.subs || {}; const s = d.subs[d.session] || { user_id: d.session, trial_used: true, created_at: new Date().toISOString() };
     const from = s.status === 'trialing' && new Date(s.trial_ends_at) > new Date() ? new Date(s.trial_ends_at) : new Date();
@@ -263,7 +271,11 @@ const Live = {
   async leads() { const { data, error } = await this.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markLead(id, handled) { const { error } = await this.sb.from('leads').update({ handled }).eq('id', id); if (error) throw error; },
   async addLead(type, data) { await this.sb.from('leads').insert({ type, data }); },
-  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription })); },
+  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*), fc:fc_subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription, fc: Array.isArray(u.fc) ? u.fc[0] || null : u.fc })); },
+  async myFc() { if (!this.session) return null; const { data, error } = await this.sb.from('fc_subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
+  async startFcTrial() { const { error } = await this.sb.rpc('start_fc_trial'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
+  async cancelFc() { const { error } = await this.sb.rpc('cancel_fc'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
+  async resumeFc() { const { error } = await this.sb.rpc('resume_fc'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
   async mySubscription() { if (!this.session) return null; const { data, error } = await this.sb.from('subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
   async startTrial(plan) { const { error } = await this.sb.rpc('start_trial', { p_plan: plan }); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
   async cancelSubscription() { const { error } = await this.sb.rpc('cancel_subscription'); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },

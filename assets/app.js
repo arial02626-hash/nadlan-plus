@@ -475,7 +475,7 @@ const FORMS = {
   alert: { title: 'התראות על נכסים', intro: '', fields: [F.email], submit: 'עדכנו אותי' }
 };
 const LEGAL = {
-  terms: ['תקנון שימוש', '<p>תקנון השימוש של נדלן+ נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p>'],
+  terms: ['תקנון שימוש', '<p>תקנון השימוש של נדלן+ נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p><p><b>קונים:</b> השימוש באתר בחינם. פרטי הנכסים במדור כונס נכסים (כתובת, מחיר מדויק, מועדים ותיק הנכס) — במנוי של 49 ₪ לחודש, כולל מע״מ, שמתחדש כל חודש עד ביטול. ביטול בכל עת ב"החשבון שלי"; הגישה נשארת עד סוף התקופה ששולמה.</p>'],
   privacy: ['מדיניות פרטיות', '<p>מדיניות הפרטיות המלאה תפורסם לפני פתיחת האתר לציבור. להלן העקרונות:</p><p>אנו מקבלים רק את הפרטים שמסרתם בטופס (למשל שם, אימייל וטלפון), כדי לחזור אליכם. הפניות מועברות אלינו דרך שירות Formspree. איננו מוכרים מידע אישי, והאתר אינו משתמש בעוגיות או בכלי מעקב.</p><p>מועדפים, חיפושים שמורים וטיוטות סיור נשמרים רק בדפדפן שלכם. בחיפוש הקולי, בחלק מהדפדפנים ההקלטה נשלחת ליצרן הדפדפן לתמלול. אפשר לבקש בכל עת עיון, תיקון או מחיקה של המידע, ולבטל הסכמה לדיוור.</p><p><b>הודעות באתר:</b> כשאתם שולחים הודעה למפרסם, נשמרים תוכן ההודעה, מועד השליחה ומי השתתף בשיחה. רק שני הצדדים רואים את השיחה; הצד השני רואה רק את השם (או שם העסק) מהפרופיל, לא את הטלפון והמייל. כשמגיעה הודעה חדשה נשלח מייל התראה קצר בלי תוכן ההודעה, ואפשר לכבות אותו בפרופיל.</p>'],
   security: ['הסכם אבטחת מידע', '<p>הסכם אבטחת המידע המלא יפורסם לפני פתיחת האתר לציבור.</p><p>העקרונות: תקשורת מוצפנת (HTTPS), איסוף מינימלי של מידע, גישה לפניות למפעיל בלבד, ספקי שירות מוכרים, מחיקת נתוני מיקום מתמונות שמועלות, ופרסום מודעות וסיורים רק אחרי אישור.</p>'],
   access: ['הצהרת נגישות', '<p>האתר נבנה בהתאם לתקן הישראלי ת״י 5568 (WCAG 2.0 ברמה AA) ולתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע״ג-2013.</p>'
@@ -698,6 +698,7 @@ function init() {
   if (typeof initProjects === 'function') initProjects();
   if (typeof initMessages === 'function') initMessages();
   if (typeof initSubscriptions === 'function') initSubscriptions();
+  if (typeof initFcAccess === 'function') initFcAccess();
   if (typeof initBackend === 'function') initBackend();
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
   io.observe($('#map-sec'));
@@ -1427,6 +1428,7 @@ const FC = [
 ];
 const FC_ST = { offers: 'פתוח להצעות', auction: 'התמחרות קרובה', sold: 'נמכר' };
 function fcCard(f) {
+  if (typeof fcLocked === 'function' && fcLocked()) return fcTeaserCard(f);
   const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
   const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
   const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
@@ -1450,9 +1452,12 @@ function initForeclosure() {
   };
   $('#fcStatus').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; st = b.dataset.s; $$('#fcStatus button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
   citySel.addEventListener('change', render);
+  addEventListener('np:fc', render);
   $('#fcAlert').addEventListener('click', () => openDlg('alert'));
   $('#fcGrid').addEventListener('click', e => {
+    if (e.target.closest('[data-fc-sub]')) { if (typeof openFcSubscribe === 'function') openFcSubscribe(); return; }
     const b = e.target.closest('[data-fc]'); if (!b) return; const f = FC.find(x => x.id === b.dataset.fc);
+    if (typeof fcLocked === 'function' && fcLocked()) { openFcSubscribe(); return; }
     openDlg('html', { wide: true, html: `<div class="a-head"><span class="ccat">כונס נכסים · נכס לדוגמה</span><h2 id="dlgTitle">${f.street}, ${f.city}</h2></div>
       <div class="fc-dl">
         <div class="kv"><div><span>שומת שמאי</span><b class="num">${short(f.appr)}</b></div><div><span>${f.status === 'sold' ? 'נמכר ב' : 'הצעה מינימלית'}</span><b class="num">${short(f.sold || f.min)}</b></div><div><span>סטטוס</span><b>${FC_ST[f.status]}</b></div><div><span>מצב תפוסה</span><b>${f.occ}</b></div></div>
@@ -3300,7 +3305,7 @@ const Demo = {
   async leads() { try { return (JSON.parse(localStorage.getItem('nadlanplus_leads')) || []).map((r, i) => ({ id: i, type: r['סוג פנייה'] || r.form_type || '', data: r, handled: !!r._handled, created_at: r['נשלח'] || '' })).reverse(); } catch (e) { return []; } },
   async markLead(id, handled) { const a = JSON.parse(localStorage.getItem('nadlanplus_leads') || '[]'); if (a[id]) { a[id]._handled = handled; localStorage.setItem('nadlanplus_leads', JSON.stringify(a)); } },
   async addLead() { /* בהדגמה הפניות כבר נשמרות ב-submitLead */ },
-  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null })); },
+  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null, fc: (d.fcs || {})[u.id] || null })); },
   // מנויים (007_subscriptions.sql) — אותה לוגיקה כמו בפונקציות של המסד
   mySubscription() { const d = this.db(); return Promise.resolve((d.subs || {})[d.session] || null); },
   _syncPremium(d, uid) {
@@ -3315,6 +3320,14 @@ const Demo = {
   },
   async cancelSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (!s) return; if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this._syncPremium(d, d.session); this.save(d); this.emit(); },
   async resumeSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (s && ['active', 'past_due'].includes(s.status)) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
+  // מנוי כונס נכסים לקונים (008_foreclosure_access.sql)
+  async myFc() { const d = this.db(); return (d.fcs || {})[d.session] || null; },
+  async demoPayFc() { const d = this.db(); d.fcs = d.fcs || {}; const cur = d.fcs[d.session], from = cur && new Date(cur.current_period_end) > new Date() ? new Date(cur.current_period_end) : new Date();
+    d.fcs[d.session] = { user_id: d.session, status: 'active', current_period_end: new Date(from.getTime() + 30 * 864e5).toISOString(), cancel_at_period_end: false, provider: 'demo' }; this.save(d); this.emit(); },
+  async startFcTrial(days) { const d = this.db(); d.fcs = d.fcs || {}; const c = d.fcs[d.session]; if (c && (c.trial_used || ['active', 'past_due'].includes(c.status))) throw new Error('trial used');
+    d.fcs[d.session] = { user_id: d.session, status: 'trialing', trial_used: true, current_period_end: new Date(Date.now() + days * 864e5).toISOString(), cancel_at_period_end: false }; this.save(d); this.emit(); },
+  async cancelFc() { const d = this.db(), s = (d.fcs || {})[d.session]; if (s) { if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this.save(d); this.emit(); } },
+  async resumeFc() { const d = this.db(), s = (d.fcs || {})[d.session]; if (s) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
   async demoPay(plan) {   // הדגמה בלבד: מדמה תשלום מוצלח (בשרת האמיתי זה קורה רק מה-Webhook של חברת הסליקה)
     const d = this.db(); d.subs = d.subs || {}; const s = d.subs[d.session] || { user_id: d.session, trial_used: true, created_at: new Date().toISOString() };
     const from = s.status === 'trialing' && new Date(s.trial_ends_at) > new Date() ? new Date(s.trial_ends_at) : new Date();
@@ -3423,7 +3436,11 @@ const Live = {
   async leads() { const { data, error } = await this.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markLead(id, handled) { const { error } = await this.sb.from('leads').update({ handled }).eq('id', id); if (error) throw error; },
   async addLead(type, data) { await this.sb.from('leads').insert({ type, data }); },
-  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription })); },
+  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*), fc:fc_subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription, fc: Array.isArray(u.fc) ? u.fc[0] || null : u.fc })); },
+  async myFc() { if (!this.session) return null; const { data, error } = await this.sb.from('fc_subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
+  async startFcTrial() { const { error } = await this.sb.rpc('start_fc_trial'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
+  async cancelFc() { const { error } = await this.sb.rpc('cancel_fc'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
+  async resumeFc() { const { error } = await this.sb.rpc('resume_fc'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
   async mySubscription() { if (!this.session) return null; const { data, error } = await this.sb.from('subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
   async startTrial(plan) { const { error } = await this.sb.rpc('start_trial', { p_plan: plan }); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
   async cancelSubscription() { const { error } = await this.sb.rpc('cancel_subscription'); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
@@ -3513,7 +3530,7 @@ function openAuth(o = {}) {
       try {
         const r = await Backend.signIn(fd.email, { role: fd.role, full_name: fd.full_name, admin: !!fd.admin });
         if (r.sent) { f.outerHTML = `<div class="ok" role="status">שלחנו קישור כניסה ל-<b dir="ltr">${escH(fd.email)}</b>. פתחו אותו מהמייל (אפשר גם בטלפון). הקישור תקף לזמן קצר.</div>`; return; }
-        closeDlg(); toast('נכנסת בהצלחה'); goTo('account'); if (o.next === 'new') setTimeout(() => openEditor(), 200); if (o.next === 'car') setTimeout(() => openCarEditor(), 200); if (o.next === 'project') setTimeout(() => startProjectPublish(), 300); if (o.next && o.next.startsWith('msg:')) { const [, k, id] = o.next.split(':'); setTimeout(() => startChat(k, id), 300); }
+        closeDlg(); toast('נכנסת בהצלחה'); goTo('account'); if (o.next === 'new') setTimeout(() => openEditor(), 200); if (o.next === 'car') setTimeout(() => openCarEditor(), 200); if (o.next === 'project') setTimeout(() => startProjectPublish(), 300); if (o.next === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (o.next && o.next.startsWith('msg:')) { const [, k, id] = o.next.split(':'); setTimeout(() => startChat(k, id), 300); }
       } catch (ex) { b.disabled = false; err.textContent = /rate|429/i.test(ex.message || '') ? 'נשלחו יותר מדי מיילים. נסו שוב בעוד כמה דקות.' : 'לא הצלחנו לשלוח. בדקו את כתובת המייל ונסו שוב.'; err.hidden = false; }
     });
   } });
@@ -3758,7 +3775,7 @@ const ADM_RENDER = {
   },
   async users() {
     const list = await Backend.users(), today = new Date().toISOString().slice(0, 10);
-    return list.length ? `<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>שם</th><th>תפקיד</th><th>טלפון</th><th>רישיון</th><th>מנוי</th><th>פרימיום</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${escH(p.full_name || '—')}${p.email ? `<small dir="ltr">${escH(p.email)}</small>` : ''}</td><td>${ROLE_LABEL[p.role] || p.role}</td><td dir="ltr">${escH(p.phone || '')}</td><td dir="ltr">${escH(p.license_no || '')}</td><td>${p.subscription && typeof subState === 'function' ? `${PLANS[p.subscription.plan] ? PLANS[p.subscription.plan].name : ''} · ${({ none: '', trial_over: 'ניסיון הסתיים', ...SUB_LABEL })[subState(p.subscription)]}` : '—'}</td><td>${p.premium_until && p.premium_until >= today ? 'עד ' + fmtDate(p.premium_until) : '—'}</td>
+    return list.length ? `<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>שם</th><th>תפקיד</th><th>טלפון</th><th>רישיון</th><th>מנוי</th><th>כונס</th><th>פרימיום</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${escH(p.full_name || '—')}${p.email ? `<small dir="ltr">${escH(p.email)}</small>` : ''}</td><td>${ROLE_LABEL[p.role] || p.role}</td><td dir="ltr">${escH(p.phone || '')}</td><td dir="ltr">${escH(p.license_no || '')}</td><td>${p.subscription && typeof subState === 'function' ? `${PLANS[p.subscription.plan] ? PLANS[p.subscription.plan].name : ''} · ${({ none: '', trial_over: 'ניסיון הסתיים', ...SUB_LABEL })[subState(p.subscription)]}` : '—'}</td><td>${p.fc && typeof fcActive === 'function' ? (fcActive(p.fc) ? 'פעיל עד ' + fmtDate(p.fc.current_period_end) : 'הסתיים') : '—'}</td><td>${p.premium_until && p.premium_until >= today ? 'עד ' + fmtDate(p.premium_until) : '—'}</td>
       <td class="adm-btns"><button class="tl" data-adm-prem="${p.id}:30"><i class="ti ti-crown"></i>+חודש</button>${p.premium_until && p.premium_until >= today ? `<button class="tl" data-adm-prem="${p.id}:0">ביטול</button>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="tv-hint">פרימיום מתעדכן אוטומטית ממנוי "מקצועי" (ניסיון או תשלום); אפשר גם להוסיף ידנית כאן (למשל בתקופת ההשקה). מודעות של מנוי פרימיום מסומנות "פרימיום · מקודם" ומוצגות ראשונות.</p>` : '<p class="adm-empty">עוד אין משתמשים.</p>';
   }
 };
@@ -4786,6 +4803,8 @@ const PLANS = {   // המחירים מעמוד Pro באתר. לשינוי מחי
   pro: { name: 'מקצועי', price: 299, perks: ['נכסים ללא הגבלה', 'הקפצת מודעות (פרימיום · מסגרת זהב)', 'ניהול לידים ודוחות', 'דף משרד ממותג'] }
 };
 const TRIAL_DAYS = 14;
+const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // trialDays: 7 = ניסיון 7 ימים בלי התחייבות (אריאל: "בהמשך"). 0 = חיוב מהיום הראשון   // מנוי קונים לכונס נכסים (app27.js). בלי ניסיון
+const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
 const daysLeft = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 864e5));
 const heDate = iso => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -4799,9 +4818,10 @@ function subState(s) {   // מצב בפועל (תאריכים שעברו = הס�
 const Billing = {
   async checkout(plan) {
     if (!backendLive()) {   // הדגמה: מדמים את דף התשלום של חברת הסליקה
-      openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${PLANS[plan].name}</h3>
+      const P = planInfo(plan);
+      openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${P.name}</h3>
         <p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך נדלן+). בגרסת ההדגמה לא נגבה כסף.</p>
-        <div class="sub-sum"><span>מסלול ${PLANS[plan].name}</span><b class="num">₪${PLANS[plan].price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
+        <div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">₪${P.price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
         <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
       return;
     }
@@ -4818,6 +4838,7 @@ function planCardHTML(k, trialOk, cur) {
 }
 async function renderMySubscription(root) {
   const u = Backend.user(); if (!u || u.role === 'admin' || !Backend.mySubscription) return;
+  if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
   const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
   let head = '';
   if (st === 'trialing') {
@@ -4837,6 +4858,7 @@ async function renderMySubscription(root) {
     ${['active', 'past_due'].includes(st) ? '' : `<div class="sub-plans">${Object.keys(PLANS).map(k => planCardHTML(k, trialOk, s && s.plan)).join('')}</div>`}
     <p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="#" data-legal="terms">תקנון</a>.</p>`;
   const grid = $('.acc-grid', root); if (grid) grid.before(sec); else root.append(sec);
+  if (typeof renderMyFc === 'function') await renderMyFc(root);
 }
 function openTrialConsent(plan) {
   openDlg('html', { html: `<h3 id="dlgTitle">${TRIAL_DAYS} יום בחינם · מסלול ${PLANS[plan].name}</h3>
@@ -4865,7 +4887,8 @@ function initSubscriptions() {
     const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי נדלן+ Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
     const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
     const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
-    const dp = t.closest('[data-demo-pay]'); if (dp) { await Backend.demoPay(dp.dataset.demoPay); closeDlg(); toast('תשלום לדוגמה התקבל — המנוי פעיל'); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); return; }
+    const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }
+      await Backend.demoPay(dp.dataset.demoPay); closeDlg(); toast('תשלום לדוגמה התקבל — המנוי פעיל'); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); return; }
     if (t.closest('[data-sub-cancel]')) {
       const s = await Backend.mySubscription(); const trial = s && s.status === 'trialing';
       if (!confirm(trial ? 'לבטל את תקופת הניסיון? הפרימיום יוסר עכשיו.' : `לבטל את המנוי? הוא יישאר פעיל עד ${heDate(s.current_period_end)} ולא יחודש.`)) return;
@@ -4874,6 +4897,78 @@ function initSubscriptions() {
     if (t.closest('[data-sub-resume]')) { await Backend.resumeSubscription(); toast('המנוי ימשיך להתחדש'); renderAccount(); }
   });
   setTimeout(trialReminder, 1500);
+}
+
+/* =====================================================================
+   כונס נכסים לקונים: 49 ₪ לחודש, בלי ניסיון (החלטת אריאל, 7.12.2026)
+   - קונים משתמשים באתר בחינם. במדור כונס נכסים, בלי מנוי רואים טיזר: עיר, חדרים, שטח וטווח מחיר.
+     נעול: כתובת, מחיר מדויק, מועדים, תיק הנכס ופרטי קשר.
+   - מנהל האתר תמיד רואה הכול.
+   - הנעילה כאן היא בממשק (הנכסים עדיין לדוגמה). כשיהיו נכסים אמיתיים במסד — לנעול גם בשרת דרך has_fc_access()
+     (supabase/migrations/008_foreclosure_access.sql).
+   ===================================================================== */
+const FCA = { sub: null, loaded: false };
+const fcActive = s => !!(s && ['trialing', 'active', 'past_due'].includes(s.status) && new Date(s.current_period_end) > new Date());
+function fcLocked() { const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
+async function refreshFc() {
+  FCA.sub = Backend.user() && Backend.myFc ? await Backend.myFc().catch(() => null) : null; FCA.loaded = true;
+  dispatchEvent(new Event('np:fc')); renderFcBanner();
+}
+function priceRange(n) { const step = n >= 2e6 ? 500000 : 250000, lo = Math.floor(n / step) * step; return `${short(lo)}–${short(lo + step)}`; }
+function fcTeaserCard(f) {
+  const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
+  return `<article class="fc fc-lock st-${f.status}">
+    <div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" onerror="this.remove()"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-lockic"><i class="ti ti-lock"></i>למנויים</span></div>
+    <div class="fc-b">
+      <div class="fc-pr"><span class="num">${priceRange(f.sold || f.min)}</span><small>טווח מחיר</small></div>
+      <h3 class="fc-blur" aria-label="הכתובת למנויים בלבד">כתובת למנויים</h3><div class="where">${f.city}</div>
+      <div class="facts"><span><i class="ti ti-bed"></i>${f.rooms} חד׳</span><span><i class="ti ti-ruler-2"></i>${f.sqm} מ״ר</span></div>
+      <div class="fc-when"><i class="ti ti-lock"></i>מועדים, הנחה מהשומה ותיק הנכס — במנוי</div>
+      <button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>פתיחה · ₪${FC_PLAN.price} לחודש</button>
+    </div></article>`;
+}
+function renderFcBanner() {
+  const host = $('#fcGate'); if (!host) return;
+  const u = Backend.user();
+  host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
+    : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
+}
+function openFcSubscribe() {
+  const u = Backend.user();
+  if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
+  openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>
+    <ul class="sub-terms"><li><i class="ti ti-check"></i>כתובת מלאה ומחיר מינימלי מדויק לכל נכס</li><li><i class="ti ti-check"></i>מועדי הגשת הצעות והתמחרות</li><li><i class="ti ti-check"></i>תיק הנכס: תנאי מכר, נסח, שומה, פרטי הכונס</li><li><i class="ti ti-check"></i>התראה כשעולה נכס חדש</li></ul>
+    <div class="sub-sum"><span>מנוי חודשי</span><b class="num">₪${FC_PLAN.price}</b><small>לחודש · כולל מע״מ · מתחדש כל חודש · ביטול בכל עת ב"החשבון שלי"</small></div>
+    ${FC_PLAN.trialDays && !(FCA.sub && FCA.sub.trial_used) ? `<button class="btn btn-line btn-lg" data-fc-trial><i class="ti ti-gift"></i>${FC_PLAN.trialDays} ימים בחינם, בלי התחייבות ובלי כרטיס</button>` : ''}
+    <form id="fcForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>אני מאשר/ת חיוב חודשי של ₪${FC_PLAN.price} עד שאבטל, ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+    <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-credit-card"></i>לתשלום</button></form>`,
+    after() {
+      const f = $('#fcForm');
+      f.addEventListener('submit', e => { e.preventDefault(); const err = $('.form-err', f); if (!f.ok.checked) { err.textContent = 'צריך לאשר את החיוב והתקנון'; err.hidden = false; return; } Billing.checkout('fc'); });
+    } });
+}
+async function renderMyFc(root) {
+  if (!Backend.myFc) return;
+  const s = await Backend.myFc().catch(() => null), on = fcActive(s);
+  const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'myFc';
+  sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> מנוי כונס נכסים</h2>
+    ${on ? `<div class="sub-now"><b><i class="ti ti-circle-check"></i>פעיל</b><span>${s.status === 'trialing' ? `ניסיון עד ${heDate(s.current_period_end)}. בלי חיוב אוטומטי — כדי להמשיך בוחרים לשלם.` : s.cancel_at_period_end ? `בוטל — הגישה פתוחה עד ${heDate(s.current_period_end)} ולא תחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${FC_PLAN.price}.`}</span>
+      <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-fc-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-fc-cancel>ביטול המנוי</button>'}<a class="btn btn-line" href="#foreclosure">לנכסים</a></div></div>`
+      : `<p class="tv-hint">כל האתר בחינם לקונים. רק פרטי הנכסים של כונס נכסים במנוי: ₪${FC_PLAN.price} לחודש, ביטול בכל עת.</p><button class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button>`}`;
+  const after = $('#mySub', root) || $('.acc-grid', root);
+  if (after) after.before(sec); else root.append(sec);
+}
+function initFcAccess() {
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    if (t.closest('[data-fc-sub]') && !t.closest('#fcGrid')) { openFcSubscribe(); return; }
+    if (t.closest('[data-fc-cancel]')) { const s = await Backend.myFc(); if (!confirm(`לבטל את מנוי כונס הנכסים? הגישה תישאר עד ${heDate(s.current_period_end)} ולא יחודש.`)) return; await Backend.cancelFc(); toast('המנוי בוטל ולא יחודש'); refreshFc(); renderAccount(); return; }
+    if (t.closest('[data-fc-trial]')) { try { await Backend.startFcTrial(FC_PLAN.trialDays); closeDlg(); toast(`${FC_PLAN.trialDays} ימי ניסיון התחילו`); refreshFc(); } catch (ex) { toast(/trial used/.test(ex.message) ? 'כבר השתמשת בניסיון בחשבון הזה' : 'משהו השתבש'); } return; }
+    if (t.closest('[data-fc-resume]')) { await Backend.resumeFc(); toast('המנוי ימשיך להתחדש'); refreshFc(); renderAccount(); }
+  });
+  if (Backend.onChange) Backend.onChange(() => refreshFc());
+  addEventListener('np:listings', refreshFc);   // אחרי שהשרת נטען
+  refreshFc();
 }
 
 init();

@@ -22,7 +22,7 @@ function rowHTML(l) {     // שורת מודעה ברשימה (סגנון לוח
     <div class="rw-main"><div class="rw-top"><span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rw-mode">${MODE_LABEL[l.mode]}${l.kind ? ' · ' + escH(l.kind) : ''}</span></div>
       <h3>${escH(l.street)}</h3><div class="where">${escH(l.hood)}, ${escH(l.city)}</div><div class="facts">${factsHTML(l)}</div></div>
     <div class="rw-price"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}
-      <button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
+      ${shrBtn('l', l.id, 'fav shr-row')}<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
 }
 function renderHomeFeed() {
   const hf = $('#heroFeat'); if (hf) hf.innerHTML = heroFeatHTML();

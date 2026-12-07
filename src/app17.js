@@ -80,7 +80,7 @@ const Demo = {
     const d = this.db(), today = new Date().toISOString().slice(0, 10);
     return Promise.all(d.listings.filter(l => l.status === 'approved').map(async l => {
       const o = d.users.find(u => u.id === l.owner_id) || {};
-      return { ...l, photos: await Promise.all((l.photos || []).map(demoPhotoUrl)), video: l.video ? await demoPhotoUrl(l.video) : null, premium: !!(o.premium_until && o.premium_until >= today), owner_role: o.role, company: ['broker', 'developer'].includes(o.role) ? o.company : null, broker_license: o.role === 'broker' ? o.license_no : null };
+      return { ...l, photos: await Promise.all((l.photos || []).map(demoPhotoUrl)), video: l.video ? await demoPhotoUrl(l.video) : null, plan: l.plan ? await demoPhotoUrl(l.plan) : null, premium: !!(o.premium_until && o.premium_until >= today), owner_role: o.role, company: ['broker', 'developer'].includes(o.role) ? o.company : null, broker_license: o.role === 'broker' ? o.license_no : null };
     }));
   },
   // ניהול
@@ -323,7 +323,7 @@ function toSiteListing(r) {
   const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
   return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
     street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
-    days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, description: r.description || '',
+    days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '',
     premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
     lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
 }

@@ -155,7 +155,7 @@ async function openEditor(id) {
   const box = $('#lstEditor'); if (!box) return;
   const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); $('#profForm input')?.focus(); return; }
   const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
-  ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null;
+  ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null; ACC.plan = l && l.plan || null; ACC.newPlan = null;
   const v = (k, d = '') => escH(l && l[k] != null ? l[k] : d), mode = l ? l.mode : 'buy', cityKnown = !l || CITY_CENTER[l.city];
   box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form" novalidate>
     <h3 class="acc-h2">${l ? 'עריכת מודעה' : 'מודעה חדשה'}</h3>
@@ -176,6 +176,7 @@ async function openEditor(id) {
       <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset>
     <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
       <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>התמונות מוקטנות במכשיר, ונתוני המיקום מהטלפון נמחקים.</span></label></fieldset>
+    ${planFieldHTML()}
     <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
       <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
     <label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
@@ -183,7 +184,7 @@ async function openEditor(id) {
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
   const f = $('#lstForm'), valid = bindValidation(f);
   const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
-  sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo();
+  sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan();
   $('#lstVid').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
@@ -210,6 +211,7 @@ async function openEditor(id) {
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
       row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
       row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
+      row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan]))[0] : ACC.plan;
       await Backend.saveListing(row); ACC.editing = null; toast('המודעה נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
     } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
   });

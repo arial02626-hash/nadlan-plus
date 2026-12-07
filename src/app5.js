@@ -72,14 +72,13 @@ function planSVG(l) {
   return `<svg viewBox="0 0 300 190" class="fplan" role="img" aria-label="תכנית דירה סכמטית"><g style="fill:rgb(var(--brand-rgb) / .05);stroke:var(--ink-2)" stroke-width="2.2">${rc.join('')}</g><g class="pt">${tx.join('')}</g></svg>`;
 }
 function listingExtras(l) {
-  if (l.user) return '';   // בלי גרפים ודירוגים לדוגמה על מודעה אמיתית
+  if (l.user) return listingPlanHTML(l);   // מודעה אמיתית: רק תוכנית אם המפרסם הוסיף, בלי גרפים לדוגמה
   const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = l.mode !== 'commercial', n = 9, pts = []; let v = l.price * (.93 + r() * .05);
   for (let i = 0; i < n; i++) { v *= 1 + (r() - .42) * .02 + .004; pts.push(v); } pts[n - 1] = l.price;
   const mn = Math.min(...pts), mx = Math.max(...pts), X = i => 8 + i * 264 / (n - 1), Y = p => 60 - (p - mn) / (mx - mn || 1) * 46, line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' '), chg = (pts[n - 1] / pts[0] - 1) * 100;
   const hist = `<svg viewBox="0 0 280 72" class="spark" role="img" aria-label="גרף מחיר דומה באזור ב-12 החודשים האחרונים (דוגמה)"><polygon points="8,68 ${line} 272,68" style="fill:rgb(var(--brand-rgb) / .12)"/><polyline points="${line}" fill="none" style="stroke:var(--brand)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="272" cy="${Y(l.price).toFixed(1)}" r="4.5" style="fill:var(--brand)" stroke="#fff" stroke-width="2"/></svg>`;
   const sc = [['תחבורה', 'ti-bus'], ['בתי ספר', 'ti-school'], ['שקט', 'ti-volume-3'], ['קניות ומסעדות', 'ti-shopping-bag']].map(([t, ic]) => `<div class="score"><i class="ti ${ic}"></i><span>${t}</span><div class="bar"><i style="width:${52 + Math.round(r() * 42)}%"></i></div></div>`).join('');
   return `<div class="ld-more">
-    ${res ? `<section><h4>תכנית דירה</h4>${planSVG(l)}<small>תכנית סכמטית להמחשה, לא לפי מידות.</small></section>` : ''}
     <section><h4>מחיר דומה באזור, 12 חודשים</h4>${hist}<div class="ld-chg"><b class="num">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</b><small>נתוני דוגמה</small></div></section>
     <section><h4>השכונה במספרים</h4><div class="scores">${sc}</div><small>הערכות לדוגמה, בסקאלה של 0 עד 100.</small></section></div>`;
 }
@@ -119,10 +118,6 @@ function initExtras() {
     if (t.closest('[data-show-favs]')) { closeDlg(); S.favOnly = true; $('#favOnly').setAttribute('aria-pressed', 'true'); renderGrid(); goTo('listings'); return; }
     const hd = t.closest('[data-hood]'); if (hd) { showHood(hd.dataset.hood); return; }
     const ask = t.closest('[data-ask]'); if (ask) { openDlg('contact', { l: LISTINGS.find(x => x.id === ask.dataset.ask) }); return; }
-    const sh = t.closest('[data-share]'); if (sh) {
-      const l = LISTINGS.find(x => x.id === sh.dataset.share), data = { title: 'נדלן+', text: `${l.street}, ${l.city} (נכס לדוגמה)`, url: location.href.split('#')[0] };
-      if (navigator.share) navigator.share(data).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(data.url).then(() => toast('הקישור הועתק'), () => toast('לא הצלחנו להעתיק את הקישור')); return;
-    }
     const cc = t.closest('[data-calc]'); if (cc) {
       const l = LISTINGS.find(x => x.id === cc.dataset.calc), inp = $('#mAmt'); closeDlg();
       if (inp) { inp.value = clamp(Math.round(l.price * .7 / 50000) * 50000, +inp.min, +inp.max); inp.dispatchEvent(new Event('input', { bubbles: true })); }

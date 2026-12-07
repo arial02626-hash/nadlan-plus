@@ -296,6 +296,7 @@ const [lab, hot] = dateLabel(l.days);
 return `<article class="card ${l.mode === 'commercial' ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
 <div class="art">${art(l, ctx)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag" title="מודעה מקודמת של מנוי פרימיום"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}
 <button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button>
+${shrBtn('l', l.id)}
 <button class="cmp" aria-label="הוספה להשוואה" title="הוספה להשוואה" aria-pressed="${S.cmp.includes(l.id)}" data-cmp="${l.id}"><i class="ti ti-scale"></i></button>
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
@@ -570,7 +571,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
-<div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-share="${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
+<div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
 }
 function mountMini(l) {
 const el = $('#miniMap'); if (!el) return;
@@ -647,6 +648,7 @@ if (typeof initFcAccess === 'function') initFcAccess();
 if (typeof initAbroadV2 === 'function') initAbroadV2();
 if (typeof initLegalDocs === 'function') initLegalDocs();
 if (typeof initMarket === 'function') initMarket();
+if (typeof initShare === 'function') initShare();
 if (typeof initBackend === 'function') initBackend();
 const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
 io.observe($('#map-sec'));
@@ -753,14 +755,13 @@ R(106, 10, 184, 100, 'סלון'); R(106, 110, 84, 70, 'מטבח'); R(190, 110, 4
 return `<svg viewBox="0 0 300 190" class="fplan" role="img" aria-label="תכנית דירה סכמטית"><g style="fill:rgb(var(--brand-rgb) / .05);stroke:var(--ink-2)" stroke-width="2.2">${rc.join('')}</g><g class="pt">${tx.join('')}</g></svg>`;
 }
 function listingExtras(l) {
-if (l.user) return '';   // בלי גרפים ודירוגים לדוגמה על מודעה אמיתית
+if (l.user) return listingPlanHTML(l);   // מודעה אמיתית: רק תוכנית אם המפרסם הוסיף, בלי גרפים לדוגמה
 const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = l.mode !== 'commercial', n = 9, pts = []; let v = l.price * (.93 + r() * .05);
 for (let i = 0; i < n; i++) { v *= 1 + (r() - .42) * .02 + .004; pts.push(v); } pts[n - 1] = l.price;
 const mn = Math.min(...pts), mx = Math.max(...pts), X = i => 8 + i * 264 / (n - 1), Y = p => 60 - (p - mn) / (mx - mn || 1) * 46, line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' '), chg = (pts[n - 1] / pts[0] - 1) * 100;
 const hist = `<svg viewBox="0 0 280 72" class="spark" role="img" aria-label="גרף מחיר דומה באזור ב-12 החודשים האחרונים (דוגמה)"><polygon points="8,68 ${line} 272,68" style="fill:rgb(var(--brand-rgb) / .12)"/><polyline points="${line}" fill="none" style="stroke:var(--brand)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="272" cy="${Y(l.price).toFixed(1)}" r="4.5" style="fill:var(--brand)" stroke="#fff" stroke-width="2"/></svg>`;
 const sc = [['תחבורה', 'ti-bus'], ['בתי ספר', 'ti-school'], ['שקט', 'ti-volume-3'], ['קניות ומסעדות', 'ti-shopping-bag']].map(([t, ic]) => `<div class="score"><i class="ti ${ic}"></i><span>${t}</span><div class="bar"><i style="width:${52 + Math.round(r() * 42)}%"></i></div></div>`).join('');
 return `<div class="ld-more">
-${res ? `<section><h4>תכנית דירה</h4>${planSVG(l)}<small>תכנית סכמטית להמחשה, לא לפי מידות.</small></section>` : ''}
 <section><h4>מחיר דומה באזור, 12 חודשים</h4>${hist}<div class="ld-chg"><b class="num">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</b><small>נתוני דוגמה</small></div></section>
 <section><h4>השכונה במספרים</h4><div class="scores">${sc}</div><small>הערכות לדוגמה, בסקאלה של 0 עד 100.</small></section></div>`;
 }
@@ -796,10 +797,6 @@ const ol = t.closest('[data-open-listing]'); if (ol) { openListing(ol.dataset.op
 if (t.closest('[data-show-favs]')) { closeDlg(); S.favOnly = true; $('#favOnly').setAttribute('aria-pressed', 'true'); renderGrid(); goTo('listings'); return; }
 const hd = t.closest('[data-hood]'); if (hd) { showHood(hd.dataset.hood); return; }
 const ask = t.closest('[data-ask]'); if (ask) { openDlg('contact', { l: LISTINGS.find(x => x.id === ask.dataset.ask) }); return; }
-const sh = t.closest('[data-share]'); if (sh) {
-const l = LISTINGS.find(x => x.id === sh.dataset.share), data = { title: 'נדלן+', text: `${l.street}, ${l.city} (נכס לדוגמה)`, url: location.href.split('#')[0] };
-if (navigator.share) navigator.share(data).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(data.url).then(() => toast('הקישור הועתק'), () => toast('לא הצלחנו להעתיק את הקישור')); return;
-}
 const cc = t.closest('[data-calc]'); if (cc) {
 const l = LISTINGS.find(x => x.id === cc.dataset.calc), inp = $('#mAmt'); closeDlg();
 if (inp) { inp.value = clamp(Math.round(l.price * .7 / 50000) * 50000, +inp.min, +inp.max); inp.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -2769,7 +2766,7 @@ return `<article class="card rowc${l.premium ? ' prem' : ''}" data-id="${l.id}" 
 <div class="rw-main"><div class="rw-top"><span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rw-mode">${MODE_LABEL[l.mode]}${l.kind ? ' · ' + escH(l.kind) : ''}</span></div>
 <h3>${escH(l.street)}</h3><div class="where">${escH(l.hood)}, ${escH(l.city)}</div><div class="facts">${factsHTML(l)}</div></div>
 <div class="rw-price"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}
-<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
+${shrBtn('l', l.id, 'fav shr-row')}<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
 }
 function renderHomeFeed() {
 const hf = $('#heroFeat'); if (hf) hf.innerHTML = heroFeatHTML();
@@ -2982,7 +2979,7 @@ async publicListings() {
 const d = this.db(), today = new Date().toISOString().slice(0, 10);
 return Promise.all(d.listings.filter(l => l.status === 'approved').map(async l => {
 const o = d.users.find(u => u.id === l.owner_id) || {};
-return { ...l, photos: await Promise.all((l.photos || []).map(demoPhotoUrl)), video: l.video ? await demoPhotoUrl(l.video) : null, premium: !!(o.premium_until && o.premium_until >= today), owner_role: o.role, company: ['broker', 'developer'].includes(o.role) ? o.company : null, broker_license: o.role === 'broker' ? o.license_no : null };
+return { ...l, photos: await Promise.all((l.photos || []).map(demoPhotoUrl)), video: l.video ? await demoPhotoUrl(l.video) : null, plan: l.plan ? await demoPhotoUrl(l.plan) : null, premium: !!(o.premium_until && o.premium_until >= today), owner_role: o.role, company: ['broker', 'developer'].includes(o.role) ? o.company : null, broker_license: o.role === 'broker' ? o.license_no : null };
 }));
 },
 async allListings(status) { const d = this.db(); return d.listings.filter(l => !status || l.status === status).map(l => ({ ...l, owner: d.users.find(u => u.id === l.owner_id) || null })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
@@ -3210,7 +3207,7 @@ const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).re
 const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
 return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
 street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
-days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, description: r.description || '',
+days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '',
 premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
 lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
 }
@@ -3393,7 +3390,7 @@ async function openEditor(id) {
 const box = $('#lstEditor'); if (!box) return;
 const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); $('#profForm input')?.focus(); return; }
 const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
-ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null;
+ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null; ACC.plan = l && l.plan || null; ACC.newPlan = null;
 const v = (k, d = '') => escH(l && l[k] != null ? l[k] : d), mode = l ? l.mode : 'buy', cityKnown = !l || CITY_CENTER[l.city];
 box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form" novalidate>
 <h3 class="acc-h2">${l ? 'עריכת מודעה' : 'מודעה חדשה'}</h3>
@@ -3414,6 +3411,7 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset>
 <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>התמונות מוקטנות במכשיר, ונתוני המיקום מהטלפון נמחקים.</span></label></fieldset>
+${planFieldHTML()}
 <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
 <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
 <label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
@@ -3421,7 +3419,7 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
 const f = $('#lstForm'), valid = bindValidation(f);
 const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
-sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo();
+sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan();
 $('#lstVid').addEventListener('change', async e => {
 const file = e.target.files[0]; e.target.value = ''; if (!file) return;
 if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
@@ -3448,6 +3446,7 @@ try {
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
 row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
+row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan]))[0] : ACC.plan;
 await Backend.saveListing(row); ACC.editing = null; toast('המודעה נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
@@ -3670,7 +3669,7 @@ ${c.body === 'ev' ? '<path d="M178 104 l-8 14 h8 l-4 12 l12 -16 h-8 l4 -10 z" st
 function carCardHTML(c) {
 const [lab, hot] = dateLabel(c.days);
 return `<article class="card car-card${c.premium ? ' prem' : ''}" data-car="${c.id}" tabindex="0" role="button" aria-label="${escH(c.make)} ${escH(c.model)} ${c.year} — ₪${nf.format(c.price)}">
-<div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? `<img src="${escH(c.photos[0])}" alt="" loading="lazy">` : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}</div>
+<div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? `<img src="${escH(c.photos[0])}" alt="" loading="lazy">` : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
 <div class="car-body"><h3>${escH(c.make)} ${escH(c.model)}</h3>
 <div class="car-facts"><span>${c.year}</span><span>${handTxt(c.hand)}</span><span>${kmF(c.km)}</span></div>
 <div class="car-foot"><b class="num">₪${nf.format(c.price)}</b><small>${escH(c.city)} · ${escH(c.fuel)}</small></div></div></article>`;
@@ -3703,7 +3702,7 @@ ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : '
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
 <p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. נדלן+ לא בודקת את הרכבים.</p>
 <div class="tv-actions"><button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים למוכר</button>
-<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button></div></div></div>` });
+<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>` });
 }
 function openCarLead(c, kind) {
 const t = kind === 'loan' ? 'בקשת הצעת מימון לרכב' : `פנייה למוכר: ${c.make} ${c.model} ${c.year}`;
@@ -4084,7 +4083,7 @@ s += cell(4 + iw * .8, 104, iw * .2, 102, 'רחצה');
 if (out) s += `<rect x="${W - out}" y="4" width="${out - 4}" height="202" rx="3" style="fill:rgb(var(--brand-rgb) / .12);stroke:var(--brand-2);stroke-dasharray:4 3"/><text x="${W - out / 2 - 2}" y="110" text-anchor="middle" transform="rotate(-90 ${W - out / 2 - 2} 110)" style="fill:var(--brand-d);font:700 11px var(--font)">${u.outdoor_type || 'מרפסת'}</text>`;
 return `<svg class="plan-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="סכמה להמחשה של דירת ${u.rooms} חדרים">${s}</svg>`;
 }
-const planHTML = u => u.plan ? `<img class="unit-plan" src="${escH(u.plan)}" alt="תוכנית ${unitTitle(u)}">` : `<div class="unit-plan sch">${planSVG(u)}<small>סכמה להמחשה — לא התוכנית האמיתית</small></div>`;
+const planHTML = u => u.plan ? `<img class="unit-plan" src="${escH(u.plan)}" alt="תוכנית ${unitTitle(u)}">` : ((PRJ.list.find(p => p.id === PRJ.cur) || {}).sample ? `<div class="unit-plan sch">${planSVG(u)}<small>סכמה להמחשה — לא התוכנית האמיתית</small></div>` : '');   // פרויקט אמיתי בלי תוכנית: בלי סכמה
 function prjCounts(p) { const c = { total: p.units.length, available: 0, reserved: 0, sold: 0 }; p.units.forEach(u => c[u.status]++); return c; }
 function prjCardHTML(p) {
 const c = prjCounts(p), av = p.units.filter(u => u.status === 'available' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
@@ -4111,7 +4110,7 @@ const seg = (k, vals, lab) => `<div class="uf-row"><span class="uf-lab">${lab}</
 root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#projects" data-prj-back>פרויקטים חדשים</a><i class="ti ti-chevron-left"></i>${escH(p.name)}</p>
 <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
 <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
-${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}
+<div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>
 ${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
 ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
 <div class="unit-board panel">
@@ -4853,6 +4852,180 @@ const yieldSec = $('#yield .page-head'); if (yieldSec && !$('#mktPanel')) yieldS
 try { const r = await fetch('data/market.json', { cache: 'no-cache' }); if (!r.ok) return; MKT.data = await r.json(); } catch (e) { return; }
 renderMarket();
 document.addEventListener('click', e => { const b = e.target.closest('[data-mkt]'); if (b) { MKT.sel = b.dataset.mkt; renderMarket(); } });
+}
+function shareItem(kind, id) {
+const base = location.origin + location.pathname, key = { l: 'l', c: 'car', p: 'prj' }[kind];
+if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
+return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${l.mode === 'commercial' ? l.kind || 'נכס מסחרי' : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
+if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
+return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ₪${nf.format(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
+if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
+return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${p.city}${p.sample ? ' (פרויקט לדוגמה)' : ''}` }; }
+return null;
+}
+const SHARE_NETS = [
+['wa', 'וואטסאפ', 'ti-brand-whatsapp', s => `https://wa.me/?text=${encodeURIComponent(`${s.text}\n${s.url}`)}`],
+['fb', 'פייסבוק', 'ti-brand-facebook', s => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(s.url)}`],
+['x', 'X', 'ti-brand-x', s => `https://x.com/intent/post?text=${encodeURIComponent(s.text)}&url=${encodeURIComponent(s.url)}`],
+['li', 'לינקדאין', 'ti-brand-linkedin', s => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(s.url)}`],
+['tg', 'טלגרם', 'ti-brand-telegram', s => `https://t.me/share/url?url=${encodeURIComponent(s.url)}&text=${encodeURIComponent(s.text)}`],
+['ig', 'אינסטגרם', 'ti-brand-instagram', null],
+['tt', 'טיקטוק', 'ti-brand-tiktok', null],
+['mail', 'מייל', 'ti-mail', s => `mailto:?subject=${encodeURIComponent(s.title + ' — נדלן+')}&body=${encodeURIComponent(`${s.text}\n${s.url}`)}`]
+];
+const SHR = { cur: null };
+function copyLink(url, msg) {
+const done = () => toast(msg || 'הקישור הועתק'), fail = () => toast('לא הצלחנו להעתיק. אפשר להעתיק מהשורה.');
+if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, fail); else fail();
+}
+function openShare(kind, id) {
+const s = shareItem(kind, id); if (!s) return; SHR.cur = s;
+const back = prevViewIsListing() ? '<button class="btn btn-line" data-back><i class="ti ti-arrow-right"></i>חזרה למודעה</button>' : '';
+openDlg('html', { html: `<h3 id="dlgTitle">שיתוף המודעה</h3><p class="tv-sub">${escH(s.title)}</p>
+<div class="shr-grid">${SHARE_NETS.map(([k, t, ic]) => `<button type="button" class="shr-b shr-${k}" data-shr-net="${k}"><i class="ti ${ic}"></i><span>${t}</span></button>`).join('')}
+${navigator.share ? '<button type="button" class="shr-b" data-shr-net="more"><i class="ti ti-dots"></i><span>עוד אפשרויות</span></button>' : ''}</div>
+<div class="shr-link"><input type="text" readonly dir="ltr" value="${escH(s.url)}" aria-label="קישור למודעה"><button type="button" class="btn btn-primary" data-shr-net="copy"><i class="ti ti-copy"></i>העתקה</button></div>
+<p class="sm" id="shrNote" aria-live="polite"></p>${back}` });
+}
+function prevViewIsListing() { try { return typeof view !== 'undefined' && view && view.type === 'listing'; } catch (e) { return false; } }
+function shareNet(k) {
+const s = SHR.cur; if (!s) return;
+if (k === 'copy') { copyLink(s.url); return; }
+if (k === 'more' || ((k === 'ig' || k === 'tt') && navigator.share && matchMedia('(pointer:coarse)').matches)) { navigator.share({ title: s.title, text: s.text, url: s.url }).catch(() => {}); return; }
+if (k === 'ig' || k === 'tt') {          // אין קישור שיתוף לאינסטגרם/טיקטוק מאתר — מעתיקים ומסבירים
+const n = k === 'ig' ? 'באינסטגרם' : 'בטיקטוק'; copyLink(s.url, 'הקישור הועתק');
+const note = $('#shrNote'); if (note) note.textContent = `הקישור הועתק. ${n} מדביקים אותו בסטורי (מדבקת קישור), בביו או בהודעה. מהטלפון אפשר לשתף ישירות דרך "עוד אפשרויות".`; return;
+}
+const net = SHARE_NETS.find(x => x[0] === k); if (!net) return;
+const url = net[3](s); if (k === 'mail') location.href = url; else window.open(url, '_blank', 'noopener,width=640,height=600');
+}
+const shrBtn = (kind, id, cls = 'shr') => `<button type="button" class="${cls}" aria-label="שיתוף המודעה" title="שיתוף" data-shr="${kind}:${escH(id)}"><i class="ti ti-share-3"></i></button>`;
+function openSharedFromUrl() {
+const q = new URLSearchParams(location.search), l = q.get('l'), c = q.get('car'), p = q.get('prj'); if (!l && !c && !p) return;
+const clean = () => { q.delete('l'); q.delete('car'); q.delete('prj'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); };
+const tryOpen = () => {
+if (l) { const x = LISTINGS.find(y => String(y.id) === l); if (!x) return false; goTo('listings'); openListing(x.id); }
+else if (c) { const x = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(y => String(y.id) === c); if (!x) return false; goTo('cars'); openCar(x.id); }
+else { const x = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(y => String(y.id) === p); if (!x) return false; PRJ.cur = x.id; PRJ.cmp = []; goTo('projects'); renderProjects(); }
+clean(); return true;
+};
+if (tryOpen()) return;
+const ev = l ? 'np:listings' : c ? 'np:cars' : 'np:projects';
+addEventListener(ev, function h() { if (tryOpen()) removeEventListener(ev, h); });
+setTimeout(() => { if (new URLSearchParams(location.search).has(l ? 'l' : c ? 'car' : 'prj')) { clean(); toast('המודעה כבר לא באתר'); } }, 12000);
+}
+const SK = { els: [], undo: [], tool: 'wall', label: 'סלון', drag: null, W: 800, H: 560, M: 40 /* פיקסלים למטר */, done: null };
+const SK_LABELS = ['סלון', 'מטבח', 'פינת אוכל', 'חדר שינה', 'חדר הורים', 'ממ״ד', 'חדר רחצה', 'שירותים', 'מרפסת', 'מחסן', 'כניסה', 'חדר עבודה'];
+const skSnap = v => Math.round(v / (SK.M / 4)) * (SK.M / 4);       // רשת של 25 ס״מ
+function skPt(e) { const cv = $('#skCv'), r = cv.getBoundingClientRect(); return [skSnap((e.clientX - r.left) * SK.W / r.width), skSnap((e.clientY - r.top) * SK.H / r.height)]; }
+function skAngle(a, b) {         // קיר ישר או באלכסון של 45°
+const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+return [skSnap(a[0] + Math.cos(ang) * L), skSnap(a[1] + Math.sin(ang) * L)];
+}
+function skDraw(cv, o = {}) {
+const x = cv.getContext('2d'), k = cv.width / SK.W, ink = o.print ? '#2B2326' : cssVar('--ink') || '#2B2326', brand = cssVar('--brand') || '#9B5470';
+x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, SK.W, SK.H);
+x.lineWidth = 1; x.strokeStyle = o.print ? '#f1eeea' : '#ece7e2';
+for (let i = 0; i <= SK.W; i += SK.M / 2) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, SK.H); x.stroke(); }
+for (let j = 0; j <= SK.H; j += SK.M / 2) { x.beginPath(); x.moveTo(0, j); x.lineTo(SK.W, j); x.stroke(); }
+const els = SK.drag && SK.drag.el ? [...SK.els, SK.drag.el] : SK.els;
+x.lineCap = 'square'; x.lineJoin = 'miter';
+els.forEach(el => {
+x.strokeStyle = ink; x.lineWidth = 6;
+if (el.t === 'w') { x.beginPath(); x.moveTo(...el.a); x.lineTo(...el.b); x.stroke(); }
+if (el.t === 'r') { x.strokeRect(Math.min(el.a[0], el.b[0]), Math.min(el.a[1], el.b[1]), Math.abs(el.b[0] - el.a[0]), Math.abs(el.b[1] - el.a[1])); }
+if (el.t === 'd') { x.lineWidth = 2; x.strokeStyle = brand; x.beginPath(); x.moveTo(el.p[0], el.p[1]); x.arc(el.p[0], el.p[1], SK.M * .85, -Math.PI / 2, 0); x.closePath(); x.stroke(); }
+if (el.t === 'l') { x.fillStyle = ink; x.font = '600 17px Heebo, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(el.s, el.p[0], el.p[1]); }
+});
+const d = SK.drag && SK.drag.el;            // מידה חיה בזמן שרטוט
+if (d && (d.t === 'w' || d.t === 'r') && !o.print) {
+const w = Math.abs(d.b[0] - d.a[0]) / SK.M, h = Math.abs(d.b[1] - d.a[1]) / SK.M, t = d.t === 'w' ? `${(Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) / SK.M).toFixed(2)} מ׳` : `${w.toFixed(2)} × ${h.toFixed(2)} מ׳`;
+x.font = '600 14px Heebo, Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = brand; x.fillText(t, (d.a[0] + d.b[0]) / 2, Math.min(d.a[1], d.b[1]) - 12);
+}
+if (o.print) {                               // סרגל קנה מידה + הערה
+x.strokeStyle = '#2B2326'; x.lineWidth = 3; x.beginPath(); x.moveTo(20, SK.H - 22); x.lineTo(20 + SK.M, SK.H - 22); x.stroke();
+x.fillStyle = '#6E6068'; x.font = '13px Heebo, Arial, sans-serif'; x.textAlign = 'left'; x.fillText('1 מ׳', 20 + SK.M + 6, SK.H - 22);
+x.textAlign = 'right'; x.fillText('שרטוט של המפרסם — המידות משוערות', SK.W - 16, SK.H - 22);
+}
+}
+function skNear(p) {
+let best = null, bd = SK.M * .6;
+SK.els.forEach((el, i) => {
+let d = Infinity;
+if (el.t === 'l' || el.t === 'd') d = Math.hypot(el.p[0] - p[0], el.p[1] - p[1]);
+else { const segs = el.t === 'w' ? [[el.a, el.b]] : (([a, b]) => [[a, [b[0], a[1]]], [[b[0], a[1]], b], [b, [a[0], b[1]]], [[a[0], b[1]], a]])([el.a, el.b]);
+segs.forEach(([a, b]) => { const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = L2 ? clamp(((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2, 0, 1) : 0; d = Math.min(d, Math.hypot(a[0] + t * (b[0] - a[0]) - p[0], a[1] + t * (b[1] - a[1]) - p[1])); }); }
+if (d < bd) { bd = d; best = i; }
+});
+return best;
+}
+function skPush() { SK.undo.push(JSON.stringify(SK.els)); if (SK.undo.length > 80) SK.undo.shift(); }
+function skFit() { const cv = $('#skCv'); if (!cv) return; const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth || SK.W; cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * SK.H / SK.W); skDraw(cv); }
+function openPlanSketch(done) {
+SK.els = []; SK.undo = []; SK.tool = 'wall'; SK.drag = null; SK.done = done;
+const tools = [['wall', 'ti-line', 'קיר'], ['room', 'ti-square', 'חדר'], ['door', 'ti-door', 'דלת'], ['label', 'ti-typography', 'שם חדר'], ['erase', 'ti-eraser', 'מחיקה']];
+openDlg('html', { wide: true, html: `<h3 id="dlgTitle">שרטוט תוכנית הדירה</h3>
+<p class="tv-sub">כל משבצת = חצי מטר. גוררים כדי לצייר קיר או חדר, ולוחצים כדי להוסיף דלת או שם חדר. לא חייב להיות מדויק.</p>
+<div class="sk-bar" role="toolbar" aria-label="כלי שרטוט">${tools.map(([k, ic, t]) => `<button type="button" class="pe-t" data-sk-tool="${k}" aria-pressed="${k === SK.tool}"><i class="ti ${ic}"></i><span>${t}</span></button>`).join('')}
+<select id="skLabel" aria-label="שם החדר">${SK_LABELS.map(s => `<option>${s}</option>`).join('')}<option value="__c">אחר…</option></select>
+<span class="sk-sp"></span><button type="button" class="pe-t" id="skUndo"><i class="ti ti-arrow-back-up"></i><span>ביטול</span></button><button type="button" class="pe-t" id="skClear"><i class="ti ti-trash"></i><span>ניקוי</span></button></div>
+<div class="sk-stage"><canvas id="skCv" aria-label="אזור השרטוט. השרטוט דורש עכבר או מגע; אפשר במקום זה להעלות תמונה של התוכנית."></canvas></div>
+<div class="tv-actions"><button type="button" class="btn btn-primary btn-lg" id="skSave"><i class="ti ti-check"></i>שמירת התוכנית למודעה</button><button type="button" class="btn btn-line" data-close>ביטול</button></div>`,
+after() {
+const cv = $('#skCv'); requestAnimationFrame(skFit);
+cv.addEventListener('pointerdown', e => {
+const p = skPt(e); cv.setPointerCapture(e.pointerId);
+if (SK.tool === 'erase') { const i = skNear(p); if (i != null) { skPush(); SK.els.splice(i, 1); skDraw(cv); } return; }
+if (SK.tool === 'label') { let s = $('#skLabel').value; if (s === '__c') { s = (prompt('שם החדר:') || '').trim().slice(0, 24); if (!s) return; } skPush(); SK.els.push({ t: 'l', p, s }); skDraw(cv); return; }
+if (SK.tool === 'door') { skPush(); SK.els.push({ t: 'd', p }); skDraw(cv); return; }
+SK.drag = { el: { t: SK.tool === 'room' ? 'r' : 'w', a: p, b: p } };
+});
+cv.addEventListener('pointermove', e => { if (!SK.drag) return; const p = skPt(e), el = SK.drag.el; el.b = el.t === 'w' ? skAngle(el.a, p) : p; skDraw(cv); });
+const end = () => { if (!SK.drag) return; const el = SK.drag.el; SK.drag = null; if (Math.hypot(el.b[0] - el.a[0], el.b[1] - el.a[1]) >= SK.M / 4 && (el.t === 'w' || (el.a[0] !== el.b[0] && el.a[1] !== el.b[1]))) { skPush(); SK.els.push(el); } skDraw(cv); };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+$('#dlgBody').addEventListener('click', e => {
+const tb = e.target.closest('[data-sk-tool]'); if (tb) { SK.tool = tb.dataset.skTool; $$('[data-sk-tool]').forEach(b => b.setAttribute('aria-pressed', String(b === tb))); return; }
+if (e.target.closest('#skUndo')) { const s = SK.undo.pop(); if (s) { SK.els = JSON.parse(s); skDraw(cv); } return; }
+if (e.target.closest('#skClear')) { if (SK.els.length && confirm('למחוק את כל השרטוט?')) { skPush(); SK.els = []; skDraw(cv); } return; }
+if (e.target.closest('#skSave')) {
+if (!SK.els.some(el => el.t === 'w' || el.t === 'r')) { toast('עוד אין קירות או חדרים בשרטוט'); return; }
+const out = document.createElement('canvas'); out.width = 1600; out.height = 1120; skDraw(out, { print: true });
+out.toBlob(b => { if (!b) { toast('השמירה נכשלה'); return; } const cb = SK.done; closeDlg(); if (cb) cb(b); }, 'image/webp', .92);
+}
+});
+$('#skLabel').addEventListener('change', () => { SK.tool = 'label'; $$('[data-sk-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skTool === 'label'))); });
+} });
+}
+addEventListener('resize', () => { if ($('#skCv')) skFit(); });
+const planFieldHTML = () => `<fieldset><legend>תוכנית הדירה (לא חובה)</legend><div id="lstPlan"></div>
+<div class="plan-pick"><label class="ed-drop"><input type="file" id="lstPlanFile" accept="image/jpeg,image/png,image/webp"><i class="ti ti-file-upload"></i><b>העלאת תוכנית</b><span>תמונה של תוכנית הדירה (יש PDF? צלמו מסך).</span></label>
+<button type="button" class="ed-drop" data-plan-sketch><i class="ti ti-ruler-measure"></i><b>שרטוט תוכנית</b><span>משרטטים כאן קירות וחדרים בכמה דקות.</span></button></div>
+<p class="sm">התוכנית מופיעה במודעה רק אם הוספתם אחת.</p></fieldset>`;
+async function renderEditorPlan() {
+const box = $('#lstPlan'); if (!box) return;
+const src = ACC.newPlan ? URL.createObjectURL(ACC.newPlan) : ACC.plan ? await demoPhotoUrl(ACC.plan) : '';
+box.innerHTML = src ? `<figure class="lst-plan-ed"><img src="${escH(src)}" alt="תוכנית הדירה"><div><button type="button" class="btn btn-line" data-plan-sketch><i class="ti ti-pencil"></i>שרטוט חדש</button><button type="button" class="btn btn-line" data-rm-plan><i class="ti ti-trash"></i>הסרת התוכנית</button></div></figure>` : '';
+$$('.plan-pick').forEach(el => { el.hidden = !!src; });
+}
+function initPlanField() {
+document.addEventListener('click', e => {
+if (e.target.closest('[data-plan-sketch]') && $('#lstForm')) { e.preventDefault(); openPlanSketch(b => { ACC.newPlan = b; renderEditorPlan(); toast('התוכנית נוספה. היא תעלה עם המודעה.'); }); return; }
+if (e.target.closest('[data-rm-plan]')) { ACC.newPlan = null; ACC.plan = null; renderEditorPlan(); }
+});
+document.addEventListener('change', async e => {
+if (e.target.id !== 'lstPlanFile' || !e.target.files[0]) return;
+try { const bm = await toBitmap(e.target.files[0]), b = await encode(bm, 2000); if (bm.close) bm.close(); ACC.newPlan = b; renderEditorPlan(); } catch (ex) { toast('הקובץ לא נקרא'); }
+e.target.value = '';
+});
+}
+const listingPlanHTML = l => l.plan ? `<div class="ld-more"><section class="ld-plan"><h4>תוכנית הדירה</h4><a href="${escH(l.plan)}" target="_blank" rel="noopener"><img src="${escH(l.plan)}" alt="תוכנית הדירה, ${escH(l.street)}" loading="lazy"></a><small>תוכנית שהוסיף המפרסם. לחיצה פותחת בגודל מלא.</small></section></div>` : '';
+function initShare() {
+document.addEventListener('click', e => {
+const b = e.target.closest('[data-shr]');
+if (b) { e.preventDefault(); e.stopPropagation(); const i = b.dataset.shr.indexOf(':'); openShare(b.dataset.shr.slice(0, i), b.dataset.shr.slice(i + 1)); return; }
+const n = e.target.closest('[data-shr-net]'); if (n) { e.preventDefault(); shareNet(n.dataset.shrNet); }
+}, true);   // לפני הלחיצה על הכרטיס עצמו
+initPlanField(); openSharedFromUrl();
 }
 init();
 })();

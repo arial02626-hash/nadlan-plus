@@ -47,7 +47,7 @@ function planSVG(u) {
   if (out) s += `<rect x="${W - out}" y="4" width="${out - 4}" height="202" rx="3" style="fill:rgb(var(--brand-rgb) / .12);stroke:var(--brand-2);stroke-dasharray:4 3"/><text x="${W - out / 2 - 2}" y="110" text-anchor="middle" transform="rotate(-90 ${W - out / 2 - 2} 110)" style="fill:var(--brand-d);font:700 11px var(--font)">${u.outdoor_type || 'מרפסת'}</text>`;
   return `<svg class="plan-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="סכמה להמחשה של דירת ${u.rooms} חדרים">${s}</svg>`;
 }
-const planHTML = u => u.plan ? `<img class="unit-plan" src="${escH(u.plan)}" alt="תוכנית ${unitTitle(u)}">` : `<div class="unit-plan sch">${planSVG(u)}<small>סכמה להמחשה — לא התוכנית האמיתית</small></div>`;
+const planHTML = u => u.plan ? `<img class="unit-plan" src="${escH(u.plan)}" alt="תוכנית ${unitTitle(u)}">` : ((PRJ.list.find(p => p.id === PRJ.cur) || {}).sample ? `<div class="unit-plan sch">${planSVG(u)}<small>סכמה להמחשה — לא התוכנית האמיתית</small></div>` : '');   // פרויקט אמיתי בלי תוכנית: בלי סכמה
 
 /* ----- רשימת פרויקטים ----- */
 function prjCounts(p) { const c = { total: p.units.length, available: 0, reserved: 0, sold: 0 }; p.units.forEach(u => c[u.status]++); return c; }
@@ -76,7 +76,7 @@ function renderProjects() {
   root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#projects" data-prj-back>פרויקטים חדשים</a><i class="ti ti-chevron-left"></i>${escH(p.name)}</p>
       <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
       <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
-      ${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}
+      <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>
       ${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
       ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
     <div class="unit-board panel">

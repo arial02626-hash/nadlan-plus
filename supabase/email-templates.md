@@ -1,0 +1,50 @@
+# תבניות מייל בעברית לנדלן+ (להדביק ב-Supabase)
+
+**איפה:** Supabase ← Authentication ← Emails (Email Templates). לכל תבנית: להחליף את **Subject** ואת **Message body** בטקסט שלמטה ← Save.
+
+**חשוב:** הקישורים בתבניות האלה מובילים לדף באתר שבו לוחצים "אישור". כך סורקי מייל (כמו של Gmail) שפותחים קישורים מראש לא "שורפים" אותם. ב-URL Configuration צריך Site URL = `https://arial02626-hash.github.io/nadlan-plus/`.
+
+**שם השולח:** במייל המובנה של Supabase אי אפשר לשנות את כתובת השולח. כדי שיופיע "נדלן+" כשולח צריך שירות מייל משלכם (Custom SMTP, למשל Resend עם דומיין משלכם) — ב-Authentication ← Emails ← SMTP Settings: Sender name = `נדלן+`.
+
+---
+
+## 1. Confirm signup (אישור הרשמה)
+**Subject:** `אישור ההרשמה לנדלן+`
+
+```html
+<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;background:#F5F1EC;padding:24px">
+  <div style="max-width:520px;margin:auto;background:#ffffff;border-radius:16px;padding:28px;text-align:right;color:#2B2326">
+    <p style="margin:0 0 6px;font-size:22px;font-weight:bold;color:#9B5470">נדלן+</p>
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.6">שלום, תודה שנרשמתם לנדלן+. כדי להפעיל את החשבון, אשרו את כתובת המייל:</p>
+    <p style="margin:0 0 22px"><a href="{{ .SiteURL }}#confirm?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#9B5470;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">אישור המייל</a></p>
+    <p style="margin:0;font-size:12px;color:#6E6068;line-height:1.6">לא נרשמתם? אפשר להתעלם מהמייל. אחרי האישור נכנסים לאתר עם המייל והסיסמה שבחרתם.</p>
+  </div>
+</div>
+```
+
+## 2. Reset password (איפוס סיסמה)
+**Subject:** `בחירת סיסמה חדשה — נדלן+`
+
+```html
+<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;background:#F5F1EC;padding:24px">
+  <div style="max-width:520px;margin:auto;background:#ffffff;border-radius:16px;padding:28px;text-align:right;color:#2B2326">
+    <p style="margin:0 0 6px;font-size:22px;font-weight:bold;color:#9B5470">נדלן+</p>
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.6">ביקשתם לבחור סיסמה חדשה לחשבון בנדלן+. לחצו כדי להמשיך:</p>
+    <p style="margin:0 0 22px"><a href="{{ .SiteURL }}#confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#9B5470;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">בחירת סיסמה חדשה</a></p>
+    <p style="margin:0;font-size:12px;color:#6E6068;line-height:1.6">לא ביקשתם? אפשר להתעלם — הסיסמה שלכם לא תשתנה.</p>
+  </div>
+</div>
+```
+
+## 3. Change email address (שינוי מייל)
+**Subject:** `אישור כתובת מייל חדשה — נדלן+`
+
+```html
+<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;background:#F5F1EC;padding:24px">
+  <div style="max-width:520px;margin:auto;background:#ffffff;border-radius:16px;padding:28px;text-align:right;color:#2B2326">
+    <p style="margin:0 0 6px;font-size:22px;font-weight:bold;color:#9B5470">נדלן+</p>
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.6">אשרו את כתובת המייל החדשה לחשבון שלכם בנדלן+:</p>
+    <p style="margin:0 0 22px"><a href="{{ .SiteURL }}#confirm?token_hash={{ .TokenHash }}&type=email_change" style="display:inline-block;background:#9B5470;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">אישור המייל החדש</a></p>
+  </div>
+</div>
+```

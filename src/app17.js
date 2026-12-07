@@ -220,6 +220,7 @@ const Live = {
   async signInPassword(email, password) { const { error } = await this.sb.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; },
   async resetPassword(email) { const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: this._back() }); if (error) throw error; },
   async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; },
+  async verifyLink(token_hash, type) { const { error } = await this.sb.auth.verifyOtp({ token_hash, type }); if (error) throw error; },
   async signInGoogle() { const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this._back() } }); if (error) throw error; },
   async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
   async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },

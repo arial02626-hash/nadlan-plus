@@ -2,6 +2,7 @@
 const VIEWS = { home: 'נדלן+', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
 let curView = null;
 function viewOf(id) {
+  if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל
   if (!id || id === 'top' || id === 'main') return 'home';
   if (VIEWS[id]) return id;
   const el = document.getElementById(id), v = el && el.closest('[data-view]');

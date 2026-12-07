@@ -14,7 +14,7 @@ function afterLogin(o = {}) {
   if (n === 'new') setTimeout(() => openEditor(), 200); if (n === 'car') setTimeout(() => openCarEditor(), 200); if (n === 'project') setTimeout(() => startProjectPublish(), 300);
   if (n === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (n.startsWith('msg:')) { const [, k, id] = n.split(':'); setTimeout(() => startChat(k, id), 300); }
 }
-const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
+const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה", ואם אין לכם סיסמה — "שכחתי סיסמה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
 const pwField = (name, label, ac) => `<label class="pw-wrap">${label}<span class="pw-box"><input type="password" name="${name}" required minlength="8" maxlength="72" autocomplete="${ac}" dir="ltr"><button type="button" class="pw-eye" data-pw-eye aria-label="הצגת הסיסמה"><i class="ti ti-eye"></i></button></span></label>`;
 function googleBtnHTML() {
   if (!(CONFIG.supabase && CONFIG.supabase.google) && backendLive()) return '';
@@ -51,6 +51,25 @@ function openAuth(o = {}, mode = 'login') {
       } catch (ex) { console.warn(ex); b.disabled = false; err.textContent = AUTH_ERR(ex); err.hidden = false; }
     });
   } });
+}
+/* קישור ממייל (אישור הרשמה / איפוס / שינוי מייל): ‎#confirm?token_hash=…&type=…
+   האישור קורה רק בלחיצה של המשתמש — כך סורקי מייל (Gmail ועוד) שפותחים קישורים מראש לא "שורפים" אותו */
+function handleEmailLink() {
+  const m = location.hash.match(/^#confirm\?(.+)$/); if (!m) return false;
+  const q = new URLSearchParams(m[1]), token = q.get('token_hash'), type = q.get('type') || 'email';
+  history.replaceState(null, '', location.pathname + location.search + '#account');
+  route('account', false); if (typeof renderAccount === 'function') renderAccount();
+  if (!token || !backendLive()) return true;
+  const recovery = type === 'recovery';
+  openDlg('html', { html: `<h3 id="dlgTitle">${recovery ? 'בחירת סיסמה חדשה' : type === 'email_change' ? 'אישור המייל החדש' : 'אישור ההרשמה'}</h3><p class="tv-sub">לחצו כדי להמשיך.</p><div class="form-err" role="alert" hidden></div>
+    <button class="btn btn-primary btn-lg" data-verify-link><i class="ti ti-circle-check"></i>${recovery ? 'המשך לבחירת סיסמה' : 'אישור'}</button>`, after() {
+      $('[data-verify-link]').addEventListener('click', async e => {
+        const b = e.currentTarget, err = $('#dlgBody .form-err'); b.disabled = true;
+        try { await Backend.verifyLink(token, type); if (recovery) openNewPassword(); else { closeDlg(); toast(type === 'email_change' ? 'המייל עודכן' : 'המייל אושר — נכנסת לחשבון'); goTo('account'); } }
+        catch (ex) { b.disabled = false; err.textContent = 'הקישור כבר נוצל או פג תוקף. אפשר להיכנס עם המייל והסיסמה, או לבקש קישור חדש ב"שכחתי סיסמה".'; err.hidden = false; }
+      });
+    } });
+  return true;
 }
 function openForgot() {
   openDlg('html', { html: `<h3 id="dlgTitle">איפוס סיסמה</h3><p class="tv-sub">נשלח קישור לבחירת סיסמה חדשה.</p>
@@ -248,6 +267,7 @@ function initAccount() {
   Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
   addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
   syncAuthButtons();
+  if (/^#confirm\?/.test(location.hash)) addEventListener('np:listings', handleEmailLink, { once: true });   // אחרי שהשרת נטען
   if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot')));
   if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin();
 }

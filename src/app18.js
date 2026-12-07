@@ -7,19 +7,35 @@
 VIEWS.account = 'החשבון שלי'; VIEWS.admin = 'ניהול האתר';
 let ACC = { editing: null, newPhotos: [], keptPhotos: [] };
 
-/* ----- חלון כניסה / הרשמה ----- */
-function openAuth(o = {}) {
-  const demo = !backendLive(), role = o.role || 'owner';
-  const html = `<h3 id="dlgTitle">${o.title || 'כניסה או הרשמה'}</h3>
-    <p class="tv-sub">${demo ? 'גרסת הדגמה: הכניסה מיידית והנתונים נשמרים רק בדפדפן הזה.' : 'נשלח לכם קישור כניסה למייל — בלי סיסמה.'}</p>
+/* ----- חלון כניסה / הרשמה: מייל + סיסמה, או Google ----- */
+function afterLogin(o = {}) {
+  closeDlg(); toast('נכנסת בהצלחה'); goTo('account');
+  const n = o.next || sessionStorage.getItem('np_next'); sessionStorage.removeItem('np_next'); if (!n) return;
+  if (n === 'new') setTimeout(() => openEditor(), 200); if (n === 'car') setTimeout(() => openCarEditor(), 200); if (n === 'project') setTimeout(() => startProjectPublish(), 300);
+  if (n === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (n.startsWith('msg:')) { const [, k, id] = n.split(':'); setTimeout(() => startChat(k, id), 300); }
+}
+const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
+const pwField = (name, label, ac) => `<label class="pw-wrap">${label}<span class="pw-box"><input type="password" name="${name}" required minlength="8" maxlength="72" autocomplete="${ac}" dir="ltr"><button type="button" class="pw-eye" data-pw-eye aria-label="הצגת הסיסמה"><i class="ti ti-eye"></i></button></span></label>`;
+function googleBtnHTML() {
+  if (!(CONFIG.supabase && CONFIG.supabase.google) && backendLive()) return '';
+  return `<div class="auth-or"><span>או</span></div><button type="button" class="btn btn-line btn-lg g-btn" data-google><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>המשך עם Google</button>`;
+}
+function openAuth(o = {}, mode = 'login') {
+  const demo = !backendLive(), role = o.role || 'owner', signup = mode === 'signup';
+  if (o.next) sessionStorage.setItem('np_next', o.next);
+  const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה לנדלן+' : 'כניסה לנדלן+')}</h3>
+    <div class="auth-tabs" role="tablist"><button type="button" role="tab" data-auth-mode="login" aria-selected="${!signup}">כניסה</button><button type="button" role="tab" data-auth-mode="signup" aria-selected="${signup}">הרשמה</button></div>
+    ${demo ? '<p class="tv-sub">גרסת הדגמה: הנתונים נשמרים רק בדפדפן הזה.</p>' : ''}
     <form id="authForm" novalidate>
+      ${signup ? '<label>שם מלא *<input type="text" name="full_name" required autocomplete="name" maxlength="80"></label>' : ''}
       <label>אימייל *<input type="email" name="email" required autocomplete="email" dir="ltr" maxlength="120"></label>
-      <label>שם מלא<input name="full_name" autocomplete="name" maxlength="80"></label>
-      <fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="chk"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
-      ${demo ? '<label class="chk demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד — באתר האמיתי מנהל מוגדר רק במסד הנתונים)</span></label>' : ''}
-      <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+      ${pwField('password', signup ? 'סיסמה (לפחות 8 תווים) *' : 'סיסמה *', signup ? 'new-password' : 'current-password')}
+      ${signup ? `<fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="opt"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${r === 'owner' ? 'בעל נכס / מחפש דירה' : ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
+        <label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
+      ${demo ? '<label class="opt demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד)</span></label>' : ''}
       <div class="form-err" role="alert" hidden></div>
-      <button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-login-2"></i>${demo ? 'כניסה' : 'שליחת קישור כניסה'}</button></form>`;
+      <button class="btn btn-primary btn-lg" type="submit"><i class="ti ${signup ? 'ti-user-plus' : 'ti-login-2'}"></i>${signup ? 'הרשמה' : 'כניסה'}</button></form>
+    ${googleBtnHTML()}`;
   openDlg('html', { html, after: () => {
     const f = $('#authForm'), valid = bindValidation(f);
     f.addEventListener('submit', async e => {
@@ -27,11 +43,30 @@ function openAuth(o = {}) {
       if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
       const fd = Object.fromEntries(new FormData(f)), b = $('button[type=submit]', f); b.disabled = true;
       try {
-        const r = await Backend.signIn(fd.email, { role: fd.role, full_name: fd.full_name, admin: !!fd.admin });
-        if (r.sent) { f.outerHTML = `<div class="ok" role="status">שלחנו קישור כניסה ל-<b dir="ltr">${escH(fd.email)}</b>. פתחו אותו מהמייל (אפשר גם בטלפון). הקישור תקף לזמן קצר.</div>`; return; }
-        closeDlg(); toast('נכנסת בהצלחה'); goTo('account'); if (o.next === 'new') setTimeout(() => openEditor(), 200); if (o.next === 'car') setTimeout(() => openCarEditor(), 200); if (o.next === 'project') setTimeout(() => startProjectPublish(), 300); if (o.next === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (o.next && o.next.startsWith('msg:')) { const [, k, id] = o.next.split(':'); setTimeout(() => startChat(k, id), 300); }
-      } catch (ex) { b.disabled = false; err.textContent = /rate|429/i.test(ex.message || '') ? 'נשלחו יותר מדי מיילים. נסו שוב בעוד כמה דקות.' : 'לא הצלחנו לשלוח. בדקו את כתובת המייל ונסו שוב.'; err.hidden = false; }
+        if (signup) {
+          const r = await Backend.signUp(fd.email, fd.password, { role: fd.role, full_name: fd.full_name, admin: !!fd.admin });
+          if (r.confirm) { f.outerHTML = `<div class="ok" role="status">כמעט סיימנו: שלחנו מייל אישור ל-<b dir="ltr">${escH(fd.email)}</b>. לוחצים על הקישור במייל (בדקו גם בספאם), ואז נכנסים עם המייל והסיסמה.</div>`; return; }
+        } else await Backend.signInPassword(fd.email, fd.password, { admin: !!fd.admin });
+        afterLogin(o);
+      } catch (ex) { console.warn(ex); b.disabled = false; err.textContent = AUTH_ERR(ex); err.hidden = false; }
     });
+  } });
+}
+function openForgot() {
+  openDlg('html', { html: `<h3 id="dlgTitle">איפוס סיסמה</h3><p class="tv-sub">נשלח קישור לבחירת סיסמה חדשה.</p>
+    <form id="forgotForm" novalidate><label>אימייל *<input type="email" name="email" required dir="ltr" autocomplete="email"></label><div class="form-err" role="alert" hidden></div>
+    <button class="btn btn-primary btn-lg" type="submit">שליחת קישור</button></form>`, after() {
+      const f = $('#forgotForm'), valid = bindValidation(f);
+      f.addEventListener('submit', async e => { e.preventDefault(); if (!valid()) return; const err = $('.form-err', f);
+        try { await Backend.resetPassword(f.email.value.trim()); f.outerHTML = '<div class="ok" role="status">אם יש חשבון עם המייל הזה, שלחנו אליו קישור לבחירת סיסמה חדשה (בדקו גם בספאם).</div>'; }
+        catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
+    } });
+}
+function openNewPassword() {
+  openDlg('html', { html: `<h3 id="dlgTitle">בחירת סיסמה חדשה</h3><form id="newPwForm" novalidate>${pwField('password', 'סיסמה חדשה (לפחות 8 תווים) *', 'new-password')}<div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שמירה</button></form>`, after() {
+    const f = $('#newPwForm'), valid = bindValidation(f);
+    f.addEventListener('submit', async e => { e.preventDefault(); if (!valid()) return; const err = $('.form-err', f);
+      try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('account'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
   } });
 }
 function startCarPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openCarEditor(), 150); } else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
@@ -189,10 +224,14 @@ function initAccount() {
       const k = op.dataset.open;
       if (k === 'publish') startPublish();
       else if (Backend.user()) goTo('account');
-      else openAuth(k === 'pro' ? { role: 'broker', title: 'הצטרפות מתווכים' } : k === 'developers' ? { role: 'developer', title: 'הצטרפות יזמים וקבלנים' } : {});
+      else openAuth(k === 'pro' ? { role: 'broker', title: 'הצטרפות מתווכים' } : k === 'developers' ? { role: 'developer', title: 'הצטרפות יזמים וקבלנים' } : {}, k === 'login' ? 'login' : 'signup');
       return;
     }
     if (t.closest('[data-auth]')) { openAuth(); return; }
+    const am = t.closest('[data-auth-mode]'); if (am) { const o = { next: sessionStorage.getItem('np_next') || undefined }; openAuth(o, am.dataset.authMode); return; }
+    const eye = t.closest('[data-pw-eye]'); if (eye) { const i = eye.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.setAttribute('aria-label', show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'); eye.innerHTML = `<i class="ti ${show ? 'ti-eye-off' : 'ti-eye'}"></i>`; return; }
+    if (t.closest('[data-forgot]')) { openForgot(); return; }
+    if (t.closest('[data-google]')) { try { await Backend.signInGoogle(); } catch (ex) { toast(backendLive() ? 'הכניסה עם Google עוד לא הופעלה' : 'בגרסת ההדגמה אין כניסה עם Google'); } return; }
     if (t.closest('[data-signout]')) { await Backend.signOut(); toast('יצאת מהחשבון'); goTo('top'); return; }
     if (t.closest('[data-new-listing]')) { openEditor(); return; }
     if (t.closest('[data-new-car]')) { openCarEditor(); return; }

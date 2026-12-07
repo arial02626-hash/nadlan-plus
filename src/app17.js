@@ -48,6 +48,23 @@ const Demo = {
     d.session = u.id; this.save(d); this.emit(); return { done: true };
   },
   async signOut() { const d = this.db(); d.session = null; this.save(d); this.emit(); },
+  async _hash(pw) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('np-demo:' + pw)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); },
+  async signUp(email, pw, meta = {}) {   // הדגמה: סיסמה נשמרת רק כגיבוב בדפדפן הזה
+    const d = this.db(), e = email.trim().toLowerCase(); if (d.users.find(x => x.email === e && x.pw)) throw new Error('User already registered');
+    let u = d.users.find(x => x.email === e);
+    if (!u) { u = { id: 'demo-' + Date.now().toString(36), email: e, created_at: isoDay(Date.now()) }; d.users.push(u); }
+    Object.assign(u, { role: meta.admin ? 'admin' : ['owner', 'broker', 'developer', 'dealer'].includes(meta.role) ? meta.role : 'owner', full_name: meta.full_name || u.full_name || '', pw: await this._hash(pw) });
+    d.session = u.id; this.save(d); this.emit(); return { confirm: false };
+  },
+  async signInPassword(email, pw, meta = {}) {
+    const d = this.db(), u = d.users.find(x => x.email === email.trim().toLowerCase());
+    if (!u || (u.pw && u.pw !== await this._hash(pw))) throw new Error('Invalid login credentials');
+    if (!u.pw) u.pw = await this._hash(pw);                 // משתמש הדגמה ישן בלי סיסמה: הסיסמה הראשונה נקבעת עכשיו
+    if (meta.admin) u.role = 'admin'; d.session = u.id; this.save(d); this.emit();
+  },
+  async resetPassword() { /* בהדגמה אין מיילים */ },
+  async updatePassword(pw) { const d = this.db(), u = d.users.find(x => x.id === d.session); if (u) { u.pw = await this._hash(pw); this.save(d); } },
+  async signInGoogle() { throw new Error('demo'); },
   save(d) { DemoDB.save(d); },
   async saveProfile(p) { const d = this.db(), u = d.users.find(x => x.id === d.session); if (!u) throw new Error('not signed in'); ['full_name', 'phone', 'company', 'license_no', 'role', 'email_alerts'].forEach(k => { if (k in p) u[k] = p[k]; }); if (p.role === 'admin' && u.role !== 'admin') u.role = 'owner'; this.save(d); this.emit(); return u; },
   async myListings() { const d = this.db(); return d.listings.filter(l => l.owner_id === d.session).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
@@ -178,9 +195,12 @@ const Live = {
   mode: 'live', sb: null, session: null, prof: null, listeners: [],
   async init() {
     const { createClient } = await import(SB_CDN);
-    this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    // implicit: קישור במייל (אישור / איפוס) עובד גם אם נפתח בדפדפן או במכשיר אחר
+    this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
     const { data } = await this.sb.auth.getSession(); this.session = data.session; await this.loadProfile();
-    this.sb.auth.onAuthStateChange(async (_e, s) => { this.session = s; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); });
+    this.sb.auth.onAuthStateChange(async (ev, s) => { this.session = s; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user()));
+      if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
+      if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => afterLogin(), 300); });
   },
   async loadProfile() { this.prof = null; if (!this.session) return; const { data } = await this.sb.from('profiles').select('*').eq('id', this.session.user.id).maybeSingle(); this.prof = data ? { ...data, email: this.session.user.email } : null; },
   user() { return this.session ? (this.prof || { id: this.session.user.id, email: this.session.user.email, role: 'owner' }) : null; },
@@ -191,6 +211,16 @@ const Live = {
     if (error) throw error; return { done: false, sent: true };
   },
   async signOut() { await this.sb.auth.signOut(); },
+  _back() { return location.origin + location.pathname + '#account'; },
+  async signUp(email, password, meta = {}) {
+    const { data, error } = await this.sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: this._back(), data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
+    if (error) throw error; if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
+    return { confirm: !data.session };
+  },
+  async signInPassword(email, password) { const { error } = await this.sb.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; },
+  async resetPassword(email) { const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: this._back() }); if (error) throw error; },
+  async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; },
+  async signInGoogle() { const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this._back() } }); if (error) throw error; },
   async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
   async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async uploadPhotos(files) {

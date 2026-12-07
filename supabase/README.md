@@ -24,6 +24,15 @@
    ```
 7. **לבנות ולהעלות:** `python src/build.py`, ולהעלות ל-GitHub.
 
+## כניסה עם Google (להפעלה פעם אחת)
+1. ב-https://console.cloud.google.com: פרויקט חדש ← APIs & Services ← OAuth consent screen (External, שם האפליקציה "נדלן+", מייל תמיכה) ← Credentials ← Create credentials ← OAuth client ID ← Web application.
+2. ב-Authorized redirect URIs להוסיף: `https://lyuyfhlyxaiqfeairjwe.supabase.co/auth/v1/callback`
+3. להעתיק את Client ID ואת Client Secret ← Supabase ← Authentication ← Sign In / Providers ← Google ← להדביק ← Enable. (ה-Secret נשאר רק אצל Supabase, לא באתר.)
+4. ב-`src/app1.js` לשנות `google: false` ל-`google: true`, לבנות ולהעלות.
+
+## הגדרות כניסה במייל וסיסמה
+- **Authentication ← Sign In / Providers ← Email:** סיסמה מינימלית 8. "Confirm email" דלוק = כל נרשם מאשר את המייל שלו (מומלץ). בלי שירות מייל חיצוני (SMTP) אפשר לשלוח רק כמה מיילים בשעה — לחבר Resend לפני פתיחה לציבור.
+
 ## התראות במייל על הודעות חדשות (אחרי שהכול עובד)
 דורש שירות מייל. ההמלצה: **Resend** — אותו חשבון משמש גם למיילי הכניסה (דרך SMTP, צעד 5). בחבילה החינמית: 3,000 מיילים בחודש, עד 100 ביום (לבדוק ב-resend.com/pricing לפני). **פתיחת החשבון — רק באישור של אריאל.**
 1. ב-Resend: לאמת דומיין שליחה (רשומות DNS אצל רשם הדומיין) וליצור API key.

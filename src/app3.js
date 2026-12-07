@@ -70,6 +70,7 @@ function fieldMsg(el) {
   if (el.type === 'email' && v && (el.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))) return 'כתובת המייל לא נראית תקינה (למשל name@gmail.com)';
   if (el.type === 'tel' && v && !telOk(v)) return 'מספר הטלפון לא נראה תקין (למשל 050-1234567)';
   if (el.name === 'name' && v && v.length < 2) return 'נא לכתוב שם מלא';
+  if (el.minLength > 0 && v && v.length < el.minLength) return el.type === 'password' || el.name === 'password' ? `הסיסמה צריכה להיות לפחות ${el.minLength} תווים` : `לפחות ${el.minLength} תווים`;
   return '';
 }
 function bindValidation(f) {

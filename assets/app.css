@@ -1697,3 +1697,31 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .fc-lockic{position:absolute;bottom:10px;inset-inline-start:10px;display:inline-flex;gap:4px;align-items:center;padding:.25em .7em;border-radius:999px;background:rgb(var(--night-rgb) / .75);color:#fff;font-size:.76rem;font-weight:800}
 .fc-blur{color:var(--muted);filter:blur(.5px);letter-spacing:.02em}
 .fc-lock .btn{justify-content:center}
+
+/* ---------- נדל״ן בחו״ל v2 (app28.js) ---------- */
+.ab-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:14px 0 6px;scrollbar-width:thin}
+.ab-tabs button{flex:0 0 auto;display:inline-flex;gap:8px;align-items:center;padding:.55em 1em;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:.92rem;white-space:nowrap}
+.ab-tabs button[aria-selected=true]{background:var(--night);border-color:var(--night);color:#fff}
+.ab-tabs b{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:#fff;font-size:.74rem;display:inline-grid;place-items:center}
+.ab-tabs small{font-size:.7rem;color:var(--muted);background:var(--sand);padding:.1em .5em;border-radius:999px}
+.ab-tabs button[aria-selected=true] small{color:var(--n-soft);background:rgb(255 255 255 / .12)}
+.ab-code.sm{font-size:.68rem;padding:.15em .4em}
+.ab-hero{border-radius:28px;padding:22px;background:linear-gradient(135deg,var(--night),var(--night-3));color:var(--n-text);display:grid;gap:16px;margin-bottom:22px}
+.abh-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.abh-top h2{margin:6px 0 0;color:#fff;font-size:clamp(1.4rem,3vw,2rem)}
+.ab-hero .eyebrow{background:rgb(255 255 255 / .1);color:var(--n-soft);border-color:transparent;box-shadow:none}
+.abh-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.abh-kpis>div{background:rgb(255 255 255 / .07);border:1px solid rgb(255 255 255 / .1);border-radius:18px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.abh-kpis b{font-size:1.45rem;color:#fff}.abh-kpis span{font-weight:700;font-size:.86rem;color:var(--n-soft)}.abh-kpis small{font-size:.72rem;color:var(--n-dim)}
+.ab-hero .sm{color:var(--n-dim);margin:0}
+.ab-projects{margin-bottom:10px}
+.abp-from{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.abp-from b{font-size:1.25rem;color:var(--ink-h)}.abp-from small{color:var(--muted);font-size:.78rem}
+.abp-dev{color:var(--muted);font-size:.78rem;font-weight:700}
+.ab-prj .where{display:flex;gap:4px;align-items:center}
+.abp-facts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.84rem;color:var(--ink-3)}.abp-facts span{display:inline-flex;gap:4px;align-items:center}
+.ab-dev-cta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:14px 18px;border:1.5px dashed var(--line);border-radius:20px}
+.ab-dev-cta>div{display:grid;gap:2px}.ab-dev-cta b{display:flex;gap:6px;align-items:center}.ab-dev-cta span{color:var(--muted);font-size:.9rem}
+.ab-cmp-btn{margin-top:6px}
+.ab-cmp th,.ab-cmp td{text-align:start;vertical-align:top;white-space:normal;min-width:120px}
+#abCmpBar{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom))}
+@media (max-width:860px){.abh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.abh-kpis>div:last-child{grid-column:1/-1}#abCmpBar{bottom:calc(136px + env(safe-area-inset-bottom))}}

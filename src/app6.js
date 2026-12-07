@@ -13,6 +13,7 @@ const ART_CATS = [
   { id: 'commercial', name: 'מסחרי',           icon: 'ti-briefcase' },
   { id: 'law',        name: 'חוק ומיסוי',      icon: 'ti-gavel' },
   { id: 'cars',       name: 'רכב',             icon: 'ti-car' },
+  { id: 'abroad',     name: 'נדל״ן בחו״ל',     icon: 'ti-world' },
   { id: 'guide',      name: 'מדריכים',         icon: 'ti-book-2' }
 ];
 const VERIFY = {

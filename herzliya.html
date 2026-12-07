@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Secular+One&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/app.css?v=e976814531">
+<link rel="stylesheet" href="assets/app.css?v=399bc54201">
 </head>
 <body>
 <a class="sr-only" href="#main">דלג לתוכן הראשי</a>
@@ -504,7 +504,11 @@
       <h1>קונים דירה בחו״ל, מכאן</h1>
       <p class="lead">השוואה בין מדינות שישראלים קונים בהן, חישוב תשואה במטבע המקומי ובשקלים, ומה לבדוק כשקונים מרחוק. הכול בעברית.</p>
     </div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>הטווחים בכרטיסים הם המחשה כללית ולא נתוני שוק מאומתים. מחירים ותשואות משתנים מעיר לעיר ומשכונה לשכונה.</div>
+    <div class="demo-note"><i class="ti ti-info-circle"></i>הטווחים בכרטיסים הם המחשה כללית ולא נתוני שוק מאומתים. מחירים ותשואות משתנים מעיר לעיר ומשכונה לשכונה. הפרויקטים לדוגמה בדויים.</div>
+    <div class="ab-tabs" id="abTabs" role="tablist" aria-label="מדינות"></div>
+    <div id="abHero"></div>
+    <section id="abProjects" class="ab-projects"></section>
+    <div class="sec-head" style="margin-top:28px"><div><h2>השוואה בין מדינות</h2><p class="lead">סננו לפי מטרה ותקציב, וסמנו עד 3 מדינות להשוואה.</p></div></div>
 
     <div class="ab-bar">
       <div class="seg" id="abGoal" role="group" aria-label="מטרה">
@@ -513,6 +517,7 @@
       <label class="y-sel"><span>תקציב כניסה</span><select id="abBudget"><option value="">כל תקציב</option><option value="100">עד 100 אלף</option><option value="250">עד 250 אלף</option><option value="999">מעל 250 אלף</option></select></label>
     </div>
     <div class="ab-grid" id="abGrid"></div>
+    <div class="cmp-bar" id="abCmpBar" hidden></div>
 
     <div class="y-two">
       <article class="panel ab-calc">
@@ -772,6 +777,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/app.js?v=e976814531"></script>
+<script src="assets/app.js?v=399bc54201"></script>
 </body>
 </html>

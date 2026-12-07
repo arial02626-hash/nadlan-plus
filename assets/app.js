@@ -699,6 +699,7 @@ function init() {
   if (typeof initMessages === 'function') initMessages();
   if (typeof initSubscriptions === 'function') initSubscriptions();
   if (typeof initFcAccess === 'function') initFcAccess();
+  if (typeof initAbroadV2 === 'function') initAbroadV2();
   if (typeof initBackend === 'function') initBackend();
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
   io.observe($('#map-sec'));
@@ -901,6 +902,7 @@ const ART_CATS = [
   { id: 'commercial', name: 'מסחרי',           icon: 'ti-briefcase' },
   { id: 'law',        name: 'חוק ומיסוי',      icon: 'ti-gavel' },
   { id: 'cars',       name: 'רכב',             icon: 'ti-car' },
+  { id: 'abroad',     name: 'נדל״ן בחו״ל',     icon: 'ti-world' },
   { id: 'guide',      name: 'מדריכים',         icon: 'ti-book-2' }
 ];
 const VERIFY = {
@@ -4333,7 +4335,11 @@ const SAMPLE_PROJECTS = [
 const PRJ = { list: SAMPLE_PROJECTS.slice(), cur: null, f: { b: 'all', r: 'all', s: 'all', min: 0, q: '' }, cmp: [], diff: false };
 const prjById = id => PRJ.list.find(p => String(p.id) === String(id));
 const unitTitle = u => `דירה ${escH(u.number)} · בניין ${escH(u.building)}`;
-const unitPrice = u => u.price ? short(u.price) : 'מחיר בפנייה';
+const CUR_SYM = { ILS: '₪', EUR: '€', USD: '$', AED: 'AED ', GBP: '£' };
+const curSym = c => CUR_SYM[c || 'ILS'] || '₪';
+function moneyIn(cur, n) { if (!cur || cur === 'ILS') return short(n); const s = curSym(cur); return n >= 1e6 ? s + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : s + nf.format(n); }
+const curOf = () => ((typeof PRJ !== 'undefined' && prjById(PRJ.cur)) || {}).currency;
+const unitPrice = u => u.price ? moneyIn(curOf(), u.price) : 'מחיר בפנייה';
 const unitOut = u => u.outdoor_sqm ? `${u.outdoor_type || 'מרפסת'} ${u.outdoor_sqm} מ״ר` : '';
 
 /* ----- סכמת תוכנית לדוגמה (כשהיזם לא העלה תוכנית) ----- */
@@ -4356,7 +4362,7 @@ function prjCardHTML(p) {
     <div class="prj-ph">${p.photos && p.photos[0] ? `<img src="${escH(p.photos[0])}" alt="" loading="lazy">` : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
     <div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</p>
       <div class="prj-stats"><span class="st-dot ok">${c.available} פנויות</span><span class="st-dot mid">${c.reserved} בהרשמה</span><span class="st-dot no">${c.sold} נמכרו</span></div>
-      <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${short(min)}</b>` : ''}</div></div></article>`;
+      <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${moneyIn(p.currency, min)}</b>` : ''}</div></div></article>`;
 }
 function renderProjects() {
   const root = $('#projectsRoot'); if (!root) return;
@@ -4366,7 +4372,7 @@ function renderProjects() {
     root.innerHTML = `<div class="page-head"><p class="crumbs"><a href="#top">דף הבית</a><i class="ti ti-chevron-left"></i>פרויקטים חדשים</p>
         <h1>פרויקטים חדשים</h1><p class="lead">דירות חדשות מיזמים וקבלנים: מה פנוי, מה בהרשמה ומה נמכר — בטבלה אחת, עם השוואה בין דירות.</p>
         <button type="button" class="btn btn-primary btn-lg" data-prj-publish><i class="ti ti-building-plus"></i>יזמים וקבלנים: פרסום פרויקט</button></div>
-      <div class="prj-grid">${PRJ.list.slice().sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0) || (a.sample ? 1 : 0) - (b.sample ? 1 : 0)).map(prjCardHTML).join('')}</div>`;
+      <div class="prj-grid">${PRJ.list.filter(p => !p.country || p.country === 'IL').slice().sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0) || (a.sample ? 1 : 0) - (b.sample ? 1 : 0)).map(prjCardHTML).join('')}</div>`;
     return;
   }
   const c = prjCounts(p), f = PRJ.f, rooms = [...new Set(p.units.map(u => +u.rooms).filter(Boolean))].sort((a, b) => a - b), blds = [...new Set(p.units.map(u => u.building))].sort();
@@ -4374,7 +4380,7 @@ function renderProjects() {
   const seg = (k, vals, lab) => `<div class="uf-row"><span class="uf-lab">${lab}</span><div class="uf-chips" role="group" aria-label="${lab.replace(/<[^>]*>/g, "")}"><button type="button" data-uf="${k}:all" aria-pressed="${f[k] === 'all'}">הכול</button>${vals.map(([v, t]) => `<button type="button" data-uf="${k}:${v}" aria-pressed="${String(f[k]) === String(v)}">${t}</button>`).join('')}</div></div>`;
   root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#projects" data-prj-back>פרויקטים חדשים</a><i class="ti ti-chevron-left"></i>${escH(p.name)}</p>
       <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
-      <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
+      <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
       ${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}
       ${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
       ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
@@ -4416,15 +4422,15 @@ function openUnit(id) {
     <div><p class="eyebrow">${escH(p.name)}</p><h3 id="dlgTitle">${unitTitle(u)}</h3>
       <div class="unit-dlg-top"><span class="u-st ${UNIT_ST[u.status][1]}">${UNIT_ST[u.status][0]}</span><b class="car-price num">${u.status === 'sold' ? '' : unitPrice(u)}</b></div>
       <dl class="car-spec"><div><dt>חדרים</dt><dd>${u.rooms || '—'}</dd></div><div><dt>שטח</dt><dd>${u.sqm ? u.sqm + ' מ״ר' : '—'}</dd></div><div><dt>קומה</dt><dd>${u.floor != null ? u.floor : '—'}</dd></div>
-        ${u.outdoor_sqm ? `<div><dt>${escH(u.outdoor_type || 'מרפסת')}</dt><dd>${u.outdoor_sqm} מ״ר</dd></div>` : ''}${u.direction ? `<div><dt>כיוון</dt><dd>${escH(u.direction)}</dd></div>` : ''}${u.price && u.sqm ? `<div><dt>מחיר למ״ר</dt><dd>₪${nf.format(Math.round(u.price / u.sqm))}</dd></div>` : ''}</dl>
+        ${u.outdoor_sqm ? `<div><dt>${escH(u.outdoor_type || 'מרפסת')}</dt><dd>${u.outdoor_sqm} מ״ר</dd></div>` : ''}${u.direction ? `<div><dt>כיוון</dt><dd>${escH(u.direction)}</dd></div>` : ''}${u.price && u.sqm ? `<div><dt>מחיר למ״ר</dt><dd>${curSym(p.currency)}${nf.format(Math.round(u.price / u.sqm))}</dd></div>` : ''}</dl>
       ${p.sample ? '<p class="demo-note"><i class="ti ti-info-circle"></i>דירה לדוגמה. הנתונים והמחיר להמחשה בלבד.</p>' : ''}
       <div class="tv-actions">${u.status !== 'sold' ? `<button class="btn btn-primary" data-unit-lead="${u.id}"><i class="ti ti-message"></i>אני מעוניין/ת בדירה</button>` : ''}
         <button class="btn btn-line" data-ucmp="${u.id}" aria-pressed="${PRJ.cmp.includes(u.id)}"><i class="ti ti-columns"></i>${PRJ.cmp.includes(u.id) ? 'בהשוואה' : 'להשוואה'}</button>
-        ${u.price ? `<button class="btn btn-line" data-unit-mort="${u.id}"><i class="ti ti-calculator"></i>מחשבון משכנתא</button>` : ''}
+        ${u.price && (!p.currency || p.currency === 'ILS') ? `<button class="btn btn-line" data-unit-mort="${u.id}"><i class="ti ti-calculator"></i>מחשבון משכנתא</button>` : ''}
         <a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(unitShareText(p, [u]))}"><i class="ti ti-brand-whatsapp"></i>שליחה בוואטסאפ</a></div></div></div>` });
 }
 function unitShareText(p, units) {
-  const line = u => `• ${u.number ? 'דירה ' + u.number : ''} בניין ${u.building}: ${u.rooms || '?'} חד׳, ${u.sqm || '?'} מ״ר, קומה ${u.floor != null ? u.floor : '?'}${unitOut(u) ? ', ' + unitOut(u) : ''} — ${UNIT_ST[u.status][0]}${u.price && u.status !== 'sold' ? ', ' + short(u.price) : ''}`;
+  const line = u => `• ${u.number ? 'דירה ' + u.number : ''} בניין ${u.building}: ${u.rooms || '?'} חד׳, ${u.sqm || '?'} מ״ר, קומה ${u.floor != null ? u.floor : '?'}${unitOut(u) ? ', ' + unitOut(u) : ''} — ${UNIT_ST[u.status][0]}${u.price && u.status !== 'sold' ? ', ' + moneyIn(p.currency, u.price) : ''}`;
   return `${p.name} (${p.city})${p.sample ? ' — דוגמה' : ''}\n${units.map(line).join('\n')}\n${location.origin + location.pathname}#projects`;
 }
 function openUnitCompare() {
@@ -4432,7 +4438,7 @@ function openUnitCompare() {
   const us = PRJ.cmp.map(id => p.units.find(u => u.id === id)).filter(Boolean); if (us.length < 2) return;
   const rows = [['בניין', u => u.building], ['מצב', u => UNIT_ST[u.status][0]], ['חדרים', u => u.rooms || '—'], ['שטח', u => u.sqm ? u.sqm + ' מ״ר' : '—', u => u.sqm || 0],
     ['מרפסת / גינה', u => unitOut(u) || '—', u => u.outdoor_sqm || 0], ['קומה', u => u.floor != null ? u.floor : '—'], ['כיוון', u => u.direction || '—'],
-    ['מחיר', u => u.status === 'sold' ? '—' : unitPrice(u)], ['מחיר למ״ר', u => u.price && u.sqm ? '₪' + nf.format(Math.round(u.price / u.sqm)) : '—', u => u.price && u.sqm ? -u.price / u.sqm : -Infinity]];
+    ['מחיר', u => u.status === 'sold' ? '—' : unitPrice(u)], ['מחיר למ״ר', u => u.price && u.sqm ? curSym(p.currency) + nf.format(Math.round(u.price / u.sqm)) : '—', u => u.price && u.sqm ? -u.price / u.sqm : -Infinity]];
   const body = () => rows.map(([t, fmt, best]) => {
     const vals = us.map(fmt); if (PRJ.diff && vals.every(v => String(v) === String(vals[0]))) return '';
     const b = best ? Math.max(...us.map(best)) : null;
@@ -4472,7 +4478,8 @@ function openUnitLead(u) {
 async function loadProjects() {
   try {
     const rows = await Backend.publicProjects();
-    PRJ.list = [...rows.map(p => ({ ...p, id: 'p' + p.id, sample: false, units: (p.units || []).map(u => ({ ...u, rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS];
+    PRJ.list = [...rows.map(p => ({ ...p, id: 'p' + p.id, sample: false, country: p.country || 'IL', currency: p.currency || 'ILS', units: (p.units || []).map(u => ({ ...u, rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS, ...SAMPLE_ABROAD];   // SAMPLE_ABROAD מוגדר ב-app28.js (נטען לפני שהפונקציה רצה)
+    dispatchEvent(new Event('np:projects'));
     if (curView === 'projects') renderProjects();
   } catch (e) { console.warn('טעינת פרויקטים נכשלה', e); }
 }
@@ -4510,6 +4517,8 @@ async function openProjectEditor(id) {
     <label><span>שם הפרויקט *</span><input name="name" required maxlength="80" value="${v('name')}"></label>
     <div class="adv-2"><label><span>עיר *</span><input name="city" required maxlength="40" list="carCitiesP" value="${v('city')}"></label><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label></div>
     <datalist id="carCitiesP">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
+    <div class="adv-2"><label><span>מדינה</span><select name="country">${[['IL', 'ישראל'], ...AB.map(c => [c.code, c.name])].map(([k, t]) => `<option value="${k}"${(p ? p.country || 'IL' : 'IL') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label><span>מטבע המחירים</span><select name="currency">${Object.keys(CUR_SYM).map(k => `<option value="${k}"${(p ? p.currency || 'ILS' : 'ILS') === k ? ' selected' : ''}>${k} ${CUR_SYM[k].trim()}</option>`).join('')}</select></label></div>
     <div class="adv-2"><label><span>כתובת / מתחם</span><input name="address" maxlength="100" value="${v('address')}"></label><label><span>אכלוס משוער</span><input name="delivery" maxlength="40" placeholder="למשל: סוף 2027" value="${v('delivery')}"></label></div>
     <label><span>תיאור</span><textarea name="description" rows="4" maxlength="3000">${v('description')}</textarea></label>
     <fieldset><legend>הדמיות ותמונות (עד 8)</legend><div class="lst-photos" id="lstPhotos"></div>
@@ -4518,6 +4527,7 @@ async function openProjectEditor(id) {
     <div class="form-err" role="alert" hidden></div>
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${p ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-prj-cancel>ביטול</button></div></form>`;
   const f = $('#prjForm'), valid = bindValidation(f); renderEditorPhotos();
+  f.country.addEventListener('change', () => { f.currency.value = { IL: 'ILS', AE: 'AED', US: 'USD', GE: 'USD' }[f.country.value] || 'EUR'; });
   $('#lstFiles').addEventListener('change', async e => {
     const files = [...e.target.files], room = 8 - ACC.keptPhotos.length - ACC.newPhotos.length;
     for (const file of files.slice(0, Math.max(0, room))) { try { const bm = await toBitmap(file), b = await encode(bm, 1800); if (bm.close) bm.close(); ACC.newPhotos.push(b); } catch (ex) { toast('תמונה אחת לא נקראה'); } }
@@ -4527,7 +4537,7 @@ async function openProjectEditor(id) {
     e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
     if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
     const fd = new FormData(f), b = $('button[type=submit]', f); b.disabled = true;
-    const row = { name: fd.get('name').trim(), city: fd.get('city').trim(), hood: fd.get('hood').trim() || null, address: fd.get('address').trim() || null, delivery: fd.get('delivery').trim() || null, description: fd.get('description').trim() || null };
+    const row = { name: fd.get('name').trim(), city: fd.get('city').trim(), hood: fd.get('hood').trim() || null, address: fd.get('address').trim() || null, delivery: fd.get('delivery').trim() || null, description: fd.get('description').trim() || null, country: fd.get('country') || 'IL', currency: fd.get('currency') || 'ILS' };
     try {
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : []; row.photos = [...ACC.keptPhotos, ...up]; if (p) row.id = p.id;
       const saved = await Backend.saveProject(row); toast(p ? 'נשמר ונשלח לאישור' : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.');
@@ -4969,6 +4979,154 @@ function initFcAccess() {
   if (Backend.onChange) Backend.onChange(() => refreshFc());
   addEventListener('np:listings', refreshFc);   // אחרי שהשרת נטען
   refreshFc();
+}
+
+/* =====================================================================
+   נדל״ן בחו״ל — גרסה 2 (בהשראת מבנה מדור חו״ל ביד2, בלי להעתיק תוכן, מספרים או מודעות)
+   - לשוניות מדינה + "כרטיס מדינה" עם נתונים בולטים (טווחים להמחשה מ-AB ב-app8.js, מסומנים).
+   - פרויקטים בחו״ל: אותה מערכת פרויקטים (app23.js) עם country/currency. יזם בוחר מדינה ומטבע; מנהל מאשר.
+   - שער מטבע חי (הבנק המרכזי האירופי, דרך api.frankfurter.dev — חינם, בלי מפתח) + מחיר משוער בשקלים.
+   - השוואת עד 3 מדינות, התראה על פרויקטים חדשים במדינה, כתבות חו״ל.
+   פרויקטים לדוגמה מסומנים "דוגמה" ושמותיהם בדויים.
+   ===================================================================== */
+const SAMPLE_ABROAD = [
+  { id: 'ab1', sample: true, country: 'CY', currency: 'EUR', name: 'פרויקט לדוגמה בלרנקה', city: 'לרנקה', hood: 'ליד הטיילת', company: 'יזם לדוגמה', delivery: 'סוף 2027',
+    description: 'בניין בן 5 קומות, דירות 1–3 חדרים. פרויקט לדוגמה בלבד: השם, הנתונים והמחירים בדויים להמחשה.', photos: [imgURL(CONFIG.buildings[2].image, 900)] },
+  { id: 'ab2', sample: true, country: 'CY', currency: 'EUR', name: 'פרויקט לדוגמה בפאפוס', city: 'פאפוס', hood: 'גבעות', company: 'יזם לדוגמה', delivery: 'אמצע 2028',
+    description: 'וילות ודירות גן. פרויקט לדוגמה בלבד: השם, הנתונים והמחירים בדויים להמחשה.', photos: [imgURL(LISTING_PHOTOS[5], 900)] },
+  { id: 'ab3', sample: true, country: 'GR', currency: 'EUR', name: 'פרויקט לדוגמה באתונה', city: 'אתונה', hood: 'מרכז', company: 'יזם לדוגמה', delivery: '2027',
+    description: 'שיפוץ בניין לשימור לדירות קטנות להשכרה. פרויקט לדוגמה בלבד: הנתונים בדויים.', photos: [imgURL(LISTING_PHOTOS[2], 900)] },
+  { id: 'ab4', sample: true, country: 'PT', currency: 'EUR', name: 'פרויקט לדוגמה בפורטו', city: 'פורטו', hood: 'ליד הנהר', company: 'יזם לדוגמה', delivery: 'סוף 2028',
+    description: 'בניין חדש, 2–4 חדרים. פרויקט לדוגמה בלבד: הנתונים בדויים.', photos: [imgURL(LISTING_PHOTOS[4], 900)] },
+  { id: 'ab5', sample: true, country: 'GE', currency: 'USD', name: 'פרויקט לדוגמה בבטומי', city: 'בטומי', hood: 'קו ראשון לים', company: 'יזם לדוגמה', delivery: '2027',
+    description: 'מגדל מגורים עם דירות סטודיו ו-2 חדרים. פרויקט לדוגמה בלבד: הנתונים בדויים.', photos: [imgURL(LISTING_PHOTOS[0], 900)] }
+].map((p, i) => ({ ...p, units: sampleUnits(31 + i * 7, { CY: 3000, GR: 3200, PT: 4200, GE: 1500 }[p.country] || 3000).map(u => ({ ...u, building: u.building === 'B' ? 'B' : 'A', rooms: Math.max(1, u.rooms - 2), sqm: Math.round(u.sqm * .6), outdoor_sqm: Math.round(u.outdoor_sqm * .7), price: Math.round(u.price * .55 / 1000) * 1000 })) }));
+
+PRJ.list.push(...SAMPLE_ABROAD);
+
+const AB_EXTRA = {   // מה שלא היה ב-AB: שפה, מטבע, ומס רכישה בישראל (עובדה קבועה: לא חל על דירה בחו״ל)
+  GR: { lang: 'יוונית', curc: 'EUR' }, CY: { lang: 'יוונית, אנגלית', curc: 'EUR' }, PT: { lang: 'פורטוגזית', curc: 'EUR' }, RO: { lang: 'רומנית', curc: 'EUR' },
+  GE: { lang: 'גאורגית, רוסית', curc: 'USD' }, DE: { lang: 'גרמנית', curc: 'EUR' }, AE: { lang: 'ערבית, אנגלית', curc: 'AED' }, US: { lang: 'אנגלית', curc: 'USD' }
+};
+const ABX = { country: 'CY', cmp: [], rates: null, city: '', max: 0, rooms: 0 };
+
+/* ----- שער מטבע: ECB דרך api.frankfurter.dev (v2), נשמר ל-12 שעות. AED צמוד לדולר (3.6725) ----- */
+async function loadRates() {
+  try { const c = JSON.parse(localStorage.getItem('np_fx') || 'null'); if (c && Date.now() - c.t < 12 * 36e5) return (ABX.rates = c); } catch (e) { /* ignore */ }
+  try {
+    const r = await fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes=ILS,USD'); if (!r.ok) throw new Error(r.status);
+    const arr = await r.json(), q = k => (arr.find(x => x.quote === k) || {}).rate;   // [{date, base, quote, rate}]
+    const eur = q('ILS'), usd = eur / q('USD'); if (!(eur > 0 && usd > 0)) throw new Error('bad rates');
+    ABX.rates = { EUR: eur, USD: usd, AED: usd / 3.6725, GBP: null, date: arr[0].date, t: Date.now() };
+    localStorage.setItem('np_fx', JSON.stringify(ABX.rates));
+  } catch (e) { ABX.rates = null; }
+  return ABX.rates;
+}
+const toILS = (cur, n) => ABX.rates && ABX.rates[cur] ? n * ABX.rates[cur] : null;
+const rateNote = () => ABX.rates ? `שער יציג ${new Date(ABX.rates.date).toLocaleDateString('he-IL')} (הבנק המרכזי האירופי). להמחשה — העסקה עצמה בשער של יום ההעברה.` : 'שער המטבע לא נטען כרגע.';
+
+/* ----- לשוניות וכרטיס מדינה ----- */
+const abProjects = code => (typeof PRJ !== 'undefined' ? PRJ.list : []).filter(p => p.country && p.country !== 'IL' && (!code || p.country === code));
+function renderAbTabs() {
+  const host = $('#abTabs'); if (!host) return;
+  host.innerHTML = AB.map(c => { const n = abProjects(c.code).length; return `<button type="button" role="tab" data-abc="${c.code}" aria-selected="${ABX.country === c.code}"><span class="ab-code sm">${c.code}</span>${c.name}${n ? `<b>${n}</b>` : '<small>בקרוב</small>'}</button>`; }).join('');
+}
+function renderAbHero() {
+  const host = $('#abHero'); if (!host) return;
+  const c = AB.find(x => x.code === ABX.country), x = AB_EXTRA[c.code] || {}, r = ABX.rates && ABX.rates[x.curc];
+  const n = abProjects(c.code).length;
+  host.innerHTML = `<div class="ab-hero">
+    <div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') + `</h2></div>
+      ${n ? `<a class="btn btn-primary" href="#abProjects"><i class="ti ti-building"></i>${n} פרויקטים</a>` : `<button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי על פרויקטים</button>`}</div>
+    <div class="abh-kpis">
+      <div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
+      <div><b class="num">${c.yld}</b><span>תשואה ברוטו משכירות</span><small>המחשה</small></div>
+      <div><b>${c.fly}</b><span>זמן טיסה מתל אביב</span><small>טיסה ישירה, בערך</small></div>
+      <div><b class="num">0%</b><span>מס רכישה בישראל</span><small>מס רכישה הישראלי לא חל על דירה בחו״ל. במדינה עצמה יש מסים ועלויות משלה.</small></div>
+      <div><b class="num">${r ? '₪' + r.toFixed(2) : '—'}</b><span>1 ${x.curc} בשקלים</span><small>${ABX.rates ? 'שער יציג היום' : 'לא נטען'}</small></div>
+    </div>
+    <p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)} · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד. מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
+}
+
+/* ----- פרויקטים בחו״ל ----- */
+function abCardHTML(p) {
+  const av = p.units.filter(u => u.status !== 'sold' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
+  const rooms = p.units.map(u => +u.rooms).filter(Boolean), sqm = p.units.map(u => u.sqm).filter(Boolean), floors = Math.max(0, ...p.units.map(u => u.floor || 0)) + 1;
+  const rng = a => a.length ? (Math.min(...a) === Math.max(...a) ? Math.min(...a) : `${Math.min(...a)}–${Math.max(...a)}`) : '—';
+  const ils = min ? toILS(p.currency, min) : null, cn = (AB.find(c => c.code === p.country) || {}).name || '';
+  return `<article class="card ab-prj${p.premium ? ' prem' : ''}" data-abp="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}, ${escH(p.city)}">
+    <div class="prj-ph">${p.photos && p.photos[0] ? `<img src="${escH(p.photos[0])}" alt="" loading="lazy">` : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
+    <div class="prj-body">${min ? `<div class="abp-from"><small>החל מ-</small><b class="num">${moneyIn(p.currency, min)}</b>${ils ? `<small class="num">≈ ${short(Math.round(ils / 1000) * 1000)}</small>` : ''}</div>` : ''}
+      <small class="abp-dev">${escH(p.company || '')}</small><h3>${escH(p.name)}</h3><p class="where"><i class="ti ti-map-pin"></i>${escH(p.city)}, ${cn}</p>
+      <div class="abp-facts"><span><i class="ti ti-bed"></i>${rng(rooms)} חד׳</span><span><i class="ti ti-stairs"></i>${floors} קומות</span><span><i class="ti ti-ruler-2"></i>${rng(sqm)} מ״ר</span>${p.delivery ? `<span><i class="ti ti-calendar"></i>${escH(p.delivery)}</span>` : ''}</div></div></article>`;
+}
+function renderAbProjects() {
+  const host = $('#abProjects'); if (!host) return;
+  const all = abProjects(ABX.country), cities = [...new Set(all.map(p => p.city))], cur = (AB_EXTRA[ABX.country] || {}).curc || 'EUR';
+  const list = all.filter(p => (!ABX.city || p.city === ABX.city) && (!ABX.max || p.units.some(u => u.status !== 'sold' && u.price && u.price <= ABX.max)) && (!ABX.rooms || p.units.some(u => +u.rooms >= ABX.rooms)));
+  const c = AB.find(x => x.code === ABX.country);
+  host.innerHTML = `<div class="sec-head"><div><h2>פרויקטים ב${c.name}</h2><p class="lead">יזמים מפרסמים, אנחנו בודקים לפני שעולה. מחירים במטבע המקומי, ובשקלים להמחשה.</p></div></div>
+    ${all.length ? `<div class="car-bar">
+      <label class="y-sel"><span>עיר</span><select id="abxCity"><option value="">הכול</option>${cities.map(x => `<option${ABX.city === x ? ' selected' : ''}>${escH(x)}</option>`).join('')}</select></label>
+      <label class="y-sel"><span>עד מחיר</span><select id="abxMax"><option value="0">ללא הגבלה</option>${[100000, 150000, 200000, 300000, 500000].map(v => `<option value="${v}"${ABX.max === v ? ' selected' : ''}>${moneyIn(cur, v)}</option>`).join('')}</select></label>
+      <label class="y-sel"><span>חדרים</span><select id="abxRooms"><option value="0">הכול</option>${[1, 2, 3, 4].map(v => `<option value="${v}"${ABX.rooms === v ? ' selected' : ''}>${v}+</option>`).join('')}</select></label>
+      <span class="car-count">${list.length} פרויקטים</span></div>
+      <div class="prj-grid">${list.map(abCardHTML).join('') || '<p class="empty">אין פרויקטים שמתאימים לסינון.</p>'}</div>
+      <p class="sm">${rateNote()}</p>`
+    : `<div class="acc-empty panel"><i class="ti ti-building-community"></i><p>עוד אין פרויקטים ב${c.name}. רוצים לשמוע כשיעלה פרויקט ראשון?</p><button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי</button></div>`}
+    <div class="ab-dev-cta"><div><b><i class="ti ti-building-plus"></i>יזם או משווק בחו״ל?</b><span>מפרסמים פרויקט עם טבלת דירות, מצב בזמן אמת ושליחה בוואטסאפ — כמו פרויקטים בישראל.</span></div><button type="button" class="btn btn-line" data-prj-publish-ab>פרסום פרויקט</button></div>`;
+}
+
+/* ----- השוואת מדינות (עד 3) ----- */
+function renderAbCmpBar() {
+  const bar = $('#abCmpBar'); if (!bar) return;
+  bar.hidden = !ABX.cmp.length;
+  bar.innerHTML = `<span>${ABX.cmp.map(k => AB.find(c => c.code === k).name).join(' · ')}</span><button type="button" class="btn btn-primary" data-abcmp-go ${ABX.cmp.length < 2 ? 'disabled' : ''}><i class="ti ti-columns"></i>השוואה</button><button type="button" class="btn btn-ghost" data-abcmp-clear>ניקוי</button>`;
+  $$('[data-abcmp]').forEach(b => { const on = ABX.cmp.includes(b.dataset.abcmp); b.setAttribute('aria-pressed', on); b.innerHTML = `<i class="ti ${on ? 'ti-check' : 'ti-plus'}"></i>${on ? 'בהשוואה' : 'להשוואה'}`; });
+}
+function openAbCompare() {
+  const cs = ABX.cmp.map(k => AB.find(c => c.code === k));
+  const rows = [['אזורים', c => c.where], ['תקציב כניסה (המחשה)', c => `${c.cur}${c.budget[0]}K–${c.budget[1]}K`], ['תשואה ברוטו (המחשה)', c => c.yld], ['טיסה', c => c.fly], ['שפה', c => (AB_EXTRA[c.code] || {}).lang || '—'],
+    ['מטבע', c => (AB_EXTRA[c.code] || {}).curc || '—'], ['מורכבות', c => '●'.repeat(c.cx) + '○'.repeat(3 - c.cx)], ['מתאים ל', c => c.goals.map(g => ({ yield: 'תשואה', holiday: 'נופש', move: 'מעבר' })[g]).join(', ')],
+    ['יתרונות', c => c.pros.join(' · ')], ['חסרונות', c => c.cons.join(' · ')], ['פרויקטים באתר', c => abProjects(c.code).length || 'בקרוב']];
+  openDlg('html', { wide: true, html: `<h3 id="dlgTitle">השוואת מדינות</h3><div class="cp-wrap"><table class="ucmp-table ab-cmp"><thead><tr><th></th>${cs.map(c => `<th>${c.name}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([t, f]) => `<tr><th>${t}</th>${cs.map(c => `<td>${escH(String(f(c)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm">הטווחים להמחשה בלבד, לא נתוני שוק מאומתים.</p>` });
+}
+
+function renderAbroadV2() { renderAbTabs(); renderAbHero(); renderAbProjects(); }
+function initAbroadV2() {
+  if (!$('#abTabs')) return;
+  // כפתור "להשוואה" על כל כרטיס מדינה קיים (app8.js מצייר אותם)
+  const addCmp = () => { $$('#abGrid .ab').forEach(card => { if ($('[data-abcmp]', card)) return; const code = $('[data-ab]', card)?.dataset.ab; if (code) card.insertAdjacentHTML('beforeend', `<button type="button" class="tl ab-cmp-btn" data-abcmp="${code}"></button>`); }); renderAbCmpBar(); };
+  new MutationObserver(addCmp).observe($('#abGrid'), { childList: true }); addCmp();
+  $('#abroad').addEventListener('click', e => {
+    const t = e.target;
+    const tab = t.closest('[data-abc]'); if (tab) { ABX.country = tab.dataset.abc; ABX.city = ''; ABX.max = 0; ABX.rooms = 0; renderAbroadV2(); syncAbCalc(); return; }
+    const p = t.closest('[data-abp]'); if (p) { PRJ.cur = p.dataset.abp; PRJ.cmp = []; PRJ.f = { b: 'all', r: 'all', s: 'all', min: 0, q: '' }; goTo('projects'); renderProjects(); scrollTo(0, 0); return; }
+    const w = t.closest('[data-ab-wait]'); if (w) { openDlg('waitlist'); setTimeout(() => { const f = $('#leadForm'), c = AB.find(x => x.code === w.dataset.abWait); const inp = f && f.querySelector('[name=country]'); if (inp) inp.value = c.name; }, 60); return; }
+    if (t.closest('[data-prj-publish-ab]')) { if (typeof startProjectPublish === 'function') startProjectPublish(); return; }
+    const cb = t.closest('[data-abcmp]'); if (cb) { const k = cb.dataset.abcmp, i = ABX.cmp.indexOf(k); if (i >= 0) ABX.cmp.splice(i, 1); else if (ABX.cmp.length >= 3) toast('אפשר להשוות עד 3 מדינות'); else ABX.cmp.push(k); renderAbCmpBar(); return; }
+    if (t.closest('[data-abcmp-go]')) { openAbCompare(); return; }
+    if (t.closest('[data-abcmp-clear]')) { ABX.cmp = []; renderAbCmpBar(); }
+  });
+  $('#abroad').addEventListener('change', e => {
+    if (e.target.id === 'abxCity') { ABX.city = e.target.value; renderAbProjects(); }
+    if (e.target.id === 'abxMax') { ABX.max = +e.target.value; renderAbProjects(); }
+    if (e.target.id === 'abxRooms') { ABX.rooms = +e.target.value; renderAbProjects(); }
+  });
+  $('#abroad').addEventListener('keydown', e => { const p = e.target.closest('[data-abp]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.click(); } });
+  addEventListener('np:projects', renderAbroadV2);
+  // מחשבון התשואה: שער חי ומטבע לפי המדינה
+  $('#axCur')?.addEventListener('change', () => { const r = ABX.rates && ABX.rates[$('#axCur').value]; if (r) { $('#axRate').value = r.toFixed(2); $('#axRate').dispatchEvent(new Event('input', { bubbles: true })); } });
+  renderAbroadV2();
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); loadRates().then(() => { renderAbroadV2(); syncAbCalc(); }); } });
+  io.observe($('#abroad'));
+}
+function syncAbCalc() {   // מטבע ושער במחשבון לפי המדינה שנבחרה
+  const curc = (AB_EXTRA[ABX.country] || {}).curc, sel = $('#axCur'); if (!sel || !curc || ![...sel.options].some(o => o.value === curc)) return;
+  sel.value = curc; const r = ABX.rates && ABX.rates[curc]; if (r) $('#axRate').value = r.toFixed(2);
+  const lab = $('#axRate')?.closest('label')?.querySelector('span'); if (lab && ABX.rates) lab.textContent = 'שער המטבע בשקלים (נטען אוטומטית, אפשר לשנות)';
+  $('#axRate')?.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 init();

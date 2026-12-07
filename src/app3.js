@@ -241,6 +241,7 @@ function init() {
   if (typeof initMessages === 'function') initMessages();
   if (typeof initSubscriptions === 'function') initSubscriptions();
   if (typeof initFcAccess === 'function') initFcAccess();
+  if (typeof initAbroadV2 === 'function') initAbroadV2();
   if (typeof initBackend === 'function') initBackend();
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
   io.observe($('#map-sec'));

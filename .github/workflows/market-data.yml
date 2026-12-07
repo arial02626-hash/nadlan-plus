@@ -1,0 +1,24 @@
+name: נתוני שוק (הלמ"ס)
+on:
+  schedule:
+    - cron: '0 5 * * *'        # כל יום 05:00 UTC. הלמ"ס מעדכנת פעם בחודש; אם אין חדש — אין commit
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch CBS dwellings price index
+        run: python scripts/market_data.py
+      - name: Commit if changed
+        run: |
+          git config user.name "nadlan-plus-bot"; git config user.email "bot@users.noreply.github.com"
+          git add data/market.json
+          if git diff --staged --quiet; then echo "אין שינויים"; exit 0; fi
+          git commit -m "נתוני שוק: מדד מחירי הדירות $(date -u +%F)"; git pull --rebase -q; git push

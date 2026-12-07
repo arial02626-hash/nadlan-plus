@@ -1726,3 +1726,14 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 #abCmpBar{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom))}
 @media (max-width:860px){.abh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.abh-kpis>div:last-child{grid-column:1/-1}#abCmpBar{bottom:calc(136px + env(safe-area-inset-bottom))}}
 .legal-t{width:100%;border-collapse:collapse;font-size:.86rem;margin:6px 0 12px}.legal-t th,.legal-t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}.legal-t th{color:var(--muted);font-size:.78rem}
+
+/* ---------- נתוני שוק רשמיים (app30.js) ---------- */
+.mkt{margin-bottom:20px}
+.mkt-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.mkt-head h3{margin:0;display:flex;gap:6px;align-items:center}.mkt-head p{margin:4px 0 0}
+.mkt-badge{display:inline-flex;gap:5px;align-items:center;padding:.3em .8em;border-radius:999px;background:var(--mint);color:var(--good-text);font-weight:800;font-size:.82rem;white-space:nowrap}
+.mkt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mkt-kpis>div{background:var(--sand);border-radius:14px;padding:10px 12px;display:grid}
+.mkt-kpis span{font-size:.8rem;color:var(--muted)}.mkt-kpis b{font-size:1.3rem;color:var(--ink-h)}.mkt-kpis small{font-size:.72rem;color:var(--muted)}
+.mkt-svg{width:100%;height:auto}
+@media (max-width:600px){.mkt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

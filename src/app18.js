@@ -64,6 +64,7 @@ async function renderAccount() {
     </div>`;
   if (typeof renderMyProjects === 'function') await renderMyProjects(root);
   if (typeof renderMyMessages === 'function') await renderMyMessages(root);
+  if (typeof renderMySubscription === 'function') await renderMySubscription(root);
   bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
 }
 function accRowHTML(l) {

@@ -10,7 +10,7 @@
 
 ## צעדים (Claude Code יכול לעשות את רובם, באישורך)
 1. **פרויקט חדש** בשם `nadlan-plus`, אזור `eu-central-1` (פרנקפורט, הקרוב לישראל).
-2. **מסד הנתונים:** להריץ את `supabase/migrations/001_init.sql` ואחריו את `002_cars_reels.sql` ואת `003_car_listings.sql` ואת `004_projects_units.sql` ואת `005_messages.sql` ואת `006_message_alerts.sql` (בסדר הזה) (SQL Editor ← הדבקה ← Run). הקובץ השני מוסיף סרטונים ל-Reels ומקום פרסום ברכב. סרטונים תופסים הרבה אחסון — לבדוק את מגבלת האחסון בחבילה לפני שפותחים לציבור.
+2. **מסד הנתונים:** להריץ את `supabase/migrations/001_init.sql` ואחריו את `002_cars_reels.sql` ואת `003_car_listings.sql` ואת `004_projects_units.sql` ואת `005_messages.sql` ואת `006_message_alerts.sql` ואת `007_subscriptions.sql` (בסדר הזה) (SQL Editor ← הדבקה ← Run). הקובץ השני מוסיף סרטונים ל-Reels ומקום פרסום ברכב. סרטונים תופסים הרבה אחסון — לבדוק את מגבלת האחסון בחבילה לפני שפותחים לציבור.
 3. **כתובת ומפתח:** Project Settings ← API: להעתיק את **Project URL** ואת **Publishable key** (מתחיל ב-`sb_publishable_`) אל `src/app1.js`:
    ```js
    supabase: { url: 'https://xxxx.supabase.co', key: 'sb_publishable_...' },

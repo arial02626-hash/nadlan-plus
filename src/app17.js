@@ -140,7 +140,27 @@ const Demo = {
   async leads() { try { return (JSON.parse(localStorage.getItem('nadlanplus_leads')) || []).map((r, i) => ({ id: i, type: r['סוג פנייה'] || r.form_type || '', data: r, handled: !!r._handled, created_at: r['נשלח'] || '' })).reverse(); } catch (e) { return []; } },
   async markLead(id, handled) { const a = JSON.parse(localStorage.getItem('nadlanplus_leads') || '[]'); if (a[id]) { a[id]._handled = handled; localStorage.setItem('nadlanplus_leads', JSON.stringify(a)); } },
   async addLead() { /* בהדגמה הפניות כבר נשמרות ב-submitLead */ },
-  async users() { return this.db().users; },
+  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null })); },
+  // מנויים (007_subscriptions.sql) — אותה לוגיקה כמו בפונקציות של המסד
+  mySubscription() { const d = this.db(); return Promise.resolve((d.subs || {})[d.session] || null); },
+  _syncPremium(d, uid) {
+    const s = (d.subs || {})[uid], u = d.users.find(x => x.id === uid); if (!u) return;
+    u.premium_until = s && s.plan === 'pro' && s.status === 'trialing' ? s.trial_ends_at.slice(0, 10) : s && s.plan === 'pro' && ['active', 'past_due'].includes(s.status) ? s.current_period_end.slice(0, 10) : null;
+  },
+  async startTrial(plan) {
+    const d = this.db(); if (!d.session) throw new Error('not signed in'); d.subs = d.subs || {}; const cur = d.subs[d.session];
+    if (cur && (cur.trial_used || ['active', 'past_due'].includes(cur.status))) throw new Error('trial used');
+    d.subs[d.session] = { user_id: d.session, plan, status: 'trialing', trial_used: true, trial_ends_at: new Date(Date.now() + 14 * 864e5).toISOString(), current_period_end: null, cancel_at_period_end: false, created_at: new Date().toISOString() };
+    this._syncPremium(d, d.session); this.save(d); this.emit();
+  },
+  async cancelSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (!s) return; if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this._syncPremium(d, d.session); this.save(d); this.emit(); },
+  async resumeSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (s && ['active', 'past_due'].includes(s.status)) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
+  async demoPay(plan) {   // הדגמה בלבד: מדמה תשלום מוצלח (בשרת האמיתי זה קורה רק מה-Webhook של חברת הסליקה)
+    const d = this.db(); d.subs = d.subs || {}; const s = d.subs[d.session] || { user_id: d.session, trial_used: true, created_at: new Date().toISOString() };
+    const from = s.status === 'trialing' && new Date(s.trial_ends_at) > new Date() ? new Date(s.trial_ends_at) : new Date();
+    Object.assign(s, { plan, status: 'active', current_period_end: new Date(from.getTime() + 30 * 864e5).toISOString(), cancel_at_period_end: false, provider: 'demo' });
+    d.subs[d.session] = s; this._syncPremium(d, d.session); this.save(d); this.emit();
+  },
   async setUser(id, patch) { const d = this.db(), u = d.users.find(x => x.id === id); if (u) { Object.assign(u, patch); this.save(d); } }
 };
 const adActiveRow = a => a.approved && (!a.start_date || a.start_date <= new Date().toISOString().slice(0, 10)) && (!a.end_date || a.end_date >= new Date().toISOString().slice(0, 10));
@@ -243,7 +263,11 @@ const Live = {
   async leads() { const { data, error } = await this.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markLead(id, handled) { const { error } = await this.sb.from('leads').update({ handled }).eq('id', id); if (error) throw error; },
   async addLead(type, data) { await this.sb.from('leads').insert({ type, data }); },
-  async users() { const { data, error } = await this.sb.from('profiles').select('*').order('created_at', { ascending: false }); if (error) throw error; return data; },
+  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription })); },
+  async mySubscription() { if (!this.session) return null; const { data, error } = await this.sb.from('subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
+  async startTrial(plan) { const { error } = await this.sb.rpc('start_trial', { p_plan: plan }); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
+  async cancelSubscription() { const { error } = await this.sb.rpc('cancel_subscription'); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
+  async resumeSubscription() { const { error } = await this.sb.rpc('resume_subscription'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
   async setUser(id, patch) { const { error } = await this.sb.from('profiles').update(patch).eq('id', id); if (error) throw error; }
 };
 

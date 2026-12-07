@@ -11,6 +11,7 @@ const CONFIG = {
   themePicker: true,     // true = מציג כפתור צף להחלפת צבעים. לכבות (false) כשמחליטים על צבע אחד
   cityInterval: 7000,    // כל כמה מילישניות מתחלף רקע העיר
   supabase: { url: '', key: '' },   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
+  billing: { provider: '', checkoutUrl: '' },   // חברת הסליקה למנויים (אחרי השוואת ההצעות: docs/השוואת_סליקה.md). ריק = אין תשלום עדיין (בהדגמה: תשלום לדוגמה)
   analytics: { provider: '', token: '', code: '' },  // מדידת כניסות בלי עוגיות: 'cloudflare' + token, או 'goatcounter' + code. ריק = כבוי. להפעיל רק באישור, ולעדכן את מדיניות הפרטיות
   articlesUrl: 'data/articles.json', // הקובץ שהמערכת היומית מעדכנת. אם הוא לא קיים, מוצגות כתבות לדוגמה
   // רקע מתחלף של ערים: תצלומים אמיתיים. להחלפה: שנו את ה-image (הדביקו UNS('מזהה-התמונה') או כתובת מלאה)
@@ -474,7 +475,7 @@ const FORMS = {
   alert: { title: 'התראות על נכסים', intro: '', fields: [F.email], submit: 'עדכנו אותי' }
 };
 const LEGAL = {
-  terms: ['תקנון שימוש', '<p>תקנון השימוש של נדלן+ נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p>'],
+  terms: ['תקנון שימוש', '<p>תקנון השימוש של נדלן+ נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p>'],
   privacy: ['מדיניות פרטיות', '<p>מדיניות הפרטיות המלאה תפורסם לפני פתיחת האתר לציבור. להלן העקרונות:</p><p>אנו מקבלים רק את הפרטים שמסרתם בטופס (למשל שם, אימייל וטלפון), כדי לחזור אליכם. הפניות מועברות אלינו דרך שירות Formspree. איננו מוכרים מידע אישי, והאתר אינו משתמש בעוגיות או בכלי מעקב.</p><p>מועדפים, חיפושים שמורים וטיוטות סיור נשמרים רק בדפדפן שלכם. בחיפוש הקולי, בחלק מהדפדפנים ההקלטה נשלחת ליצרן הדפדפן לתמלול. אפשר לבקש בכל עת עיון, תיקון או מחיקה של המידע, ולבטל הסכמה לדיוור.</p><p><b>הודעות באתר:</b> כשאתם שולחים הודעה למפרסם, נשמרים תוכן ההודעה, מועד השליחה ומי השתתף בשיחה. רק שני הצדדים רואים את השיחה; הצד השני רואה רק את השם (או שם העסק) מהפרופיל, לא את הטלפון והמייל. כשמגיעה הודעה חדשה נשלח מייל התראה קצר בלי תוכן ההודעה, ואפשר לכבות אותו בפרופיל.</p>'],
   security: ['הסכם אבטחת מידע', '<p>הסכם אבטחת המידע המלא יפורסם לפני פתיחת האתר לציבור.</p><p>העקרונות: תקשורת מוצפנת (HTTPS), איסוף מינימלי של מידע, גישה לפניות למפעיל בלבד, ספקי שירות מוכרים, מחיקת נתוני מיקום מתמונות שמועלות, ופרסום מודעות וסיורים רק אחרי אישור.</p>'],
   access: ['הצהרת נגישות', '<p>האתר נבנה בהתאם לתקן הישראלי ת״י 5568 (WCAG 2.0 ברמה AA) ולתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע״ג-2013.</p>'
@@ -696,6 +697,7 @@ function init() {
   if (typeof initCarListings === 'function') initCarListings();
   if (typeof initProjects === 'function') initProjects();
   if (typeof initMessages === 'function') initMessages();
+  if (typeof initSubscriptions === 'function') initSubscriptions();
   if (typeof initBackend === 'function') initBackend();
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
   io.observe($('#map-sec'));
@@ -3298,7 +3300,27 @@ const Demo = {
   async leads() { try { return (JSON.parse(localStorage.getItem('nadlanplus_leads')) || []).map((r, i) => ({ id: i, type: r['סוג פנייה'] || r.form_type || '', data: r, handled: !!r._handled, created_at: r['נשלח'] || '' })).reverse(); } catch (e) { return []; } },
   async markLead(id, handled) { const a = JSON.parse(localStorage.getItem('nadlanplus_leads') || '[]'); if (a[id]) { a[id]._handled = handled; localStorage.setItem('nadlanplus_leads', JSON.stringify(a)); } },
   async addLead() { /* בהדגמה הפניות כבר נשמרות ב-submitLead */ },
-  async users() { return this.db().users; },
+  async users() { const d = this.db(); return d.users.map(u => ({ ...u, subscription: (d.subs || {})[u.id] || null })); },
+  // מנויים (007_subscriptions.sql) — אותה לוגיקה כמו בפונקציות של המסד
+  mySubscription() { const d = this.db(); return Promise.resolve((d.subs || {})[d.session] || null); },
+  _syncPremium(d, uid) {
+    const s = (d.subs || {})[uid], u = d.users.find(x => x.id === uid); if (!u) return;
+    u.premium_until = s && s.plan === 'pro' && s.status === 'trialing' ? s.trial_ends_at.slice(0, 10) : s && s.plan === 'pro' && ['active', 'past_due'].includes(s.status) ? s.current_period_end.slice(0, 10) : null;
+  },
+  async startTrial(plan) {
+    const d = this.db(); if (!d.session) throw new Error('not signed in'); d.subs = d.subs || {}; const cur = d.subs[d.session];
+    if (cur && (cur.trial_used || ['active', 'past_due'].includes(cur.status))) throw new Error('trial used');
+    d.subs[d.session] = { user_id: d.session, plan, status: 'trialing', trial_used: true, trial_ends_at: new Date(Date.now() + 14 * 864e5).toISOString(), current_period_end: null, cancel_at_period_end: false, created_at: new Date().toISOString() };
+    this._syncPremium(d, d.session); this.save(d); this.emit();
+  },
+  async cancelSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (!s) return; if (s.status === 'trialing') s.status = 'canceled'; else s.cancel_at_period_end = true; this._syncPremium(d, d.session); this.save(d); this.emit(); },
+  async resumeSubscription() { const d = this.db(), s = (d.subs || {})[d.session]; if (s && ['active', 'past_due'].includes(s.status)) { s.cancel_at_period_end = false; this.save(d); this.emit(); } },
+  async demoPay(plan) {   // הדגמה בלבד: מדמה תשלום מוצלח (בשרת האמיתי זה קורה רק מה-Webhook של חברת הסליקה)
+    const d = this.db(); d.subs = d.subs || {}; const s = d.subs[d.session] || { user_id: d.session, trial_used: true, created_at: new Date().toISOString() };
+    const from = s.status === 'trialing' && new Date(s.trial_ends_at) > new Date() ? new Date(s.trial_ends_at) : new Date();
+    Object.assign(s, { plan, status: 'active', current_period_end: new Date(from.getTime() + 30 * 864e5).toISOString(), cancel_at_period_end: false, provider: 'demo' });
+    d.subs[d.session] = s; this._syncPremium(d, d.session); this.save(d); this.emit();
+  },
   async setUser(id, patch) { const d = this.db(), u = d.users.find(x => x.id === id); if (u) { Object.assign(u, patch); this.save(d); } }
 };
 const adActiveRow = a => a.approved && (!a.start_date || a.start_date <= new Date().toISOString().slice(0, 10)) && (!a.end_date || a.end_date >= new Date().toISOString().slice(0, 10));
@@ -3401,7 +3423,11 @@ const Live = {
   async leads() { const { data, error } = await this.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markLead(id, handled) { const { error } = await this.sb.from('leads').update({ handled }).eq('id', id); if (error) throw error; },
   async addLead(type, data) { await this.sb.from('leads').insert({ type, data }); },
-  async users() { const { data, error } = await this.sb.from('profiles').select('*').order('created_at', { ascending: false }); if (error) throw error; return data; },
+  async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription })); },
+  async mySubscription() { if (!this.session) return null; const { data, error } = await this.sb.from('subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
+  async startTrial(plan) { const { error } = await this.sb.rpc('start_trial', { p_plan: plan }); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
+  async cancelSubscription() { const { error } = await this.sb.rpc('cancel_subscription'); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); },
+  async resumeSubscription() { const { error } = await this.sb.rpc('resume_subscription'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
   async setUser(id, patch) { const { error } = await this.sb.from('profiles').update(patch).eq('id', id); if (error) throw error; }
 };
 
@@ -3522,6 +3548,7 @@ async function renderAccount() {
     </div>`;
   if (typeof renderMyProjects === 'function') await renderMyProjects(root);
   if (typeof renderMyMessages === 'function') await renderMyMessages(root);
+  if (typeof renderMySubscription === 'function') await renderMySubscription(root);
   bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
 }
 function accRowHTML(l) {
@@ -3731,8 +3758,8 @@ const ADM_RENDER = {
   },
   async users() {
     const list = await Backend.users(), today = new Date().toISOString().slice(0, 10);
-    return list.length ? `<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>שם</th><th>תפקיד</th><th>טלפון</th><th>רישיון</th><th>פרימיום</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${escH(p.full_name || '—')}${p.email ? `<small dir="ltr">${escH(p.email)}</small>` : ''}</td><td>${ROLE_LABEL[p.role] || p.role}</td><td dir="ltr">${escH(p.phone || '')}</td><td dir="ltr">${escH(p.license_no || '')}</td><td>${p.premium_until && p.premium_until >= today ? 'עד ' + fmtDate(p.premium_until) : '—'}</td>
-      <td class="adm-btns"><button class="tl" data-adm-prem="${p.id}:30"><i class="ti ti-crown"></i>+חודש</button>${p.premium_until && p.premium_until >= today ? `<button class="tl" data-adm-prem="${p.id}:0">ביטול</button>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="tv-hint">פרימיום מסומן כאן ידנית אחרי תשלום. מודעות של מנוי פרימיום מסומנות "פרימיום · מקודם" ומוצגות ראשונות.</p>` : '<p class="adm-empty">עוד אין משתמשים.</p>';
+    return list.length ? `<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>שם</th><th>תפקיד</th><th>טלפון</th><th>רישיון</th><th>מנוי</th><th>פרימיום</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${escH(p.full_name || '—')}${p.email ? `<small dir="ltr">${escH(p.email)}</small>` : ''}</td><td>${ROLE_LABEL[p.role] || p.role}</td><td dir="ltr">${escH(p.phone || '')}</td><td dir="ltr">${escH(p.license_no || '')}</td><td>${p.subscription && typeof subState === 'function' ? `${PLANS[p.subscription.plan] ? PLANS[p.subscription.plan].name : ''} · ${({ none: '', trial_over: 'ניסיון הסתיים', ...SUB_LABEL })[subState(p.subscription)]}` : '—'}</td><td>${p.premium_until && p.premium_until >= today ? 'עד ' + fmtDate(p.premium_until) : '—'}</td>
+      <td class="adm-btns"><button class="tl" data-adm-prem="${p.id}:30"><i class="ti ti-crown"></i>+חודש</button>${p.premium_until && p.premium_until >= today ? `<button class="tl" data-adm-prem="${p.id}:0">ביטול</button>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="tv-hint">פרימיום מתעדכן אוטומטית ממנוי "מקצועי" (ניסיון או תשלום); אפשר גם להוסיף ידנית כאן (למשל בתקופת ההשקה). מודעות של מנוי פרימיום מסומנות "פרימיום · מקודם" ומוצגות ראשונות.</p>` : '<p class="adm-empty">עוד אין משתמשים.</p>';
   }
 };
 function admAdForm(a = {}) {
@@ -4744,6 +4771,109 @@ function addBaseMap(m) {
       gl.on('error', e => { if (!box.dataset.fb && e && e.error && /Failed to fetch|NetworkError|style/i.test(String(e.error.message))) { box.dataset.fb = 1; m.removeLayer(layer); box.classList.remove('vec'); rasterBase(m); } });
     }
   }).catch(() => { rasterBase(m); });
+}
+
+/* =====================================================================
+   מנויים: מסלולי "בסיס" ו"מקצועי", 14 יום ניסיון בחינם, תזכורת, ביטול בלחיצה
+   - הניסיון בלי כרטיס אשראי ובלי חיוב אוטומטי: בסוף הניסיון המשתמש בוחר אם לשלם (פשוט והוגן; לבדוק מול עו״ד).
+   - "מקצועי" = פרימיום (מסגרת זהב והקפצה). נשמר ב-premium_until, כך ששאר האתר עובד כרגיל.
+   - חברת הסליקה עוד לא נבחרה (docs/השוואת_סליקה.md): Billing.checkout מחובר אליה ביום הבחירה.
+     עד אז: בהדגמה — "תשלום לדוגמה"; בשרת אמיתי — הודעה שהתשלום יתחבר בקרוב.
+   מסד הנתונים: supabase/migrations/007_subscriptions.sql
+   ===================================================================== */
+const PLANS = {   // המחירים מעמוד Pro באתר. לשינוי מחיר — כאן ובעמוד (#pro)
+  basic: { name: 'בסיס', price: 99, perks: ['פרופיל מאומת', 'עד 15 נכסים פעילים', 'קבלת פניות במייל'] },
+  pro: { name: 'מקצועי', price: 299, perks: ['נכסים ללא הגבלה', 'הקפצת מודעות (פרימיום · מסגרת זהב)', 'ניהול לידים ודוחות', 'דף משרד ממותג'] }
+};
+const TRIAL_DAYS = 14;
+const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
+const daysLeft = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 864e5));
+const heDate = iso => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+function subState(s) {   // מצב בפועל (תאריכים שעברו = הסתיים)
+  if (!s) return 'none';
+  if (s.status === 'trialing' && new Date(s.trial_ends_at) <= new Date()) return 'trial_over';
+  if (['active', 'past_due'].includes(s.status) && s.current_period_end && new Date(s.current_period_end) <= new Date()) return 'expired';
+  return s.status;
+}
+
+const Billing = {
+  async checkout(plan) {
+    if (!backendLive()) {   // הדגמה: מדמים את דף התשלום של חברת הסליקה
+      openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${PLANS[plan].name}</h3>
+        <p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך נדלן+). בגרסת ההדגמה לא נגבה כסף.</p>
+        <div class="sub-sum"><span>מסלול ${PLANS[plan].name}</span><b class="num">₪${PLANS[plan].price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
+        <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
+      return;
+    }
+    if (CONFIG.billing.checkoutUrl) { location.href = CONFIG.billing.checkoutUrl + (CONFIG.billing.checkoutUrl.includes('?') ? '&' : '?') + 'plan=' + plan; return; }
+    toast('התשלום באתר יתחבר בקרוב. בינתיים תקופת ההשקה בחינם.');
+  }
+};
+
+function planCardHTML(k, trialOk, cur) {
+  const p = PLANS[k];
+  return `<article class="sub-plan${k === 'pro' ? ' best' : ''}"><h3>${p.name}${k === 'pro' ? ' <span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום</span>' : ''}</h3>
+    <div class="amt num">₪${p.price}<small>/חודש</small></div><ul>${p.perks.map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>
+    ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ₪${p.price}</button>`}</article>`;
+}
+async function renderMySubscription(root) {
+  const u = Backend.user(); if (!u || u.role === 'admin' || !Backend.mySubscription) return;
+  const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
+  let head = '';
+  if (st === 'trialing') {
+    const n = daysLeft(s.trial_ends_at);
+    head = `<div class="sub-now${n <= 3 ? ' warn' : ''}"><b><i class="ti ti-hourglass"></i>ניסיון במסלול ${PLANS[s.plan].name}: ${n === 0 ? 'מסתיים היום' : `נשארו ${n} ימים`}</b>
+      <span>מסתיים ב-${heDate(s.trial_ends_at)}. אין חיוב אוטומטי: כדי להמשיך, בוחרים לשלם. בלי תשלום — המנוי פשוט מסתיים.</span>
+      <div class="tv-actions"><button class="btn btn-primary" data-sub-pay="${s.plan}"><i class="ti ti-credit-card"></i>להמשיך במנוי · ₪${PLANS[s.plan].price} לחודש</button><button class="btn btn-line" data-sub-cancel>ביטול הניסיון</button></div></div>`;
+  } else if (st === 'active' || st === 'past_due') {
+    head = `<div class="sub-now${st === 'past_due' ? ' warn' : ''}"><b><i class="ti ti-circle-check"></i>מנוי ${PLANS[s.plan].name} · ${SUB_LABEL[st]}</b>
+      <span>${s.cancel_at_period_end ? `בוטל — המנוי פעיל עד ${heDate(s.current_period_end)} ולא יחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${PLANS[s.plan].price}.`}${st === 'past_due' ? ' התשלום האחרון נכשל — עדכנו אמצעי תשלום.' : ''}</span>
+      <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-sub-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-sub-cancel>ביטול המנוי</button>'}</div></div>`;
+  } else if (st === 'trial_over' || st === 'expired' || st === 'canceled') {
+    head = `<div class="sub-now"><b><i class="ti ti-info-circle"></i>${st === 'canceled' ? 'הניסיון בוטל' : st === 'trial_over' ? 'תקופת הניסיון הסתיימה' : 'המנוי הסתיים'}</b><span>אפשר לחזור בכל רגע. לא נגבה כסף בלי שבחרת לשלם.</span></div>`;
+  }
+  const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'mySub';
+  sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-crown"></i> המנוי שלי</h2>${head}
+    ${['active', 'past_due'].includes(st) ? '' : `<div class="sub-plans">${Object.keys(PLANS).map(k => planCardHTML(k, trialOk, s && s.plan)).join('')}</div>`}
+    <p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="#" data-legal="terms">תקנון</a>.</p>`;
+  const grid = $('.acc-grid', root); if (grid) grid.before(sec); else root.append(sec);
+}
+function openTrialConsent(plan) {
+  openDlg('html', { html: `<h3 id="dlgTitle">${TRIAL_DAYS} יום בחינם · מסלול ${PLANS[plan].name}</h3>
+    <ul class="sub-terms"><li><i class="ti ti-check"></i>בלי כרטיס אשראי ובלי חיוב אוטומטי.</li><li><i class="ti ti-check"></i>${TRIAL_DAYS - 3} ימים מההתחלה נזכיר שהניסיון מסתיים.</li><li><i class="ti ti-check"></i>בסוף הניסיון בוחרים אם להמשיך (₪${PLANS[plan].price} לחודש) או לא. בלי תשלום — המנוי מסתיים לבד.</li><li><i class="ti ti-check"></i>ניסיון אחד לכל חשבון.</li></ul>
+    <form id="trialForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>קראתי והבנתי את תנאי הניסיון ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+    <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-gift"></i>מתחילים</button></form>`,
+    after() {
+      const f = $('#trialForm');
+      f.addEventListener('submit', async e => {
+        e.preventDefault(); const err = $('.form-err', f);
+        if (!f.ok.checked) { err.textContent = 'צריך לאשר את התנאים'; err.hidden = false; return; }
+        try { await Backend.startTrial(plan); closeDlg(); toast(`הניסיון התחיל — ${TRIAL_DAYS} יום`); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); }
+        catch (ex) { err.textContent = /trial used/.test(ex.message) ? 'כבר השתמשת בתקופת ניסיון בחשבון הזה.' : 'משהו השתבש. נסו שוב.'; err.hidden = false; }
+      });
+    } });
+}
+async function trialReminder() {   // תזכורת באתר כשנשארו 3 ימים או פחות (פעם ביום). מייל תזכורת — עם השרת
+  const u = Backend.user(); if (!u || !Backend.mySubscription) return;
+  const s = await Backend.mySubscription().catch(() => null); if (subState(s) !== 'trialing') return;
+  const n = daysLeft(s.trial_ends_at), k = 'np_trial_note_' + new Date().toISOString().slice(0, 10);
+  if (n <= 3 && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(n === 0 ? 'תקופת הניסיון מסתיימת היום — ב"החשבון שלי" אפשר להמשיך' : `נשארו ${n} ימים לתקופת הניסיון`); }
+}
+function initSubscriptions() {
+  document.addEventListener('click', async e => {
+    const t = e.target;
+    const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי נדלן+ Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+    const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
+    const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
+    const dp = t.closest('[data-demo-pay]'); if (dp) { await Backend.demoPay(dp.dataset.demoPay); closeDlg(); toast('תשלום לדוגמה התקבל — המנוי פעיל'); renderAccount(); loadUserListings(); if (typeof loadUserCars === 'function') loadUserCars(); return; }
+    if (t.closest('[data-sub-cancel]')) {
+      const s = await Backend.mySubscription(); const trial = s && s.status === 'trialing';
+      if (!confirm(trial ? 'לבטל את תקופת הניסיון? הפרימיום יוסר עכשיו.' : `לבטל את המנוי? הוא יישאר פעיל עד ${heDate(s.current_period_end)} ולא יחודש.`)) return;
+      await Backend.cancelSubscription(); toast(trial ? 'הניסיון בוטל' : 'המנוי בוטל ולא יחודש'); renderAccount(); loadUserListings(); return;
+    }
+    if (t.closest('[data-sub-resume]')) { await Backend.resumeSubscription(); toast('המנוי ימשיך להתחדש'); renderAccount(); }
+  });
+  setTimeout(trialReminder, 1500);
 }
 
 init();

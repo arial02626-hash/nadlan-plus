@@ -1669,3 +1669,23 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .vec .leaflet-tile-pane{filter:none}
 .vec .leaflet-gl-layer{z-index:1}
 .leaflet-control-attribution a{color:var(--ink-3)}
+
+/* ---------- מנויים (app26.js) ---------- */
+.sub-acc{margin-bottom:18px}
+.sub-now{display:grid;gap:6px;padding:14px 16px;border-radius:18px;background:var(--mint);margin-bottom:12px}
+.sub-now.warn{background:rgb(232 163 61 / .16)}
+.sub-now b{display:flex;gap:6px;align-items:center}
+.sub-now span{color:var(--ink-2);font-size:.92rem}
+.sub-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.sub-plan{border:1.5px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:8px;align-content:start;background:#fff}
+.sub-plan.best{border-color:var(--sun);box-shadow:var(--shadow)}
+.sub-plan h3{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub-plan .amt{font-size:1.6rem;font-weight:800;color:var(--ink-h)}
+.sub-plan .amt small{font-size:.8rem;color:var(--muted);font-weight:600}
+.sub-plan ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:.9rem}
+.sub-plan li{display:flex;gap:6px;align-items:flex-start}.sub-plan li i{color:var(--good)}
+.sub-plan .btn{justify-content:center;margin-top:4px}
+.sub-terms{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.sub-terms li{display:flex;gap:8px;align-items:flex-start}.sub-terms i{color:var(--good);margin-top:3px}
+.sub-sum{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--sand);margin:6px 0 12px}
+.sub-sum b{font-size:1.6rem}.sub-sum small{color:var(--muted)}

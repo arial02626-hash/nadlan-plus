@@ -134,6 +134,7 @@ function filtered() {
     if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
     if (S.area && !S.area.contains([l.lat, l.lng])) return false;
     if (S.commute && commuteMin(l) > S.commute.max) return false;
+    if (S.comm && !inCommunity(l, S.comm)) return false;
     return true;
   });
 }

@@ -1644,3 +1644,6 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .lst-plan-ed img{width:100%;max-height:320px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px}
 .lst-plan-ed div{display:flex;gap:8px;flex-wrap:wrap}
 .ld-plan img{width:100%;max-height:420px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px}
+.comm-wrap{display:grid;gap:6px}
+.comm-wrap select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:600 .9rem var(--font);background:var(--bg);color:var(--ink);max-width:320px}
+.comm-note{color:var(--muted);font-size:.78rem}

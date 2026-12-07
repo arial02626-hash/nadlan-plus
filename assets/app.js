@@ -116,6 +116,7 @@ if (l.sqm < sl || (sh < R.size[1] && l.sqm > sh)) return false;
 if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
 if (S.area && !S.area.contains([l.lat, l.lng])) return false;
 if (S.commute && commuteMin(l) > S.commute.max) return false;
+if (S.comm && !inCommunity(l, S.comm)) return false;
 return true;
 });
 }
@@ -649,6 +650,7 @@ if (typeof initAbroadV2 === 'function') initAbroadV2();
 if (typeof initLegalDocs === 'function') initLegalDocs();
 if (typeof initMarket === 'function') initMarket();
 if (typeof initShare === 'function') initShare();
+if (typeof initCommunity === 'function') initCommunity();
 if (typeof initBackend === 'function') initBackend();
 const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
 io.observe($('#map-sec'));
@@ -5026,6 +5028,42 @@ if (b) { e.preventDefault(); e.stopPropagation(); const i = b.dataset.shr.indexO
 const n = e.target.closest('[data-shr-net]'); if (n) { e.preventDefault(); shareNet(n.dataset.shrNet); }
 }, true);   // לפני הלחיצה על הכרטיס עצמו
 initPlanField(); openSharedFromUrl();
+}
+const COMMUNITY = {
+haredi: { label: 'קהילה חרדית',
+cities: ['בני ברק', 'ביתר עילית', 'מודיעין עילית', 'אלעד', 'עמנואל', 'רכסים', 'קריית יערים'],
+hoods: { 'בית שמש': ['רמת בית שמש ב', 'רמת בית שמש ג', 'רמת בית שמש ד', 'בית שמש העתיקה - קריה חרדית'],
+'ירושלים': ['גאולה', 'מאה שערים', 'רוממה', 'הר נוף', 'רמות', 'רמת שלמה', 'קריית צאנז', 'סנהדריה', 'עזרת תורה'] } },
+dati: { label: 'קהילה דתית-לאומית',
+cities: ['שילה', 'עלי', 'בית אל', 'עופרה', 'קדומים', 'קריית ארבע', 'הר ברכה', 'אלון שבות', 'נווה צוף'],
+hoods: {} },
+arab: { label: 'חברה ערבית',
+cities: ['נצרת', 'אום אל-פחם', 'רהט', 'סח׳נין', 'טייבה', 'טירה', 'כפר קאסם', 'באקה אל-גרבייה', 'שפרעם', 'טמרה'],
+hoods: { 'תל אביב-יפו': ['יפו', 'עג׳מי', 'יפו ד'], 'חיפה': ['ואדי ניסנאס', 'חליסה', 'כבאביר', 'עבאס'],
+'לוד': [], 'רמלה': [], 'עכו': [] } }   // רשימה ריקה = עיר מעורבת: כל העיר נכללת
+};
+const COMMUNITY_CENTERS = {
+'בני ברק': [32.0807, 34.8338], 'ביתר עילית': [31.6996, 35.1178], 'מודיעין עילית': [31.9327, 35.042], 'אלעד': [32.0522, 34.951], 'בית שמש': [31.747, 34.9881],
+'עמנואל': [32.161, 35.135], 'רכסים': [32.749, 35.099], 'קריית יערים': [31.803, 35.103], 'שילה': [32.053, 35.292], 'עלי': [32.064, 35.27], 'בית אל': [31.944, 35.224],
+'עופרה': [31.956, 35.261], 'קדומים': [32.212, 35.159], 'קריית ארבע': [31.529, 35.121], 'הר ברכה': [32.188, 35.269], 'אלון שבות': [31.655, 35.125], 'נווה צוף': [32.009, 35.123],
+'נצרת': [32.6996, 35.3035], 'אום אל-פחם': [32.519, 35.153], 'רהט': [31.393, 34.754], 'סח׳נין': [32.864, 35.297], 'טייבה': [32.266, 35.008], 'טירה': [32.234, 34.95],
+'כפר קאסם': [32.115, 34.976], 'באקה אל-גרבייה': [32.418, 35.042], 'שפרעם': [32.805, 35.17], 'טמרה': [32.853, 35.198], 'לוד': [31.951, 34.888], 'רמלה': [31.929, 34.873], 'עכו': [32.928, 35.082]
+};
+Object.keys(COMMUNITY_CENTERS).forEach(c => { if (!CITY_CENTER[c]) CITY_CENTER[c] = COMMUNITY_CENTERS[c]; });
+const commNorm = s => String(s || '').replace(/[׳'"״\-–]/g, ' ').replace(/\s+/g, ' ').trim();
+function inCommunity(l, k) {
+const C = COMMUNITY[k]; if (!C) return true;
+const city = commNorm(l.city), hood = commNorm(l.hood);
+if (C.cities.some(c => commNorm(c) === city)) return true;
+const e = Object.entries(C.hoods).find(([c]) => commNorm(c) === city); if (!e) return false;
+return !e[1].length || e[1].some(h => hood && (hood.includes(commNorm(h)) || commNorm(h).includes(hood)));
+}
+function initCommunity() {
+const wrap = $('#roomsWrap'); if (!wrap || $('#commWrap')) return;
+wrap.insertAdjacentHTML('afterend', `<div class="full comm-wrap" id="commWrap"><label class="lbl" for="commSel"><span>אזור קהילתי</span></label>
+<select id="commSel"><option value="">ללא העדפה</option>${Object.entries(COMMUNITY).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('')}</select>
+<small class="comm-note">לפי האופי הידוע של היישוב או השכונה. כל המודעות פתוחות לכל אחד.</small></div>`);
+$('#commSel').addEventListener('change', e => { S.comm = e.target.value || null; S.limit = 6; renderAll(true); });
 }
 init();
 })();

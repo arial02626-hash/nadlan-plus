@@ -246,6 +246,7 @@ function init() {
   if (typeof initLegalDocs === 'function') initLegalDocs();
   if (typeof initMarket === 'function') initMarket();
   if (typeof initShare === 'function') initShare();
+  if (typeof initCommunity === 'function') initCommunity();
   if (typeof initBackend === 'function') initBackend();
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); initMap(); } }, { rootMargin: '400px' });
   io.observe($('#map-sec'));

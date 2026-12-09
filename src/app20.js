@@ -73,7 +73,7 @@ function carCardHTML(c) {
 }
 function carList() {
   const q = CAR.q.trim();
-  const l = CAR_LISTINGS.filter(c => (CAR.body === 'all' || c.body === CAR.body) && (!CAR.max || c.price <= CAR.max) && (!q || (c.make + ' ' + c.model + ' ' + c.city).includes(q)));
+  const l = CAR_LISTINGS.filter(c => (CAR.body === 'all' || c.body === CAR.body) && (!CAR.max || c.price <= CAR.max) && (!q || (c.make + ' ' + c.model + ' ' + c.city).includes(q)) && (typeof advCarOk !== 'function' || advCarOk(c)));
   const s = { new: (a, b) => a.days - b.days, low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year }[CAR.sort];
   return l.sort((a, b) => (CAR.sort === 'new' ? (b.premium || 0) - (a.premium || 0) : 0) || s(a, b));
 }

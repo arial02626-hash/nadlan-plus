@@ -1810,3 +1810,23 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .sc-clear{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:2px;padding:3px 6px}
 .sc-clear:hover{color:var(--brand)}
 @media (max-width:600px){.list-search{padding-inline-start:12px}.list-search input{font-size:16px}}
+
+/* סינון מתקדם — נכסים ורכב (app34) */
+.adv-btn.on{border-color:var(--brand);color:var(--brand)}
+.adv-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--brand);color:#fff;font-size:.75rem}
+.adv-host{margin:-6px 0 22px}
+.adv-panel{padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--sand);display:grid;gap:16px}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 18px;align-items:end}
+.adv-f{display:grid;gap:6px;font-size:.84rem;font-weight:700;color:var(--ink-2)}
+.adv-f small{font-weight:400;color:var(--muted)}
+.adv-f select{width:100%;padding:.55em .7em;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:400;color:var(--ink)}
+.adv-pair{display:flex;gap:6px}
+.adv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.adv-chk{display:inline-flex;align-items:center;cursor:pointer;font-weight:400}
+.adv-chk input{position:absolute;opacity:0;pointer-events:none}
+.adv-chk span{padding:.4em .9em;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:.86rem;transition:.2s}
+.adv-chk input:checked+span{border-color:var(--brand);background:rgb(var(--brand-rgb) / .1);color:var(--brand);font-weight:700}
+.adv-chk input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.adv-solo{align-self:end}
+.adv-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:600px){.adv-panel{padding:14px}.adv-grid{grid-template-columns:1fr 1fr}.adv-acts .btn{flex:1}}

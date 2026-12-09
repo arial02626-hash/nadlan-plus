@@ -137,6 +137,7 @@ function filtered() {
     if (S.area && !S.area.contains([l.lat, l.lng])) return false;
     if (S.commute && commuteMin(l) > S.commute.max) return false;
     if (S.comm && !inCommunity(l, S.comm)) return false;
+    if (typeof advHomeOk === 'function' && !advHomeOk(l)) return false;   // סינון מתקדם (app34)
     return true;
   });
 }
@@ -298,7 +299,7 @@ function runSearch(text) {   // text: משורת החיפוש בעמוד הנכ�
 }
 function setMode(m, scroll) {
   if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m]) return;
-  S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = '';
+  S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
   $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
   $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));

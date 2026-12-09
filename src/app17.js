@@ -130,6 +130,10 @@ const Demo = {
   async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
   async setProjectStatus(id, status, reason) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (!p) return; p.status = status; p.reject_reason = status === 'rejected' ? (reason || '') : null; if (status === 'approved') p.approved_at = isoDay(Date.now()); this.save(d); },
   // הודעות בין קונה למפרסם
+  async sellerPhone(kind, id) {   // רק למודעה מאושרת, ורק אם המפרסם בחר להציג
+    const d = this.db(), t = { home: d.listings, car: d.cars || [], project: d.projects || [] }[kind] || [], r = t.find(x => String(x.id) === String(id));
+    if (!r || r.status !== 'approved' || r.show_phone === false) return null; const o = d.users.find(u => u.id === r.owner_id); return (o && o.phone) || null;
+  },
   async startConversation(kind, item) {
     const d = this.db(), me = this.user(); if (!me) throw new Error('not signed in'); item = +item;
     const src = { home: d.listings, car: d.cars, project: d.projects }[kind] || [], it = src.find(x => x.id === item && x.status === 'approved'); if (!it) throw new Error('listing not found');
@@ -283,6 +287,7 @@ const Live = {
   async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count)').order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
   async setProjectStatus(id, status, reason) { const { error } = await this.sb.from('projects').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
   // הודעות (005_messages.sql)
+  async sellerPhone(kind, id) { const { data, error } = await this.sb.rpc('listing_phone', { p_kind: kind, p_id: +id }); if (error) throw error; return data || null; },
   async startConversation(kind, item) { const { data, error } = await this.sb.rpc('start_conversation', { p_kind: kind, p_item: +item }); if (error) throw error; return data; },
   async conversations() {
     const me = this.session && this.session.user.id; if (!me) return [];

@@ -185,6 +185,7 @@ async function openEditor(id) {
     ${planFieldHTML()}
     <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
       <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
+    <label class="chk"><input type="checkbox" name="show_phone"${l && l.show_phone === false ? "" : " checked"}><span>להציג את מספר הטלפון שלי במודעה (מוצג רק למי שלוחץ "הצגת מספר טלפון")</span></label>
     <label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
     <div class="form-err" role="alert" hidden></div>
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
@@ -207,7 +208,7 @@ async function openEditor(id) {
     e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
     if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
     const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
-    const row = { mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
+    const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
       city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
       price: Math.round(+fd.get('price')), rooms: m === 'commercial' || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
       floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };

@@ -9,8 +9,17 @@ const MSG = { cid: null, timer: null, unread: 0 };
 const KIND_ICON = { home: 'ti-home', car: 'ti-car', project: 'ti-building-skyscraper' };
 const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); };
 
-function msgBtnHTML(kind, id, title) {
-  return `<button type="button" class="btn btn-primary msg-start" data-msg-start="${kind}:${escH(id)}" data-msg-title="${escH(title)}"><i class="ti ti-message-2"></i>שליחת הודעה למפרסם</button>`;
+function msgBtnHTML(kind, id, title) {   // צ׳אט + טלפון המפרסם (הטלפון נשלף רק בלחיצה)
+  const who = { car: 'המוכר', project: 'היזם' }[kind] || 'המפרסם';
+  return `<div class="contact-acts"><button type="button" class="btn btn-primary msg-start" data-msg-start="${kind}:${escH(id)}" data-msg-title="${escH(title)}"><i class="ti ti-message-2"></i>צ׳אט עם ${who}</button><button type="button" class="btn btn-line" data-phone="${kind}:${escH(id)}" data-phone-title="${escH(title)}"><i class="ti ti-phone"></i>הצגת מספר טלפון</button></div>`;
+}
+const waNum = p => { const d = String(p).replace(/\D/g, ''); return d.startsWith('0') ? '972' + d.slice(1) : d; };
+async function revealPhone(b) {
+  const [k, id] = b.dataset.phone.split(':'); b.disabled = true;
+  let p = null; try { p = await Backend.sellerPhone(k, id); } catch (e) { b.disabled = false; toast('לא הצלחנו להביא את המספר. נסו שוב.'); return; }
+  if (!p) { b.outerHTML = '<p class="sm phone-none"><i class="ti ti-phone-off"></i> המפרסם בחר לא להציג טלפון — אפשר לכתוב לו בצ׳אט.</p>'; return; }
+  const txt = encodeURIComponent('שלום, ראיתי את המודעה שלך ב-NexIL: ' + (b.dataset.phoneTitle || ''));
+  b.outerHTML = `<a class="btn btn-line phone-num" href="tel:${escH(p.replace(/[^\d+]/g, ''))}" dir="ltr"><i class="ti ti-phone"></i>${escH(p)}</a><a class="btn btn-line" href="https://wa.me/${waNum(p)}?text=${txt}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</a>`;
 }
 async function startChat(kind, id, title) {
   const u = Backend.user();
@@ -71,6 +80,7 @@ async function refreshUnread() {
 }
 function initMessages() {
   document.addEventListener('click', e => {
+    const ph = e.target.closest('[data-phone]'); if (ph) { revealPhone(ph); return; }
     const s = e.target.closest('[data-msg-start]'); if (s) { const [k, id] = s.dataset.msgStart.split(':'); startChat(k, id, s.dataset.msgTitle); return; }
     const c = e.target.closest('[data-chat]'); if (c) { openChat(c.dataset.chat); }
   });

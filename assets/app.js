@@ -3028,6 +3028,10 @@ units: await Promise.all((d.units || []).filter(u => u.project_id === p.id).map(
 },
 async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
 async setProjectStatus(id, status, reason) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (!p) return; p.status = status; p.reject_reason = status === 'rejected' ? (reason || '') : null; if (status === 'approved') p.approved_at = isoDay(Date.now()); this.save(d); },
+async sellerPhone(kind, id) {   // רק למודעה מאושרת, ורק אם המפרסם בחר להציג
+const d = this.db(), t = { home: d.listings, car: d.cars || [], project: d.projects || [] }[kind] || [], r = t.find(x => String(x.id) === String(id));
+if (!r || r.status !== 'approved' || r.show_phone === false) return null; const o = d.users.find(u => u.id === r.owner_id); return (o && o.phone) || null;
+},
 async startConversation(kind, item) {
 const d = this.db(), me = this.user(); if (!me) throw new Error('not signed in'); item = +item;
 const src = { home: d.listings, car: d.cars, project: d.projects }[kind] || [], it = src.find(x => x.id === item && x.status === 'approved'); if (!it) throw new Error('listing not found');
@@ -3173,6 +3177,7 @@ if (e1) throw e1; if (e2) throw e2; return ps.map(p => ({ ...p, units: us.filter
 },
 async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count)').order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
 async setProjectStatus(id, status, reason) { const { error } = await this.sb.from('projects').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
+async sellerPhone(kind, id) { const { data, error } = await this.sb.rpc('listing_phone', { p_kind: kind, p_id: +id }); if (error) throw error; return data || null; },
 async startConversation(kind, item) { const { data, error } = await this.sb.rpc('start_conversation', { p_kind: kind, p_item: +item }); if (error) throw error; return data; },
 async conversations() {
 const me = this.session && this.session.user.id; if (!me) return [];
@@ -3424,6 +3429,7 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 ${planFieldHTML()}
 <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
 <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
+<label class="chk"><input type="checkbox" name="show_phone"${l && l.show_phone === false ? "" : " checked"}><span>להציג את מספר הטלפון שלי במודעה (מוצג רק למי שלוחץ "הצגת מספר טלפון")</span></label>
 <label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
 <div class="form-err" role="alert" hidden></div>
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
@@ -3446,7 +3452,7 @@ f.addEventListener('submit', async e => {
 e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
 if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
 const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
-const row = { mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
+const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
 city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
 price: Math.round(+fd.get('price')), rooms: m === 'commercial' || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
 floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };
@@ -3989,6 +3995,7 @@ ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>מקדימה, מאחור, מהצד ומבפנים. מומלץ לטשטש את לוחית הרישוי אם לא רוצים שתופיע.</span></label></fieldset>
 <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
 <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels רכב באפליקציה.</span></label></fieldset>
+<label class="chk"><input type="checkbox" name="show_phone"${c && c.show_phone === false ? "" : " checked"}><span>להציג את מספר הטלפון שלי במודעה (מוצג רק למי שלוחץ "הצגת מספר טלפון")</span></label>
 <label class="chk"><input type="checkbox" name="consent" required><span>הרכב שלי או שאני מורשה למכור אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
 <div class="form-err" role="alert" hidden></div>
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${c ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
@@ -4012,7 +4019,7 @@ const plate = f.plate.value.replace(/\D/g, '');
 f.plate.setCustomValidity(plate && (plate.length < 5 || plate.length > 8) ? 'מספר רישוי: 5 עד 8 ספרות' : '');
 if (!valid() || !f.plate.checkValidity()) { const bad = $('[aria-invalid=true]', f) || f.plate; bad.focus(); bad.reportValidity(); return; }
 const fd = new FormData(f), b = $('button[type=submit]', f), label = b.innerHTML;
-const row = { make: fd.get('make').trim(), model: fd.get('model').trim(), year: +fd.get('year'), hand: +fd.get('hand'), km: fd.get('km') !== '' ? Math.round(+fd.get('km')) : null,
+const row = { show_phone: !!fd.get('show_phone'), make: fd.get('make').trim(), model: fd.get('model').trim(), year: +fd.get('year'), hand: +fd.get('hand'), km: fd.get('km') !== '' ? Math.round(+fd.get('km')) : null,
 price: Math.round(+fd.get('price')), city: fd.get('city').trim(), body: fd.get('body'), fuel: fd.get('fuel'), gear: fd.get('gear'), plate: plate || null, description: fd.get('description').trim() || null };
 if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
 b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
@@ -4394,8 +4401,17 @@ if (r && r.id) { try { await Backend.setUnitStatus(r.id, s.value); r.status = s.
 const MSG = { cid: null, timer: null, unread: 0 };
 const KIND_ICON = { home: 'ti-home', car: 'ti-car', project: 'ti-building-skyscraper' };
 const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); };
-function msgBtnHTML(kind, id, title) {
-return `<button type="button" class="btn btn-primary msg-start" data-msg-start="${kind}:${escH(id)}" data-msg-title="${escH(title)}"><i class="ti ti-message-2"></i>שליחת הודעה למפרסם</button>`;
+function msgBtnHTML(kind, id, title) {   // צ׳אט + טלפון המפרסם (הטלפון נשלף רק בלחיצה)
+const who = { car: 'המוכר', project: 'היזם' }[kind] || 'המפרסם';
+return `<div class="contact-acts"><button type="button" class="btn btn-primary msg-start" data-msg-start="${kind}:${escH(id)}" data-msg-title="${escH(title)}"><i class="ti ti-message-2"></i>צ׳אט עם ${who}</button><button type="button" class="btn btn-line" data-phone="${kind}:${escH(id)}" data-phone-title="${escH(title)}"><i class="ti ti-phone"></i>הצגת מספר טלפון</button></div>`;
+}
+const waNum = p => { const d = String(p).replace(/\D/g, ''); return d.startsWith('0') ? '972' + d.slice(1) : d; };
+async function revealPhone(b) {
+const [k, id] = b.dataset.phone.split(':'); b.disabled = true;
+let p = null; try { p = await Backend.sellerPhone(k, id); } catch (e) { b.disabled = false; toast('לא הצלחנו להביא את המספר. נסו שוב.'); return; }
+if (!p) { b.outerHTML = '<p class="sm phone-none"><i class="ti ti-phone-off"></i> המפרסם בחר לא להציג טלפון — אפשר לכתוב לו בצ׳אט.</p>'; return; }
+const txt = encodeURIComponent('שלום, ראיתי את המודעה שלך ב-NexIL: ' + (b.dataset.phoneTitle || ''));
+b.outerHTML = `<a class="btn btn-line phone-num" href="tel:${escH(p.replace(/[^\d+]/g, ''))}" dir="ltr"><i class="ti ti-phone"></i>${escH(p)}</a><a class="btn btn-line" href="https://wa.me/${waNum(p)}?text=${txt}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</a>`;
 }
 async function startChat(kind, id, title) {
 const u = Backend.user();
@@ -4454,6 +4470,7 @@ $$('[data-open="login"]').forEach(b => { let d = $('.msg-dot', b); if (!n) { if 
 }
 function initMessages() {
 document.addEventListener('click', e => {
+const ph = e.target.closest('[data-phone]'); if (ph) { revealPhone(ph); return; }
 const s = e.target.closest('[data-msg-start]'); if (s) { const [k, id] = s.dataset.msgStart.split(':'); startChat(k, id, s.dataset.msgTitle); return; }
 const c = e.target.closest('[data-chat]'); if (c) { openChat(c.dataset.chat); }
 });

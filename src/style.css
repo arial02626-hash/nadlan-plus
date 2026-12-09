@@ -1830,3 +1830,9 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .adv-solo{align-self:end}
 .adv-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:600px){.adv-panel{padding:14px}.adv-grid{grid-template-columns:1fr 1fr}.adv-acts .btn{flex:1}}
+
+/* צ׳אט + טלפון המפרסם (app24) */
+.contact-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.contact-acts .btn{flex:1 1 auto;justify-content:center}
+.phone-num{font-weight:800;letter-spacing:.02em}
+.phone-none{display:flex;gap:6px;align-items:center;color:var(--muted);margin:0}

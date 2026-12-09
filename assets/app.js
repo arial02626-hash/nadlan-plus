@@ -1187,14 +1187,7 @@ lawyer:   { icon: 'ti-scale', who: 'עורך דין מקרקעין', t: 'עור�
 abroad:   { icon: 'ti-plane-departure', who: 'נדל״ן בחו״ל', t: 'משווקים נדל״ן בחו״ל? כאן נמצאים הקונים מישראל', d: 'חסות על מדור חו״ל, לפי מדינה ותקציב.' },
 cars:     { icon: 'ti-car', who: 'יבואן, סוכנות או מימון רכב', t: 'כאן תופיע המודעה של הסוכנות או חברת המימון שלכם', d: 'מול אנשים שמחפשים עכשיו רכב ובודקים מימון.' }
 };
-function renderAds() {
-$$('.ad-slot').forEach(el => {
-const a = ADS[el.dataset.ad] || ADS.mortgage;
-el.innerHTML = `<aside class="ad${el.dataset.size === 'wide' ? ' wide' : ''}" aria-label="מודעה"><span class="ad-tag">מודעה לדוגמה</span>
-<span class="ad-ic"><i class="ti ${a.icon}"></i></span><div class="ad-t"><small>${a.who}</small><b>${a.t}</b><span>${a.d}</span></div>
-<a class="btn btn-line" href="#advertise">לפרסום באתר</a></aside>`;
-});
-}
+function renderAds() { $$('.ad-slot').forEach(el => { el.innerHTML = ''; }); }   // ריק עד שהמודעות נטענות (renderAdsLive ב-app16)
 function lineChart(el, { xs, series, fmt, label }) {
 const W = 640, H = 270, L = 58, R = 18, T = 16, B = 34;
 const all = series.flatMap(s => s.vals);
@@ -2807,9 +2800,10 @@ const slot = el.dataset.ad === 'mortgage' && el.closest('#listings') ? 'listings
 const city = (window.NP_PAGE && NP_PAGE.city) || '';
 const pool = LIVE_ADS.filter(a => adActive(a) && a.slot === slot && (!a.cities || !a.cities.length || !city || a.cities.includes(city)));
 const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;   // כמה מפרסמים באותו מקום: מתחלפים בין טעינות
-el.innerHTML = pick ? adHTML(pick, wide) : placeholderHTML(slot, wide);
+el.innerHTML = pick ? adHTML(pick, wide) : adSeesFreeSlots() ? placeholderHTML(slot, wide) : '';   // גולש רגיל לא רואה "מקום פנוי"
 });
 }
+function adSeesFreeSlots() { const u = typeof Backend !== 'undefined' && Backend.user && Backend.user(); return !!u && ['broker', 'developer', 'dealer', 'admin'].includes(u.role); }
 async function loadAds() {
 try { const r = await fetch('data/ads.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); LIVE_ADS = Array.isArray(j.ads) ? j.ads : []; } } catch (e) { /* בלי קובץ: מקומות פנויים */ }
 try { if (typeof Backend !== 'undefined') LIVE_ADS = LIVE_ADS.concat((await Backend.ads()).map(a => ({ ...a, start: a.start_date, end: a.end_date }))); } catch (e) { /* בלי שרת */ }
@@ -3508,7 +3502,7 @@ const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.vi
 if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
 const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
 }, true);
-Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
+Backend.onChange(() => { syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
 addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
 syncAuthButtons();
 if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען

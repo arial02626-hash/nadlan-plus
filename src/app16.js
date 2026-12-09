@@ -32,9 +32,11 @@ function renderAdsLive() {
     const city = (window.NP_PAGE && NP_PAGE.city) || '';
     const pool = LIVE_ADS.filter(a => adActive(a) && a.slot === slot && (!a.cities || !a.cities.length || !city || a.cities.includes(city)));
     const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;   // כמה מפרסמים באותו מקום: מתחלפים בין טעינות
-    el.innerHTML = pick ? adHTML(pick, wide) : placeholderHTML(slot, wide);
+    el.innerHTML = pick ? adHTML(pick, wide) : adSeesFreeSlots() ? placeholderHTML(slot, wide) : '';   // גולש רגיל לא רואה "מקום פנוי"
   });
 }
+// "מקום פנוי לפרסום" מוצג רק לבעלי עסקים (מתווך, יזם, סוחר) ולמנהל — לא לגולש רגיל (אריאל, 9.12.2026)
+function adSeesFreeSlots() { const u = typeof Backend !== 'undefined' && Backend.user && Backend.user(); return !!u && ['broker', 'developer', 'dealer', 'admin'].includes(u.role); }
 async function loadAds() {
   try { const r = await fetch('data/ads.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); LIVE_ADS = Array.isArray(j.ads) ? j.ads : []; } } catch (e) { /* בלי קובץ: מקומות פנויים */ }
   try { if (typeof Backend !== 'undefined') LIVE_ADS = LIVE_ADS.concat((await Backend.ads()).map(a => ({ ...a, start: a.start_date, end: a.end_date }))); } catch (e) { /* בלי שרת */ }

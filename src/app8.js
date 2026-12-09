@@ -48,14 +48,7 @@ const ADS = {
   abroad:   { icon: 'ti-plane-departure', who: 'נדל״ן בחו״ל', t: 'משווקים נדל״ן בחו״ל? כאן נמצאים הקונים מישראל', d: 'חסות על מדור חו״ל, לפי מדינה ותקציב.' },
   cars:     { icon: 'ti-car', who: 'יבואן, סוכנות או מימון רכב', t: 'כאן תופיע המודעה של הסוכנות או חברת המימון שלכם', d: 'מול אנשים שמחפשים עכשיו רכב ובודקים מימון.' }
 };
-function renderAds() {
-  $$('.ad-slot').forEach(el => {
-    const a = ADS[el.dataset.ad] || ADS.mortgage;
-    el.innerHTML = `<aside class="ad${el.dataset.size === 'wide' ? ' wide' : ''}" aria-label="מודעה"><span class="ad-tag">מודעה לדוגמה</span>
-      <span class="ad-ic"><i class="ti ${a.icon}"></i></span><div class="ad-t"><small>${a.who}</small><b>${a.t}</b><span>${a.d}</span></div>
-      <a class="btn btn-line" href="#advertise">לפרסום באתר</a></aside>`;
-  });
-}
+function renderAds() { $$('.ad-slot').forEach(el => { el.innerHTML = ''; }); }   // ריק עד שהמודעות נטענות (renderAdsLive ב-app16)
 
 /* ----- גרף קווים פשוט ב-SVG ----- */
 function lineChart(el, { xs, series, fmt, label }) {

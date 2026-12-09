@@ -272,7 +272,7 @@ function initAccount() {
     if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
     const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
   }, true);
-  Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
+  Backend.onChange(() => { syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
   addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
   syncAuthButtons();
   if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען

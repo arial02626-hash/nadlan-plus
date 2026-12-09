@@ -9,6 +9,7 @@ themePicker: true,     // true = מציג כפתור צף להחלפת צבעי�
 cityInterval: 7000,    // כל כמה מילישניות מתחלף רקע העיר
 supabase: { url: 'https://lyuyfhlyxaiqfeairjwe.supabase.co', key: 'sb_publishable_PxIKeFP7Bk1JKzxwxP2ANQ_WU0gglT0', google: false },   // google: true אחרי שמפעילים את Google ב-Supabase (supabase/README.md)   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
 operator: { name: '', id: '', address: '', email: '', phone: '' },
+pricing: false,   // false = בלי מחירים ומנויים באתר (אריאל, 9.12.2026: "רק בהמשך"). true = עמוד Pro עם מחירים, "המנוי שלי", נעילת כונס נכסים
 billing: { provider: '', checkoutUrl: '' },   // חברת הסליקה למנויים (אחרי השוואת ההצעות: docs/השוואת_סליקה.md). ריק = אין תשלום עדיין (בהדגמה: תשלום לדוגמה)
 analytics: { provider: '', token: '', code: '' },  // מדידת כניסות בלי עוגיות: 'cloudflare' + token, או 'goatcounter' + code. ריק = כבוי. להפעיל רק באישור, ולעדכן את מדיניות הפרטיות
 articlesUrl: 'data/articles.json', // הקובץ שהמערכת היומית מעדכנת. אם הוא לא קיים, מוצגות כתבות לדוגמה
@@ -3353,7 +3354,7 @@ ${profileIncomplete(u) ? `<div class="panel acc-warn"><b><i class="ti ti-alert-c
 ${list.length ? `<div class="acc-list">${list.map(x => x._k === 'car' ? carRowHTML(x) : accRowHTML(x)).join('')}</div>` : '<p class="tv-hint">עוד אין מודעות. לחצו "מודעת נכס" או "מודעת רכב" כדי לפרסם.</p>'}
 <div id="lstEditor"></div></section>
 <aside class="panel"><h2 class="acc-h2">הפרופיל שלי</h2>${profileFormHTML(u)}
-${['broker', 'developer'].includes(u.role) && !premiumActive(u) ? '<div class="acc-prem"><b><i class="ti ti-crown"></i>פרימיום</b><span>מודעות מודגשות בראש האתר ובראש הרשימה.</span><a class="btn btn-line" href="#pro">פרטים ומחירים</a></div>' : ''}</aside>
+${pricingOn() && ['broker', 'developer'].includes(u.role) && !premiumActive(u) ? '<div class="acc-prem"><b><i class="ti ti-crown"></i>פרימיום</b><span>מודעות מודגשות בראש האתר ובראש הרשימה.</span><a class="btn btn-line" href="#pro">פרטים ומחירים</a></div>' : ''}</aside>
 </div>`;
 if (typeof renderMyProjects === 'function') await renderMyProjects(root); if (stale()) return;
 if (typeof renderMyMessages === 'function') await renderMyMessages(root); if (stale()) return;
@@ -4507,6 +4508,7 @@ basic: { name: 'בסיס', price: 99, perks: ['פרופיל מאומת', 'עד 1
 pro: { name: 'מקצועי', price: 299, perks: ['נכסים ללא הגבלה', 'הקפצת מודעות (פרימיום · מסגרת זהב)', 'ניהול לידים ודוחות', 'דף משרד ממותג'] }
 };
 const TRIAL_DAYS = 14;
+const pricingOn = () => !!CONFIG.pricing;   // כבוי: אין מחירים, אין "המנוי שלי", כונס נכסים פתוח לכולם
 const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // trialDays: 7 = ניסיון 7 ימים בלי התחייבות (אריאל: "בהמשך"). 0 = חיוב מהיום הראשון   // מנוי קונים לכונס נכסים (app27.js). בלי ניסיון
 const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
@@ -4539,7 +4541,7 @@ return `<article class="sub-plan${k === 'pro' ? ' best' : ''}"><h3>${p.name}${k 
 ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ₪${p.price}</button>`}</article>`;
 }
 async function renderMySubscription(root) {
-const u = Backend.user(); if (!u || u.role === 'admin' || !Backend.mySubscription) return;
+const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
 if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
 const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
 let head = '';
@@ -4578,15 +4580,17 @@ catch (ex) { err.textContent = /trial used/.test(ex.message) ? 'כבר השתמ�
 } });
 }
 async function trialReminder() {   // תזכורת באתר כשנשארו 3 ימים או פחות (פעם ביום). מייל תזכורת — עם השרת
-const u = Backend.user(); if (!u || !Backend.mySubscription) return;
+const u = Backend.user(); if (!pricingOn() || !u || !Backend.mySubscription) return;
 const s = await Backend.mySubscription().catch(() => null); if (subState(s) !== 'trialing') return;
 const n = daysLeft(s.trial_ends_at), k = 'np_trial_note_' + new Date().toISOString().slice(0, 10);
 if (n <= 3 && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(n === 0 ? 'תקופת הניסיון מסתיימת היום — ב"החשבון שלי" אפשר להמשיך' : `נשארו ${n} ימים לתקופת הניסיון`); }
 }
 function initSubscriptions() {
+document.documentElement.classList.toggle('no-pricing', !pricingOn());   // מסתיר מחירים בעמוד Pro (style.css)
+if (!pricingOn()) $$('[data-sub-plan]').forEach(b => { b.textContent = 'הצטרפות בחינם'; });
 document.addEventListener('click', async e => {
 const t = e.target;
-const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי NexIL Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } if (!pricingOn()) { goTo('account'); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
 const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
 const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
 const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }
@@ -4602,7 +4606,7 @@ setTimeout(trialReminder, 1500);
 }
 const FCA = { sub: null, loaded: false };
 const fcActive = s => !!(s && ['trialing', 'active', 'past_due'].includes(s.status) && new Date(s.current_period_end) > new Date());
-function fcLocked() { const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
+function fcLocked() { if (!pricingOn()) return false; const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
 async function refreshFc() {
 FCA.sub = Backend.user() && Backend.myFc ? await Backend.myFc().catch(() => null) : null; FCA.loaded = true;
 dispatchEvent(new Event('np:fc')); renderFcBanner();
@@ -4622,11 +4626,13 @@ return `<article class="fc fc-lock st-${f.status}">
 }
 function renderFcBanner() {
 const host = $('#fcGate'); if (!host) return;
+if (!pricingOn()) { host.innerHTML = ''; return; }
 const u = Backend.user();
 host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
 : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
+if (!pricingOn()) return;
 const u = Backend.user();
 if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
 openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>

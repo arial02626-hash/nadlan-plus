@@ -11,6 +11,7 @@ const PLANS = {   // המחירים מעמוד Pro באתר. לשינוי מחי
   pro: { name: 'מקצועי', price: 299, perks: ['נכסים ללא הגבלה', 'הקפצת מודעות (פרימיום · מסגרת זהב)', 'ניהול לידים ודוחות', 'דף משרד ממותג'] }
 };
 const TRIAL_DAYS = 14;
+const pricingOn = () => !!CONFIG.pricing;   // כבוי: אין מחירים, אין "המנוי שלי", כונס נכסים פתוח לכולם
 const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // trialDays: 7 = ניסיון 7 ימים בלי התחייבות (אריאל: "בהמשך"). 0 = חיוב מהיום הראשון   // מנוי קונים לכונס נכסים (app27.js). בלי ניסיון
 const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
@@ -45,7 +46,7 @@ function planCardHTML(k, trialOk, cur) {
     ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ₪${p.price}</button>`}</article>`;
 }
 async function renderMySubscription(root) {
-  const u = Backend.user(); if (!u || u.role === 'admin' || !Backend.mySubscription) return;
+  const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
   if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
   const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
   let head = '';
@@ -84,15 +85,17 @@ function openTrialConsent(plan) {
     } });
 }
 async function trialReminder() {   // תזכורת באתר כשנשארו 3 ימים או פחות (פעם ביום). מייל תזכורת — עם השרת
-  const u = Backend.user(); if (!u || !Backend.mySubscription) return;
+  const u = Backend.user(); if (!pricingOn() || !u || !Backend.mySubscription) return;
   const s = await Backend.mySubscription().catch(() => null); if (subState(s) !== 'trialing') return;
   const n = daysLeft(s.trial_ends_at), k = 'np_trial_note_' + new Date().toISOString().slice(0, 10);
   if (n <= 3 && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(n === 0 ? 'תקופת הניסיון מסתיימת היום — ב"החשבון שלי" אפשר להמשיך' : `נשארו ${n} ימים לתקופת הניסיון`); }
 }
 function initSubscriptions() {
+  document.documentElement.classList.toggle('no-pricing', !pricingOn());   // מסתיר מחירים בעמוד Pro (style.css)
+  if (!pricingOn()) $$('[data-sub-plan]').forEach(b => { b.textContent = 'הצטרפות בחינם'; });
   document.addEventListener('click', async e => {
     const t = e.target;
-    const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי NexIL Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+    const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } if (!pricingOn()) { goTo('account'); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
     const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
     const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
     const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }

@@ -11,6 +11,7 @@ const CONFIG = {
   supabase: { url: 'https://lyuyfhlyxaiqfeairjwe.supabase.co', key: 'sb_publishable_PxIKeFP7Bk1JKzxwxP2ANQ_WU0gglT0', google: false },   // google: true אחרי שמפעילים את Google ב-Supabase (supabase/README.md)   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
   // פרטי המפעיל — מופיעים בתקנון, במדיניות הפרטיות ובהצהרת הנגישות (חובה לפי חוק הגנת הצרכן ותקנות הנגישות). ריק = "יעודכן"
   operator: { name: '', id: '', address: '', email: '', phone: '' },
+  pricing: false,   // false = בלי מחירים ומנויים באתר (אריאל, 9.12.2026: "רק בהמשך"). true = עמוד Pro עם מחירים, "המנוי שלי", נעילת כונס נכסים
   billing: { provider: '', checkoutUrl: '' },   // חברת הסליקה למנויים (אחרי השוואת ההצעות: docs/השוואת_סליקה.md). ריק = אין תשלום עדיין (בהדגמה: תשלום לדוגמה)
   analytics: { provider: '', token: '', code: '' },  // מדידת כניסות בלי עוגיות: 'cloudflare' + token, או 'goatcounter' + code. ריק = כבוי. להפעיל רק באישור, ולעדכן את מדיניות הפרטיות
   articlesUrl: 'data/articles.json', // הקובץ שהמערכת היומית מעדכנת. אם הוא לא קיים, מוצגות כתבות לדוגמה

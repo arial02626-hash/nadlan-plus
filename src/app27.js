@@ -8,7 +8,7 @@
    ===================================================================== */
 const FCA = { sub: null, loaded: false };
 const fcActive = s => !!(s && ['trialing', 'active', 'past_due'].includes(s.status) && new Date(s.current_period_end) > new Date());
-function fcLocked() { const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
+function fcLocked() { if (!pricingOn()) return false; const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
 async function refreshFc() {
   FCA.sub = Backend.user() && Backend.myFc ? await Backend.myFc().catch(() => null) : null; FCA.loaded = true;
   dispatchEvent(new Event('np:fc')); renderFcBanner();
@@ -28,11 +28,13 @@ function fcTeaserCard(f) {
 }
 function renderFcBanner() {
   const host = $('#fcGate'); if (!host) return;
+  if (!pricingOn()) { host.innerHTML = ''; return; }
   const u = Backend.user();
   host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
     : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
+  if (!pricingOn()) return;
   const u = Backend.user();
   if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
   openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>

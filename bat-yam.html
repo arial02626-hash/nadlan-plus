@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Secular+One&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/app.css?v=c89bc9bec2">
+<link rel="stylesheet" href="assets/app.css?v=acac1130db">
 </head>
 <body>
 <a class="sr-only" href="#main">דלג לתוכן הראשי</a>
@@ -175,6 +175,13 @@
 <!-- ================= נכסים מומלצים ================= -->
 <section class="sec" id="listings" style="padding-top:56px" data-view="listings">
   <div class="wrap">
+    <form class="list-search" id="listSearch" role="search" autocomplete="off">
+      <i class="ti ti-search" aria-hidden="true"></i>
+      <label class="sr-only" for="q2">חיפוש במילים שלכם</label>
+      <input id="q2" type="search" enterkeyhint="search" placeholder="למשל: 4 חדרים בחולון עד 2.5 מיליון עם מרפסת">
+      <button class="btn btn-primary" type="submit">חיפוש</button>
+    </form>
+    <div class="smart-chips" id="smartChips" aria-live="polite"></div>
     <div class="sec-head reveal">
       <div><h2>חדשים אצלנו</h2><p class="lead" id="listLead">דירות שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.</p></div>
       <div class="mode-chips" id="modeChips" role="group" aria-label="סוג נכס">
@@ -777,6 +784,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/app.js?v=c89bc9bec2"></script>
+<script src="assets/app.js?v=acac1130db"></script>
 </body>
 </html>

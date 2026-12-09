@@ -124,12 +124,13 @@ function filtered() {
   const R = RANGES[rkey()];
   const [pl, ph] = S.price || [R.price[0], R.price[1]];
   const [sl, sh] = S.size || [R.size[0], R.size[1]];
-  const toks = S.q.trim().split(/\s+/).filter(Boolean);
+  const sp = S.q.trim() ? smartParse(S.q) : null, toks = sp ? sp.place : [], feats = sp ? sp.feats : [];   // חיפוש חופשי חכם (app33)
   const bucket = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r));
   return LISTINGS.filter(l => {
     if (l.mode !== S.mode) return false;
     if (S.mode === 'commercial' && l.sub !== S.sub) return false;
-    if (toks.length) { const hay = (l.street + ' ' + l.hood + ' ' + l.city + ' ' + (l.kind || '')).replace(/-/g, ' '); if (!toks.every(t => hay.includes(t.replace(/-/g, ' ')))) return false; }
+    if (toks.length) { const hay = smartHay(l); if (!toks.every(t => smartTokIn(hay, t.replace(/-/g, ' ')))) return false; }
+    if (feats.length) { const txt = (l.tags || []).join(' ') + ' ' + (l.description || ''); if (!feats.every(f => f[2].test(txt))) return false; }
     if (l.price < pl || (ph < R.price[1] && l.price > ph)) return false;
     if (l.sqm && ((sl > R.size[0] && l.sqm < sl) || (sh < R.size[1] && l.sqm > sh))) return false;   // מודעה בלי שטח / קטנה מהמינימום בסרגל — לא נעלמת
     if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
@@ -220,7 +221,8 @@ function dualRange(host, onChange) {
     if (fire) onChange(lo, hi);
   }
   a.addEventListener('input', () => paint()); b.addEventListener('input', () => paint());
-  return { set(min, max, step) { for (const i of [a, b]) { i.min = min; i.max = max; i.step = step; } a.value = min; b.value = max; paint(); } };
+  return { set(min, max, step) { for (const i of [a, b]) { i.min = min; i.max = max; i.step = step; } a.value = min; b.value = max; paint(); },
+    val(lo, hi) { a.value = lo; b.value = hi; paint(); } };   // חיפוש חופשי (app33) קובע ערכים
 }
 let rPrice, rSize;
 function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? '₪' + nf.format(v) : nf.format(v)); }
@@ -285,15 +287,18 @@ function initSearch() {
   ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
   syncRanges();
 }
-function runSearch() {
-  S.q = $('#q').value; S.area = null; resetAreaUI(); renderAll();
+function runSearch(text) {   // text: משורת החיפוש בעמוד הנכסים (#q2); בלי — משורת החיפוש הראשית (#q)
+  const raw = text != null ? text : $('#q').value;
+  if (typeof smartApply === 'function') smartApply(smartParse(raw), raw);   // מבין סוג, חדרים, תקציב, שטח ומאפיינים מהטקסט
+  S.q = raw; S.area = null; resetAreaUI(); renderAll();
+  if (typeof renderSmartChips === 'function') renderSmartChips();
   const n = filtered().length;
   toast(n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכסים — נסו להרחיב את החיפוש');
-  goTo('map-sec');
+  goTo('listings');   // שורת החיפוש נשארת מעל התוצאות
 }
 function setMode(m, scroll) {
   if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m]) return;
-  S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = '';
+  S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = '';
   $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
   $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));

@@ -1,5 +1,5 @@
 /* =====================================================================
-   נדלן+ — הגדרות שאפשר לשנות בלי להיות מפתח
+   NexIL — הגדרות שאפשר לשנות בלי להיות מפתח
    ===================================================================== */
 const UNS = id => 'https://images.unsplash.com/photo-' + id;   // תמונות חינמיות מ-Unsplash (רישיון Unsplash: שימוש חופשי, כולל מסחרי)
 const CONFIG = {
@@ -130,7 +130,7 @@ function filtered() {
     if (S.mode === 'commercial' && l.sub !== S.sub) return false;
     if (toks.length) { const hay = (l.street + ' ' + l.hood + ' ' + l.city + ' ' + (l.kind || '')).replace(/-/g, ' '); if (!toks.every(t => hay.includes(t.replace(/-/g, ' ')))) return false; }
     if (l.price < pl || (ph < R.price[1] && l.price > ph)) return false;
-    if (l.sqm < sl || (sh < R.size[1] && l.sqm > sh)) return false;
+    if (l.sqm && ((sl > R.size[0] && l.sqm < sl) || (sh < R.size[1] && l.sqm > sh))) return false;   // מודעה בלי שטח / קטנה מהמינימום בסרגל — לא נעלמת
     if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
     if (S.area && !S.area.contains([l.lat, l.lng])) return false;
     if (S.commute && commuteMin(l) > S.commute.max) return false;

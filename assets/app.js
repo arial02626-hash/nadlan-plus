@@ -112,7 +112,7 @@ if (l.mode !== S.mode) return false;
 if (S.mode === 'commercial' && l.sub !== S.sub) return false;
 if (toks.length) { const hay = (l.street + ' ' + l.hood + ' ' + l.city + ' ' + (l.kind || '')).replace(/-/g, ' '); if (!toks.every(t => hay.includes(t.replace(/-/g, ' ')))) return false; }
 if (l.price < pl || (ph < R.price[1] && l.price > ph)) return false;
-if (l.sqm < sl || (sh < R.size[1] && l.sqm > sh)) return false;
+if (l.sqm && ((sl > R.size[0] && l.sqm < sl) || (sh < R.size[1] && l.sqm > sh))) return false;   // מודעה בלי שטח / קטנה מהמינימום בסרגל — לא נעלמת
 if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
 if (S.area && !S.area.contains([l.lat, l.lng])) return false;
 if (S.commute && commuteMin(l) > S.commute.max) return false;
@@ -423,18 +423,18 @@ email: { n: 'email', l: 'אימייל', t: 'email', req: 1, ac: 'email' },
 phone: { n: 'phone', l: 'טלפון', t: 'tel', ac: 'tel' }
 };
 const FORMS = {
-register: { title: 'הצטרפות לנדלן+', intro: 'ההרשמה והכניסה לחשבון ייפתחו עם ההשקה. השאירו פרטים ונעדכן אתכם ראשונים.', fields: [F.name, F.email, F.phone], mk: 1, submit: 'הצטרפות' },
+register: { title: 'הצטרפות ל-NexIL', intro: 'ההרשמה והכניסה לחשבון ייפתחו עם ההשקה. השאירו פרטים ונעדכן אתכם ראשונים.', fields: [F.name, F.email, F.phone], mk: 1, submit: 'הצטרפות' },
 publish: { title: 'פרסום נכס', intro: 'פרסום מודעות ייפתח בקרוב. כל מודעה נבדקת לפני עלייה לאוויר. השאירו פרטים ונחזור אליכם.', fields: [F.name, F.phone, F.email, { n: 'what', l: 'מה מפרסמים?', t: 'select', o: ['דירה למכירה', 'דירה להשכרה', 'נכס מסחרי', 'פרויקט חדש'] }], submit: 'שלחו פרטים' },
 waitlist: { title: 'נדלן בחו״ל — בקרוב', intro: 'מחשבוני תשואה, פרטי היזם ואימות טאבו לנכסים בחו״ל. השאירו מייל ונעדכן כשנפתח.', fields: [F.email, { n: 'country', l: 'איזו מדינה מעניינת אתכם?', t: 'text' }], submit: 'עדכנו אותי' },
 developers: { title: 'פרויקטים חדשים מקבלנים', intro: 'קטגוריית הפרויקטים החדשים בדרך. יזמים וקבלנים — השאירו פרטים ונחזור אליכם.', fields: [F.name, F.email, F.phone, { n: 'company', l: 'שם החברה', t: 'text' }], submit: 'שלחו פרטים' },
 foreclosure: { title: 'כונס נכסים — בקרוב', intro: 'נכסים מכינוסי נכסים יופיעו כאן. השאירו מייל ונעדכן כשהקטגוריה נפתחת.', fields: [F.email], submit: 'עדכנו אותי' },
-pro: { title: 'הצטרפות ל-נדלן+ Pro', intro: 'בתקופת ההשקה מתווכים ראשונים מצטרפים ללא עלות. השאירו פרטים ונחזור אליכם.', fields: [F.name, F.phone, F.email, { n: 'office', l: 'שם המשרד', t: 'text' }], submit: 'הצטרפות' },
+pro: { title: 'הצטרפות ל-NexIL Pro', intro: 'בתקופת ההשקה מתווכים ראשונים מצטרפים ללא עלות. השאירו פרטים ונחזור אליכם.', fields: [F.name, F.phone, F.email, { n: 'office', l: 'שם המשרד', t: 'text' }], submit: 'הצטרפות' },
 contact: { title: 'צור קשר', intro: 'שאלה, הצעה או שיתוף פעולה? כתבו לנו.', fields: [F.name, F.email, { n: 'msg', l: 'הודעה', t: 'textarea', req: 1 }], submit: 'שליחה' },
 visit: { title: 'קביעת ביקור בנכס', intro: '', fields: [F.name, Object.assign({}, F.phone, { req: 1 }), { n: 'when', l: 'מתי נוח לכם?', t: 'select', o: ['היום', 'מחר', 'השבוע', 'סוף שבוע'] }], submit: 'שלחו בקשה' },
 alert: { title: 'התראות על נכסים', intro: '', fields: [F.email], submit: 'עדכנו אותי' }
 };
 const LEGAL = {
-terms: ['תקנון שימוש', '<p>תקנון השימוש של נדלן+ נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p><p><b>קונים:</b> השימוש באתר בחינם. פרטי הנכסים במדור כונס נכסים (כתובת, מחיר מדויק, מועדים ותיק הנכס) — במנוי של 49 ₪ לחודש, כולל מע״מ, שמתחדש כל חודש עד ביטול. ביטול בכל עת ב"החשבון שלי"; הגישה נשארת עד סוף התקופה ששולמה.</p>'],
+terms: ['תקנון שימוש', '<p>תקנון השימוש של NexIL נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p><p><b>קונים:</b> השימוש באתר בחינם. פרטי הנכסים במדור כונס נכסים (כתובת, מחיר מדויק, מועדים ותיק הנכס) — במנוי של 49 ₪ לחודש, כולל מע״מ, שמתחדש כל חודש עד ביטול. ביטול בכל עת ב"החשבון שלי"; הגישה נשארת עד סוף התקופה ששולמה.</p>'],
 privacy: ['מדיניות פרטיות', '<p>מדיניות הפרטיות המלאה תפורסם לפני פתיחת האתר לציבור. להלן העקרונות:</p><p>אנו מקבלים רק את הפרטים שמסרתם בטופס (למשל שם, אימייל וטלפון), כדי לחזור אליכם. הפניות מועברות אלינו דרך שירות Formspree. איננו מוכרים מידע אישי, והאתר אינו משתמש בעוגיות או בכלי מעקב.</p><p>מועדפים, חיפושים שמורים וטיוטות סיור נשמרים רק בדפדפן שלכם. בחיפוש הקולי, בחלק מהדפדפנים ההקלטה נשלחת ליצרן הדפדפן לתמלול. אפשר לבקש בכל עת עיון, תיקון או מחיקה של המידע, ולבטל הסכמה לדיוור.</p><p><b>הודעות באתר:</b> כשאתם שולחים הודעה למפרסם, נשמרים תוכן ההודעה, מועד השליחה ומי השתתף בשיחה. רק שני הצדדים רואים את השיחה; הצד השני רואה רק את השם (או שם העסק) מהפרופיל, לא את הטלפון והמייל. כשמגיעה הודעה חדשה נשלח מייל התראה קצר בלי תוכן ההודעה, ואפשר לכבות אותו בפרופיל.</p>'],
 security: ['נוהל אבטחת מידע', '<p>הסכם אבטחת המידע המלא יפורסם לפני פתיחת האתר לציבור.</p><p>העקרונות: תקשורת מוצפנת (HTTPS), איסוף מינימלי של מידע, גישה לפניות למפעיל בלבד, ספקי שירות מוכרים, מחיקת נתוני מיקום מתמונות שמועלות, ופרסום מודעות וסיורים רק אחרי אישור.</p>'],
 access: ['הצהרת נגישות', '<p>האתר נבנה בהתאם לתקן הישראלי ת״י 5568 (WCAG 2.0 ברמה AA) ולתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע״ג-2013.</p>'
@@ -454,7 +454,7 @@ async function submitLead(type, data, opened) {
 const { _gotcha, ...clean } = data;
 if (_gotcha || (opened && Date.now() - opened < FORM_MIN_MS)) return 'sent';   // נראה כמו בוט: "מצליחים" בשקט ולא שולחים
 const HE = { name: 'שם', phone: 'טלפון', msg: 'הודעה', what: 'מה מפרסמים', when: 'מתי נוח', listing: 'נכס', company: 'חברה', office: 'משרד', country: 'מדינה', consent: 'אישר תקנון ופרטיות', marketing: 'מסכים לקבל עדכונים', advertiser: 'מפרסם', field: 'תחום', slots: 'מקומות מבוקשים', cities: 'ערים', start: 'מתאריך', duration: 'משך', budget: 'תקציב חודשי', headline: 'כותרת המודעה', text: 'טקסט המודעה', cta: 'כפתור', url: 'קישור', disclaimer: 'אזהרת אשראי', car: 'רכב', price: 'מחיר', down: 'מקדמה', months: 'חודשים', rate: 'ריבית שנתית (%)', balloon: 'בלון (%)', project: 'פרויקט', unit: 'דירה' };
-const rec = { subject: 'נדלן+ — ' + (TYPE_LABEL[type] || type), 'סוג פנייה': TYPE_LABEL[type] || type };
+const rec = { subject: 'NexIL — ' + (TYPE_LABEL[type] || type), 'סוג פנייה': TYPE_LABEL[type] || type };
 for (const [k, v] of Object.entries(clean)) rec[HE[k] || k] = v === 'on' ? 'כן' : v;
 rec['נשלח'] = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' }); rec['עמוד'] = location.origin + location.pathname + location.hash;
 const url = formUrl();
@@ -915,7 +915,7 @@ if (jp) { e.preventDefault(); const el = $(jp.getAttribute('href'), dlgBody); if
 if (sh) {
 const a = ARTS.list.find(x => x.id === sh.dataset.shareArt); if (!a) return; const url = location.href.split('#')[0] + '#blog';
 if (sh.dataset.k === 'copy') { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast('הקישור הועתק'), () => toast('לא הצלחנו להעתיק')); }
-else window.open(`https://wa.me/?text=${encodeURIComponent('נדלן+: ' + a.title + ' ' + url)}`, '_blank', 'noopener');
+else window.open(`https://wa.me/?text=${encodeURIComponent('NexIL: ' + a.title + ' ' + url)}`, '_blank', 'noopener');
 }
 });
 if (location.protocol === 'file:') return;    // נפתח כקובץ מקומי: אין שרת, נשארות כתבות הדוגמה
@@ -1001,7 +1001,7 @@ initCost(); initA11y(); initVoice();
 const cl = $('#openChecklist'); if (cl) cl.addEventListener('click', openChecklist);
 document.addEventListener('click', e => {
 const t = e.target, wa = t.closest('[data-wa]'), pr = t.closest('[data-print]'), rs = t.closest('#ckReset');
-if (wa) { const l = LISTINGS.find(x => x.id === wa.dataset.wa); if (l) window.open('https://wa.me/?text=' + encodeURIComponent(`${l.street}, ${l.city}, ${money(l)} (נכס לדוגמה ב-נדלן+) ${location.href.split('#')[0]}`), '_blank', 'noopener'); }
+if (wa) { const l = LISTINGS.find(x => x.id === wa.dataset.wa); if (l) window.open('https://wa.me/?text=' + encodeURIComponent(`${l.street}, ${l.city}, ${money(l)} (נכס לדוגמה ב-NexIL) ${location.href.split('#')[0]}`), '_blank', 'noopener'); }
 if (pr) window.print();
 if (rs) { try { localStorage.removeItem('nadlanplus_check'); } catch (x) { /* ללא שמירה */ } openChecklist(); }
 });
@@ -1140,7 +1140,7 @@ $('#recentClear').addEventListener('click', () => { try { localStorage.removeIte
 renderRecent();
 }
 function initV4() { initCommute(); initAfford(); initSaved(); initRecent(); }
-const VIEWS = { home: 'נדלן+', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
+const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
 let curView = null;
 function viewOf(id) {
 if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל
@@ -1158,7 +1158,7 @@ const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && 
 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 });
 const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
-document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'נדלן+' : VIEWS[v] + ' | נדלן+';
+document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'NexIL' : VIEWS[v] + ' | NexIL';
 curView = v;
 if (v === 'listings' && MAP.map) setTimeout(() => MAP.map.invalidateSize(), 60);
 $$(`[data-view="${v}"] .reveal`).forEach(r => r.classList.add('in'));
@@ -1855,7 +1855,7 @@ const SPLAT_WARN_MB = 30, SPLAT_MAX_MB = 150;   // יעד מובייל 15–30MB
 FORMS.tour3d = { title: 'סיור תלת־ממדי לנכס שלך', intro: 'אנחנו בודקים אם להפעיל שירות שהופך סרטון מהטלפון לסיור תלת־ממדי. השאירו פרטים ונחזור אליכם כשייפתח.', fields: [F.name, F.phone, F.email, { n: 'what', l: 'מה הנכס?', t: 'select', o: ['דירה למכירה', 'דירה להשכרה', 'נכס מסחרי', 'פרויקט חדש'] }], submit: 'אני רוצה' };
 function guideHTML(back) {
 return `<h3 id="dlgTitle">איך יוצרים סיור תלת־ממדי</h3>
-<p class="tv-sub">בשלב הזה יוצרים את הסיור באפליקציה חינמית בטלפון ומעלים אותו לנדלן+.</p>
+<p class="tv-sub">בשלב הזה יוצרים את הסיור באפליקציה חינמית בטלפון ומעלים אותו ל-NexIL.</p>
 <ol class="sg-steps">
 <li><b>מורידים אפליקציית סריקה</b><span>Polycam, Luma או Scaniverse. בכולן אפשר ליצור סיור תלת־ממדי (Gaussian Splat) מסרטון או מצילום רציף.</span></li>
 <li><b>מצלמים לפי הכללים למטה</b><span>3–10 דקות לכל קומה. עדיף לצלם כל חדר בנפרד אם הדירה גדולה.</span></li>
@@ -2727,7 +2727,7 @@ if (isIOS() && !standalone()) installButtons(true);     // באייפון אין
 document.addEventListener('click', async e => {
 if (!e.target.closest('[data-install]')) return;
 if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === 'accepted') installButtons(false); return; }
-openDlg('html', { html: `<h3 id="dlgTitle">התקנת נדלן+ באייפון</h3><ol class="sg-steps"><li><b>לוחצים על כפתור השיתוף</b><span>הריבוע עם החץ למעלה, בתחתית Safari.</span></li><li><b>בוחרים "הוספה למסך הבית"</b><span>אם לא רואים, גוללים מטה ברשימה.</span></li><li><b>לוחצים "הוספה"</b><span>האייקון של נדלן+ יופיע במסך הבית ויפתח כמו אפליקציה.</span></li></ol>` });
+openDlg('html', { html: `<h3 id="dlgTitle">התקנת NexIL באייפון</h3><ol class="sg-steps"><li><b>לוחצים על כפתור השיתוף</b><span>הריבוע עם החץ למעלה, בתחתית Safari.</span></li><li><b>בוחרים "הוספה למסך הבית"</b><span>אם לא רואים, גוללים מטה ברשימה.</span></li><li><b>לוחצים "הוספה"</b><span>האייקון של NexIL יופיע במסך הבית ויפתח כמו אפליקציה.</span></li></ol>` });
 });
 }
 function initAnalytics() {
@@ -3132,7 +3132,7 @@ return this.sb.storage.from('listing-videos').getPublicUrl(path).data.publicUrl;
 },
 async saveListing(row) {
 const { id, status, owner, ...fields } = row;
-const q = id ? this.sb.from('listings').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('listings').insert(fields);
+const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
 const { data, error } = await q.select().single(); if (error) throw error; return data;
 },
 async removeListing(id) { const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -3142,7 +3142,7 @@ async setListingStatus(id, status, reason) { const { error } = await this.sb.fro
 async myCars() { const { data, error } = await this.sb.from('car_listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async saveCar(row) {
 const { id, status, owner, ...fields } = row;
-const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('car_listings').insert(fields);
+const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('car_listings').insert(fields);
 const { data, error } = await q.select().single(); if (error) throw error; return data;
 },
 async removeCar(id) { const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -3152,7 +3152,7 @@ async setCarStatus(id, status, reason) { const { error } = await this.sb.from('c
 async myProjects() { const { data, error } = await this.sb.from('projects').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async saveProject(row) {
 const { id, status, owner, unitCount, ...fields } = row;
-const q = id ? this.sb.from('projects').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('projects').insert(fields);
+const q = id ? this.sb.from('projects').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('projects').insert(fields);
 const { data, error } = await q.select().single(); if (error) throw error; return data;
 },
 async removeProject(id) { const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -3209,7 +3209,7 @@ const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).re
 const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
 return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
 street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
-days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '',
+days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
 premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
 lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
 }
@@ -3242,8 +3242,10 @@ dispatchEvent(new Event('np:cars'));
 }
 async function initBackend() {
 const sb = CONFIG.supabase || {};
-if (sb.url && sb.key) {
-try { await Live.init(); Backend = Live; } catch (e) { console.warn('Supabase לא נטען — עוברים להדגמה', e); }
+const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
+if (sb.url && sb.key && !demoTest) {
+try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
+catch (e) { console.warn('Supabase לא נטען', e); setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
 }
 await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
 if (typeof loadAds === 'function') loadAds();
@@ -3252,9 +3254,10 @@ if (typeof initAccount === 'function') initAccount();
 VIEWS.account = 'החשבון שלי'; VIEWS.admin = 'ניהול האתר';
 let ACC = { editing: null, newPhotos: [], keptPhotos: [] };
 function afterLogin(o = {}) {
-closeDlg(); toast('נכנסת בהצלחה'); goTo('account');
-const n = o.next || sessionStorage.getItem('np_next'); sessionStorage.removeItem('np_next'); if (!n) return;
-if (n === 'new') setTimeout(() => openEditor(), 200); if (n === 'car') setTimeout(() => openCarEditor(), 200); if (n === 'project') setTimeout(() => startProjectPublish(), 300);
+closeDlg(); toast('נכנסת בהצלחה');
+const n = o.next || sessionStorage.getItem('np_next'); sessionStorage.removeItem('np_next');
+if (n === 'new' || n === 'car') { openEditorAfterRender(n === 'car' ? 'car' : 'home'); return; }
+goTo('account'); if (!n) return; if (n === 'project') setTimeout(() => startProjectPublish(), 300);
 if (n === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (n.startsWith('msg:')) { const [, k, id] = n.split(':'); setTimeout(() => startChat(k, id), 300); }
 }
 const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה", ואם אין לכם סיסמה — "שכחתי סיסמה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
@@ -3265,8 +3268,8 @@ return `<div class="auth-or"><span>או</span></div><button type="button" class=
 }
 function openAuth(o = {}, mode = 'login') {
 const demo = !backendLive(), role = o.role || 'owner', signup = mode === 'signup';
-if (o.next) sessionStorage.setItem('np_next', o.next);
-const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה לנדלן+' : 'כניסה לנדלן+')}</h3>
+if (o.next) { sessionStorage.setItem('np_next', o.next); dlg.addEventListener('close', () => { setTimeout(() => { if (!Backend.user()) sessionStorage.removeItem('np_next'); }, 0); }, { once: true }); }   // סגרו בלי להיכנס — לא פותחים משהו מפתיע אחר כך
+const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה ל-NexIL' : 'כניסה ל-NexIL')}</h3>
 <div class="auth-tabs" role="tablist"><button type="button" role="tab" data-auth-mode="login" aria-selected="${!signup}">כניסה</button><button type="button" role="tab" data-auth-mode="signup" aria-selected="${signup}">הרשמה</button></div>
 ${demo ? '<p class="tv-sub">גרסת הדגמה: הנתונים נשמרים רק בדפדפן הזה.</p>' : ''}
 <form id="authForm" novalidate>
@@ -3329,8 +3332,9 @@ f.addEventListener('submit', async e => { e.preventDefault(); if (!valid()) retu
 try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('account'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
 } });
 }
-function startCarPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openCarEditor(), 150); } else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
-function startPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openEditor(), 150); } else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
+function openEditorAfterRender(kind) { ACC.kind = kind; ACC.editing = 'new'; if (curView === 'account') renderAccount(); else goTo('account'); }
+function startCarPublish() { if (Backend.user()) openEditorAfterRender('car'); else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
+function startPublish() { if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
 const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
 async function renderAccount() {
@@ -3341,7 +3345,9 @@ root.innerHTML = `<div class="page-head"><h1>החשבון שלי</h1><p class="l
 <div class="acc-empty panel"><i class="ti ti-user-circle"></i><p>כדי לפרסם נכס צריך להיכנס. ההרשמה בחינם ולוקחת חצי דקה.</p><button class="btn btn-primary btn-lg" data-auth><i class="ti ti-login-2"></i>כניסה או הרשמה</button></div>`;
 return;
 }
+const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל — הישן עוצר (בלי לוחות כפולים)
 const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars ? await Backend.myCars().catch(() => []) : [];
+if (stale()) return;
 const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
 <p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString('he-IL')}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
@@ -3355,9 +3361,10 @@ ${list.length ? `<div class="acc-list">${list.map(x => x._k === 'car' ? carRowHT
 <aside class="panel"><h2 class="acc-h2">הפרופיל שלי</h2>${profileFormHTML(u)}
 ${['broker', 'developer'].includes(u.role) && !premiumActive(u) ? '<div class="acc-prem"><b><i class="ti ti-crown"></i>פרימיום</b><span>מודעות מודגשות בראש האתר ובראש הרשימה.</span><a class="btn btn-line" href="#pro">פרטים ומחירים</a></div>' : ''}</aside>
 </div>`;
-if (typeof renderMyProjects === 'function') await renderMyProjects(root);
-if (typeof renderMyMessages === 'function') await renderMyMessages(root);
-if (typeof renderMySubscription === 'function') await renderMySubscription(root);
+if (typeof renderMyProjects === 'function') await renderMyProjects(root); if (stale()) return;
+if (typeof renderMyMessages === 'function') await renderMyMessages(root); if (stale()) return;
+if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
+['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
 bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
 }
 function accRowHTML(l) {
@@ -3504,7 +3511,7 @@ const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto,
 Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
 addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
 syncAuthButtons();
-if (/^#confirm\?/.test(location.hash)) addEventListener('np:listings', handleEmailLink, { once: true });   // אחרי שהשרת נטען
+if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען
 if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot')));
 if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin();
 }
@@ -3688,7 +3695,7 @@ const l = carList(); $('#carCount').textContent = `${l.length} רכבים`;
 g.innerHTML = l.length ? l.map(carCardHTML).join('') : '<p class="empty">לא נמצאו רכבים. נסו לשנות את הסינון.</p>';
 }
 function carGallery(c) {   // תמונות אמיתיות של מודעת משתמש, או איור לרכב לדוגמה
-if (!(c.photos && c.photos.length)) return `<div class="car-dlg-art">${carArt(c, true)}<span class="car-ill">איור להמחשה · רכב לדוגמה</span></div>`;
+if (!(c.photos && c.photos.length)) return `<div class="car-dlg-art">${carArt(c, true)}<span class="car-ill">${c.user ? 'איור להמחשה — המפרסם לא הוסיף תמונות' : 'איור להמחשה · רכב לדוגמה'}</span></div>`;
 return `<div class="car-gal"><img class="car-gal-main" src="${escH(c.photos[0])}" alt="${escH(c.make)} ${escH(c.model)}">
 ${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<button type="button" data-car-ph="${i}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''}><img src="${escH(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>`;
 }
@@ -3702,7 +3709,7 @@ ${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
 ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
-<p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. נדלן+ לא בודקת את הרכבים.</p>
+<p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. NexIL לא בודקת את הרכבים.</p>
 <div class="tv-actions"><button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים למוכר</button>
 <button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>` });
 }
@@ -3863,7 +3870,7 @@ function renderReels() {
 const root = $('#reelsRoot'); if (!root) return;
 if (!IS_APP) {
 root.innerHTML = `<div class="wrap reels-off"><span class="ro-ic"><i class="ti ti-player-play"></i></span><h1>Reels זמינים באפליקציה</h1>
-<p class="lead">סרטונים קצרים של נכסים ורכבים, בגלילה אחת אחרי השנייה. מתקינים את האפליקציה של נדלן+ ופותחים משם.</p>
+<p class="lead">סרטונים קצרים של נכסים ורכבים, בגלילה אחת אחרי השנייה. מתקינים את האפליקציה של NexIL ופותחים משם.</p>
 <button type="button" class="install-btn" data-install><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>
 <p class="sm">אין כפתור התקנה? באייפון: שיתוף ← "הוספה למסך הבית". באנדרואיד: תפריט הדפדפן ← "התקנת אפליקציה".</p></div>`;
 return;
@@ -3924,7 +3931,7 @@ if (t.closest('[data-rl-open]')) { if (d.car) openCar(d.car.id); else if (d.l) o
 if (t.closest('[data-rl-msg]')) { if (d.car) openCarLead(d.car, 'car'); else if (d.l) openDlg('contact', { l: d.l }); return; }
 if (t.closest('[data-rl-share]')) {
 const title = d.car ? `${d.car.make} ${d.car.model}` : `${d.l.street}, ${d.l.city}`, url = location.origin + location.pathname + (d.car ? '#cars' : '#listings');
-try { if (navigator.share) await navigator.share({ title: title + ' | נדלן+', url }); else { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } } catch (ex) { /* בוטל */ }
+try { if (navigator.share) await navigator.share({ title: title + ' | NexIL', url }); else { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } } catch (ex) { /* בוטל */ }
 return;
 }
 const snd = t.closest('[data-rl-sound]'); if (snd) {
@@ -4522,7 +4529,7 @@ async checkout(plan) {
 if (!backendLive()) {   // הדגמה: מדמים את דף התשלום של חברת הסליקה
 const P = planInfo(plan);
 openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${P.name}</h3>
-<p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך נדלן+). בגרסת ההדגמה לא נגבה כסף.</p>
+<p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך NexIL). בגרסת ההדגמה לא נגבה כסף.</p>
 <div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">₪${P.price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
 <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
 return;
@@ -4585,7 +4592,7 @@ if (n <= 3 && !localStorage.getItem(k)) { localStorage.setItem(k, '1'); toast(n 
 function initSubscriptions() {
 document.addEventListener('click', async e => {
 const t = e.target;
-const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי נדלן+ Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: 'מנוי NexIL Pro — קודם נכנסים' }); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
 const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
 const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
 const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }
@@ -4873,7 +4880,7 @@ const SHARE_NETS = [
 ['tg', 'טלגרם', 'ti-brand-telegram', s => `https://t.me/share/url?url=${encodeURIComponent(s.url)}&text=${encodeURIComponent(s.text)}`],
 ['ig', 'אינסטגרם', 'ti-brand-instagram', null],
 ['tt', 'טיקטוק', 'ti-brand-tiktok', null],
-['mail', 'מייל', 'ti-mail', s => `mailto:?subject=${encodeURIComponent(s.title + ' — נדלן+')}&body=${encodeURIComponent(`${s.text}\n${s.url}`)}`]
+['mail', 'מייל', 'ti-mail', s => `mailto:?subject=${encodeURIComponent(s.title + ' — NexIL')}&body=${encodeURIComponent(`${s.text}\n${s.url}`)}`]
 ];
 const SHR = { cur: null };
 function copyLink(url, msg) {
@@ -5065,5 +5072,17 @@ wrap.insertAdjacentHTML('afterend', `<div class="full comm-wrap" id="commWrap"><
 <small class="comm-note">לפי האופי הידוע של היישוב או השכונה. כל המודעות פתוחות לכל אחד.</small></div>`);
 $('#commSel').addEventListener('change', e => { S.comm = e.target.value || null; S.limit = 6; renderAll(true); });
 }
+if (!HTMLFormElement.prototype.requestSubmit) HTMLFormElement.prototype.requestSubmit = function () {   // ספארי ישן (iOS 15)
+const b = document.createElement('button'); b.type = 'submit'; b.hidden = true; this.appendChild(b); b.click(); b.remove();
+};
+let lastErrToast = 0, lastAct = 0;
+addEventListener('click', () => { lastAct = Date.now(); }, true); addEventListener('submit', () => { lastAct = Date.now(); }, true);
+addEventListener('unhandledrejection', e => {
+console.warn('פעולה נכשלה', e.reason);
+if (Date.now() - lastAct > 8000) return;                       // רק כשהגולש עשה משהו עכשיו (לא שגיאות רקע של ספריות)
+if (Date.now() - lastErrToast < 4000) return; lastErrToast = Date.now();
+toast(navigator.onLine === false ? 'אין חיבור לאינטרנט. נסו שוב כשהחיבור יחזור.' : 'הפעולה לא הצליחה. נסו שוב בעוד רגע.');
+$$('button[disabled]').forEach(b => { if (b.querySelector('.tv-spin')) b.disabled = false; });   // כפתור שנתקע על "שולח…"
+});
 init();
 })();

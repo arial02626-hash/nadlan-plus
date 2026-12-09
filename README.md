@@ -1,4 +1,4 @@
-# נדלן+
+# NexIL
 
 1. האתר המוכן: `index.html`, דפי הערים, התיקייה `assets/` והקבצים שלידם. כל אלה נוצרים מ-`src/` בפקודה `python src/build.py`.
 2. להעלות לאוויר ב-GitHub Pages: ליצור מאגר, להעלות את כל התיקייה, Settings ← Pages ← Deploy from branch ← main / root.

@@ -1,5 +1,5 @@
 /* ===== v5: עמודים נפרדים, מודעות, תשואה, כונס נכסים, חו״ל, פרסום ===== */
-const VIEWS = { home: 'נדלן+', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
+const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
 let curView = null;
 function viewOf(id) {
   if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל
@@ -17,7 +17,7 @@ function route(id, smooth) {
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
-    document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'נדלן+' : VIEWS[v] + ' | נדלן+';
+    document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'NexIL' : VIEWS[v] + ' | NexIL';
     curView = v;
     if (v === 'listings' && MAP.map) setTimeout(() => MAP.map.invalidateSize(), 60);
     $$(`[data-view="${v}"] .reveal`).forEach(r => r.classList.add('in'));

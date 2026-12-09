@@ -103,11 +103,11 @@ if not og.exists():
 
 # ===== תבנית דף =====
 fav = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Crect x='3' y='23' width='9' height='15' rx='3' fill='%23E2B47C'/%3E%3Crect x='15' y='14' width='9' height='24' rx='3' fill='%239B5470' opacity='.72'/%3E%3Crect x='27' y='5' width='9' height='33' rx='3' fill='%239B5470'/%3E%3C/svg%3E"
-ORG = {"@type": "Organization", "name": "נדלן+", "description": "פלטפורמת נדל״ן: חיפוש חכם, ניתוח מחיר וכל המידע על נכסים במקום אחד."}
+ORG = {"@type": "Organization", "name": "NexIL", "description": "פלטפורמת נדל״ן: חיפוש חכם, ניתוח מחיר וכל המידע על נכסים במקום אחד."}
 
 def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
     url = SITE_URL + ('' if path == 'index.html' else path) if SITE_URL else ''
-    ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "נדלן+", "inLanguage": "he", **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
+    ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "NexIL", "inLanguage": "he", **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
     e = lambda s: H.escape(s, quote=True)
     head = [
         f'<title>{e(title)}</title>', f'<meta name="description" content="{e(desc)}">',
@@ -115,7 +115,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
         f'<link rel="canonical" href="{url}">' if url else '',
         '<meta name="theme-color" content="#9B5470">',
         f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
-        '<meta property="og:type" content="website">', '<meta property="og:locale" content="he_IL">', '<meta property="og:site_name" content="נדלן+">',
+        '<meta property="og:type" content="website">', '<meta property="og:locale" content="he_IL">', '<meta property="og:site_name" content="NexIL">',
         f'<meta property="og:url" content="{url}">' if url else '',
         f'<meta property="og:image" content="{SITE_URL}assets/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if SITE_URL else '',
     ]
@@ -129,7 +129,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
 <link rel="icon" href="{fav}">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="נדלן+"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NexIL"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- סיור תלת־ממדי (app10.js): Spark (MIT) ו-three.js 0.180. נטענים רק כשפותחים סיור כזה -->
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}}}</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
@@ -149,20 +149,20 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
 </html>
 '''
 
-pages = {'index.html': page('index.html', 'נדלן+ — הבית הבא שלך מתחיל כאן', 'נדלן+ — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
+pages = {'index.html': page('index.html', 'NexIL — הבית הבא שלך מתחיל כאן', 'NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
 city_links = [{'name': c, 'href': CITY_SLUGS[c] + '.html'} for c in cities]
 for c in cities:
     slug = CITY_SLUGS[c] + '.html'
-    crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "נדלן+", **({"item": SITE_URL} if SITE_URL else {})}, {"@type": "ListItem", "position": 2, "name": c, **({"item": SITE_URL + slug} if SITE_URL else {})}]}
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "NexIL", **({"item": SITE_URL} if SITE_URL else {})}, {"@type": "ListItem", "position": 2, "name": c, **({"item": SITE_URL + slug} if SITE_URL else {})}]}
     # בזמן גרסת הדגמה: noindex — שגוגל לא יאנדקס מודעות לדוגמה כאילו הן אמיתיות
-    pages[slug] = page(slug, f'דירות למכירה ולהשכרה ב{c} | נדלן+', f'נכסים למכירה ולהשכרה ב{c}: חיפוש לפי מחיר, חדרים ושכונה, ניתוח מחיר ומחשבוני משכנתא ועלויות — במקום אחד.',
-                       preset={'city': c, 'title': f'נכסים ב{c} | נדלן+', 'cities': city_links}, noindex=DEMO, ld_extra=[crumbs])
+    pages[slug] = page(slug, f'דירות למכירה ולהשכרה ב{c} | NexIL', f'נכסים למכירה ולהשכרה ב{c}: חיפוש לפי מחיר, חדרים ושכונה, ניתוח מחיר ומחשבוני משכנתא ועלויות — במקום אחד.',
+                       preset={'city': c, 'title': f'נכסים ב{c} | NexIL', 'cities': city_links}, noindex=DEMO, ld_extra=[crumbs])
 pages['index.html'] = pages['index.html'].replace('<script src="https://cdnjs', f'<script>window.NP_PAGE={json.dumps({"cities": city_links}, ensure_ascii=False)};</script>\n<script src="https://cdnjs', 1)
 for name, h in pages.items(): (root / name).write_text(h, encoding='utf8')
 
 # ===== אפליקציה: manifest ו-service worker =====
 manifest = {
-    "name": "נדלן+ — הבית הבא שלך מתחיל כאן", "short_name": "נדלן+", "description": "חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד.",
+    "name": "NexIL — הבית הבא שלך מתחיל כאן", "short_name": "NexIL", "description": "חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד.",
     "lang": "he", "dir": "rtl", "start_url": "./?source=app", "scope": "./", "display": "standalone",
     "background_color": "#FCFAF8", "theme_color": "#9B5470", "categories": ["lifestyle", "business"],
     "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -182,9 +182,9 @@ if SITE_URL:
     urls = [SITE_URL] + ([] if DEMO else [SITE_URL + CITY_SLUGS[c] + '.html' for c in cities])
     sm.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf8')
 elif sm.exists(): sm.unlink()
-(root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | נדלן+</title>
+(root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | NexIL</title>
 <style>body{font-family:Heebo,system-ui,sans-serif;background:#FCFAF8;color:#2B2326;display:grid;place-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}a{display:inline-block;margin-top:16px;padding:.7em 1.4em;border-radius:999px;background:#9B5470;color:#fff;text-decoration:none;font-weight:700}</style></head>
-<body><h1>העמוד לא נמצא</h1><p>אולי הכתובת השתנתה. אפשר להמשיך מדף הבית.</p><a id="home" href="/">לדף הבית של נדלן+</a>
+<body><h1>העמוד לא נמצא</h1><p>אולי הכתובת השתנתה. אפשר להמשיך מדף הבית.</p><a id="home" href="/">לדף הבית של NexIL</a>
 <script>/* באתר פרויקט ב-GitHub Pages הבית הוא /שם-המאגר/ */var p=location.pathname.split('/').filter(Boolean);if(/github\\.io$/.test(location.hostname)&&p.length)document.getElementById('home').href='/'+p[0]+'/';</script></body></html>
 ''', encoding='utf8')
 

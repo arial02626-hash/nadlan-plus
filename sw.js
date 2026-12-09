@@ -1,12 +1,12 @@
-/* נדלן+ — service worker (נוצר על ידי src/build.py; לא לערוך את sw.js ישירות)
+/* NexIL — service worker (נוצר על ידי src/build.py; לא לערוך את sw.js ישירות)
    מטרה: התקנה כאפליקציה ועבודה בסיסית בלי אינטרנט.
    - דפי האתר: קודם רשת (תמיד הגרסה העדכנית), ואם אין רשת — מהזיכרון
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = 'ceed17251f';
+const VERSION = '764b93e0c8';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=ceed17251f", "assets/app.js?v=ceed17251f", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=764b93e0c8", "assets/app.js?v=764b93e0c8", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {

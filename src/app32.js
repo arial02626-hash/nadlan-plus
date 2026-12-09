@@ -43,3 +43,17 @@ function initCommunity() {
     <small class="comm-note">לפי האופי הידוע של היישוב או השכונה. כל המודעות פתוחות לכל אחד.</small></div>`);
   $('#commSel').addEventListener('change', e => { S.comm = e.target.value || null; S.limit = 6; renderAll(true); });
 }
+
+/* ===== רשת ביטחון: פעולה שנכשלה (רשת / הרשאה) לא משאירה את הגולש בלי תגובה ===== */
+if (!HTMLFormElement.prototype.requestSubmit) HTMLFormElement.prototype.requestSubmit = function () {   // ספארי ישן (iOS 15)
+  const b = document.createElement('button'); b.type = 'submit'; b.hidden = true; this.appendChild(b); b.click(); b.remove();
+};
+let lastErrToast = 0, lastAct = 0;
+addEventListener('click', () => { lastAct = Date.now(); }, true); addEventListener('submit', () => { lastAct = Date.now(); }, true);
+addEventListener('unhandledrejection', e => {
+  console.warn('פעולה נכשלה', e.reason);
+  if (Date.now() - lastAct > 8000) return;                       // רק כשהגולש עשה משהו עכשיו (לא שגיאות רקע של ספריות)
+  if (Date.now() - lastErrToast < 4000) return; lastErrToast = Date.now();
+  toast(navigator.onLine === false ? 'אין חיבור לאינטרנט. נסו שוב כשהחיבור יחזור.' : 'הפעולה לא הצליחה. נסו שוב בעוד רגע.');
+  $$('button[disabled]').forEach(b => { if (b.querySelector('.tv-spin')) b.disabled = false; });   // כפתור שנתקע על "שולח…"
+});

@@ -26,7 +26,7 @@ const SHARE_NETS = [
   ['tg', 'טלגרם', 'ti-brand-telegram', s => `https://t.me/share/url?url=${encodeURIComponent(s.url)}&text=${encodeURIComponent(s.text)}`],
   ['ig', 'אינסטגרם', 'ti-brand-instagram', null],
   ['tt', 'טיקטוק', 'ti-brand-tiktok', null],
-  ['mail', 'מייל', 'ti-mail', s => `mailto:?subject=${encodeURIComponent(s.title + ' — נדלן+')}&body=${encodeURIComponent(`${s.text}\n${s.url}`)}`]
+  ['mail', 'מייל', 'ti-mail', s => `mailto:?subject=${encodeURIComponent(s.title + ' — NexIL')}&body=${encodeURIComponent(`${s.text}\n${s.url}`)}`]
 ];
 const SHR = { cur: null };
 function copyLink(url, msg) {

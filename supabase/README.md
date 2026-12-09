@@ -1,12 +1,12 @@
-# חיבור נדלן+ לשרת (Supabase) — ביום שעולים לאוויר
+# חיבור NexIL לשרת (Supabase) — ביום שעולים לאוויר
 
 עד שמחברים, האתר עובד ב**מצב הדגמה**: הרשמה, מודעות ופרסומות נשמרים רק בדפדפן של מי שמשתמש. אחרי החיבור הכול נשמר בשרת ומשותף לכל הגולשים.
 
 ## מה צריך להחליט קודם
 בחשבון Supabase (ARIEL CO.) יש כבר 2 פרויקטים פעילים — המקסימום בחבילה החינמית. אחת משלוש:
-1. להשהות (Pause) אחד מהפרויקטים הקיימים, ולפתוח פרויקט חינמי חדש לנדלן+.
+1. להשהות (Pause) אחד מהפרויקטים הקיימים, ולפתוח פרויקט חינמי חדש ל-NexIL.
 2. לשדרג לחבילה בתשלום (Pro). לבדוק מחיר עדכני ב-supabase.com/pricing לפני.
-3. לא מומלץ: להכניס את נדלן+ לפרויקט קיים (המשתמשים והנתונים יתערבבו).
+3. לא מומלץ: להכניס את NexIL לפרויקט קיים (המשתמשים והנתונים יתערבבו).
 
 ## צעדים (Claude Code יכול לעשות את רובם, באישורך)
 1. **פרויקט חדש** בשם `nadlan-plus`, אזור `eu-central-1` (פרנקפורט, הקרוב לישראל).
@@ -25,7 +25,7 @@
 7. **לבנות ולהעלות:** `python src/build.py`, ולהעלות ל-GitHub.
 
 ## כניסה עם Google (להפעלה פעם אחת)
-1. ב-https://console.cloud.google.com: פרויקט חדש ← APIs & Services ← OAuth consent screen (External, שם האפליקציה "נדלן+", מייל תמיכה) ← Credentials ← Create credentials ← OAuth client ID ← Web application.
+1. ב-https://console.cloud.google.com: פרויקט חדש ← APIs & Services ← OAuth consent screen (External, שם האפליקציה "NexIL", מייל תמיכה) ← Credentials ← Create credentials ← OAuth client ID ← Web application.
 2. ב-Authorized redirect URIs להוסיף: `https://lyuyfhlyxaiqfeairjwe.supabase.co/auth/v1/callback`
 3. להעתיק את Client ID ואת Client Secret ← Supabase ← Authentication ← Sign In / Providers ← Google ← להדביק ← Enable. (ה-Secret נשאר רק אצל Supabase, לא באתר.)
 4. ב-`src/app1.js` לשנות `google: false` ל-`google: true`, לבנות ולהעלות.
@@ -37,7 +37,7 @@
 דורש שירות מייל. ההמלצה: **Resend** — אותו חשבון משמש גם למיילי הכניסה (דרך SMTP, צעד 5). בחבילה החינמית: 3,000 מיילים בחודש, עד 100 ביום (לבדוק ב-resend.com/pricing לפני). **פתיחת החשבון — רק באישור של אריאל.**
 1. ב-Resend: לאמת דומיין שליחה (רשומות DNS אצל רשם הדומיין) וליצור API key.
 2. להעלות את הפונקציה: `supabase functions deploy notify-message --no-verify-jwt` (מתוך תיקיית הפרויקט; Claude Code יכול לעשות את זה).
-3. Edge Functions ← Secrets: `RESEND_API_KEY`, `ALERT_FROM` (למשל `נדלן+ <alerts@הדומיין>`), `SITE_URL`, `WEBHOOK_SECRET` (מחרוזת אקראית ארוכה).
+3. Edge Functions ← Secrets: `RESEND_API_KEY`, `ALERT_FROM` (למשל `NexIL <alerts@הדומיין>`), `SITE_URL`, `WEBHOOK_SECRET` (מחרוזת אקראית ארוכה).
 4. Database ← Webhooks ← Create: טבלה `messages`, אירוע Insert, סוג HTTP Request, כתובת הפונקציה, כותרת `x-webhook-secret` עם אותה מחרוזת.
 5. בדיקה: לשלוח הודעה בין שני חשבונות ולראות שהגיע מייל, ושהודעה שנייה תוך רבע שעה **לא** שולחת מייל נוסף.
 בדיקות ההחלטה ותוכן המייל רצות גם בלי שרת: `node supabase/functions/notify-message/logic.test.mjs`.

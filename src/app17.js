@@ -240,7 +240,7 @@ const Live = {
   },
   async saveListing(row) {
     const { id, status, owner, ...fields } = row;
-    const q = id ? this.sb.from('listings').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('listings').insert(fields);
+    const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
     const { data, error } = await q.select().single(); if (error) throw error; return data;
   },
   async removeListing(id) { const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -251,7 +251,7 @@ const Live = {
   async myCars() { const { data, error } = await this.sb.from('car_listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async saveCar(row) {
     const { id, status, owner, ...fields } = row;
-    const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('car_listings').insert(fields);
+    const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('car_listings').insert(fields);
     const { data, error } = await q.select().single(); if (error) throw error; return data;
   },
   async removeCar(id) { const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -262,7 +262,7 @@ const Live = {
   async myProjects() { const { data, error } = await this.sb.from('projects').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async saveProject(row) {
     const { id, status, owner, unitCount, ...fields } = row;
-    const q = id ? this.sb.from('projects').update(this.user().role === 'admin' && status ? { ...fields, status } : fields).eq('id', id) : this.sb.from('projects').insert(fields);
+    const q = id ? this.sb.from('projects').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('projects').insert(fields);
     const { data, error } = await q.select().single(); if (error) throw error; return data;
   },
   async removeProject(id) { const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
@@ -323,7 +323,7 @@ function toSiteListing(r) {
   const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
   return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
     street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
-    days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '',
+    days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
     premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
     lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
 }
@@ -357,8 +357,10 @@ async function loadUserCars() {
 }
 async function initBackend() {
   const sb = CONFIG.supabase || {};
-  if (sb.url && sb.key) {
-    try { await Live.init(); Backend = Live; } catch (e) { console.warn('Supabase לא נטען — עוברים להדגמה', e); }
+  const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
+  if (sb.url && sb.key && !demoTest) {
+    try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
+    catch (e) { console.warn('Supabase לא נטען', e); setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
   }
   await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
   if (typeof loadAds === 'function') loadAds();

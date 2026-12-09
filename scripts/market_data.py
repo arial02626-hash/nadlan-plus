@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-נתוני שוק אמיתיים לנדלן+: מדד מחירי הדירות של הלמ״ס (ארצי, לפי מחוזות, ודירות חדשות)
+נתוני שוק אמיתיים ל-NexIL: מדד מחירי הדירות של הלמ״ס (ארצי, לפי מחוזות, ודירות חדשות)
 מקור: ממשק ה-API הפתוח של הלשכה המרכזית לסטטיסטיקה — https://api.cbs.gov.il (חינם, בלי מפתח)
 פלט: data/market.json — האתר קורא ממנו (src/app30.js). רץ אוטומטית ב-GitHub Actions (.github/workflows/market-data.yml).
 הרצה: python scripts/market_data.py   ללא ספריות חיצוניות.

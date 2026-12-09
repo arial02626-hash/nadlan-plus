@@ -42,7 +42,7 @@ function initPWA() {
   document.addEventListener('click', async e => {
     if (!e.target.closest('[data-install]')) return;
     if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === 'accepted') installButtons(false); return; }
-    openDlg('html', { html: `<h3 id="dlgTitle">התקנת נדלן+ באייפון</h3><ol class="sg-steps"><li><b>לוחצים על כפתור השיתוף</b><span>הריבוע עם החץ למעלה, בתחתית Safari.</span></li><li><b>בוחרים "הוספה למסך הבית"</b><span>אם לא רואים, גוללים מטה ברשימה.</span></li><li><b>לוחצים "הוספה"</b><span>האייקון של נדלן+ יופיע במסך הבית ויפתח כמו אפליקציה.</span></li></ol>` });
+    openDlg('html', { html: `<h3 id="dlgTitle">התקנת NexIL באייפון</h3><ol class="sg-steps"><li><b>לוחצים על כפתור השיתוף</b><span>הריבוע עם החץ למעלה, בתחתית Safari.</span></li><li><b>בוחרים "הוספה למסך הבית"</b><span>אם לא רואים, גוללים מטה ברשימה.</span></li><li><b>לוחצים "הוספה"</b><span>האייקון של NexIL יופיע במסך הבית ויפתח כמו אפליקציה.</span></li></ol>` });
   });
 }
 

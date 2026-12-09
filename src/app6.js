@@ -109,7 +109,7 @@ async function initArticles() {
     if (sh) {
       const a = ARTS.list.find(x => x.id === sh.dataset.shareArt); if (!a) return; const url = location.href.split('#')[0] + '#blog';
       if (sh.dataset.k === 'copy') { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast('הקישור הועתק'), () => toast('לא הצלחנו להעתיק')); }
-      else window.open(`https://wa.me/?text=${encodeURIComponent('נדלן+: ' + a.title + ' ' + url)}`, '_blank', 'noopener');
+      else window.open(`https://wa.me/?text=${encodeURIComponent('NexIL: ' + a.title + ' ' + url)}`, '_blank', 'noopener');
     }
   });
   if (location.protocol === 'file:') return;    // נפתח כקובץ מקומי: אין שרת, נשארות כתבות הדוגמה
@@ -205,7 +205,7 @@ function initV3() {
   const cl = $('#openChecklist'); if (cl) cl.addEventListener('click', openChecklist);
   document.addEventListener('click', e => {
     const t = e.target, wa = t.closest('[data-wa]'), pr = t.closest('[data-print]'), rs = t.closest('#ckReset');
-    if (wa) { const l = LISTINGS.find(x => x.id === wa.dataset.wa); if (l) window.open('https://wa.me/?text=' + encodeURIComponent(`${l.street}, ${l.city}, ${money(l)} (נכס לדוגמה ב-נדלן+) ${location.href.split('#')[0]}`), '_blank', 'noopener'); }
+    if (wa) { const l = LISTINGS.find(x => x.id === wa.dataset.wa); if (l) window.open('https://wa.me/?text=' + encodeURIComponent(`${l.street}, ${l.city}, ${money(l)} (נכס לדוגמה ב-NexIL) ${location.href.split('#')[0]}`), '_blank', 'noopener'); }
     if (pr) window.print();
     if (rs) { try { localStorage.removeItem('nadlanplus_check'); } catch (x) { /* ללא שמירה */ } openChecklist(); }
   });

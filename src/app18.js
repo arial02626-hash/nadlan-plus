@@ -9,9 +9,10 @@ let ACC = { editing: null, newPhotos: [], keptPhotos: [] };
 
 /* ----- חלון כניסה / הרשמה: מייל + סיסמה, או Google ----- */
 function afterLogin(o = {}) {
-  closeDlg(); toast('נכנסת בהצלחה'); goTo('account');
-  const n = o.next || sessionStorage.getItem('np_next'); sessionStorage.removeItem('np_next'); if (!n) return;
-  if (n === 'new') setTimeout(() => openEditor(), 200); if (n === 'car') setTimeout(() => openCarEditor(), 200); if (n === 'project') setTimeout(() => startProjectPublish(), 300);
+  closeDlg(); toast('נכנסת בהצלחה');
+  const n = o.next || sessionStorage.getItem('np_next'); sessionStorage.removeItem('np_next');
+  if (n === 'new' || n === 'car') { openEditorAfterRender(n === 'car' ? 'car' : 'home'); return; }
+  goTo('account'); if (!n) return; if (n === 'project') setTimeout(() => startProjectPublish(), 300);
   if (n === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (n.startsWith('msg:')) { const [, k, id] = n.split(':'); setTimeout(() => startChat(k, id), 300); }
 }
 const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה", ואם אין לכם סיסמה — "שכחתי סיסמה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
@@ -22,8 +23,8 @@ function googleBtnHTML() {
 }
 function openAuth(o = {}, mode = 'login') {
   const demo = !backendLive(), role = o.role || 'owner', signup = mode === 'signup';
-  if (o.next) sessionStorage.setItem('np_next', o.next);
-  const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה לנדלן+' : 'כניסה לנדלן+')}</h3>
+  if (o.next) { sessionStorage.setItem('np_next', o.next); dlg.addEventListener('close', () => { setTimeout(() => { if (!Backend.user()) sessionStorage.removeItem('np_next'); }, 0); }, { once: true }); }   // סגרו בלי להיכנס — לא פותחים משהו מפתיע אחר כך
+  const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה ל-NexIL' : 'כניסה ל-NexIL')}</h3>
     <div class="auth-tabs" role="tablist"><button type="button" role="tab" data-auth-mode="login" aria-selected="${!signup}">כניסה</button><button type="button" role="tab" data-auth-mode="signup" aria-selected="${signup}">הרשמה</button></div>
     ${demo ? '<p class="tv-sub">גרסת הדגמה: הנתונים נשמרים רק בדפדפן הזה.</p>' : ''}
     <form id="authForm" novalidate>
@@ -88,8 +89,10 @@ function openNewPassword() {
       try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('account'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
   } });
 }
-function startCarPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openCarEditor(), 150); } else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
-function startPublish() { if (Backend.user()) { goTo('account'); setTimeout(() => openEditor(), 150); } else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
+// פותחים את העורך בסוף renderAccount (ולא ב-setTimeout — בשרת הטעינה איטית והעורך עוד לא קיים)
+function openEditorAfterRender(kind) { ACC.kind = kind; ACC.editing = 'new'; if (curView === 'account') renderAccount(); else goTo('account'); }
+function startCarPublish() { if (Backend.user()) openEditorAfterRender('car'); else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
+function startPublish() { if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
 
 /* ----- "החשבון שלי" ----- */
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
@@ -102,7 +105,9 @@ async function renderAccount() {
       <div class="acc-empty panel"><i class="ti ti-user-circle"></i><p>כדי לפרסם נכס צריך להיכנס. ההרשמה בחינם ולוקחת חצי דקה.</p><button class="btn btn-primary btn-lg" data-auth><i class="ti ti-login-2"></i>כניסה או הרשמה</button></div>`;
     return;
   }
+  const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל — הישן עוצר (בלי לוחות כפולים)
   const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars ? await Backend.myCars().catch(() => []) : [];
+  if (stale()) return;
   const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
       <p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString('he-IL')}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
@@ -116,9 +121,10 @@ async function renderAccount() {
       <aside class="panel"><h2 class="acc-h2">הפרופיל שלי</h2>${profileFormHTML(u)}
         ${['broker', 'developer'].includes(u.role) && !premiumActive(u) ? '<div class="acc-prem"><b><i class="ti ti-crown"></i>פרימיום</b><span>מודעות מודגשות בראש האתר ובראש הרשימה.</span><a class="btn btn-line" href="#pro">פרטים ומחירים</a></div>' : ''}</aside>
     </div>`;
-  if (typeof renderMyProjects === 'function') await renderMyProjects(root);
-  if (typeof renderMyMessages === 'function') await renderMyMessages(root);
-  if (typeof renderMySubscription === 'function') await renderMySubscription(root);
+  if (typeof renderMyProjects === 'function') await renderMyProjects(root); if (stale()) return;
+  if (typeof renderMyMessages === 'function') await renderMyMessages(root); if (stale()) return;
+  if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
+  ['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
   bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
 }
 function accRowHTML(l) {
@@ -269,7 +275,7 @@ function initAccount() {
   Backend.onChange(() => { syncAuthButtons(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
   addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
   syncAuthButtons();
-  if (/^#confirm\?/.test(location.hash)) addEventListener('np:listings', handleEmailLink, { once: true });   // אחרי שהשרת נטען
+  if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען
   if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot')));
   if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin();
 }

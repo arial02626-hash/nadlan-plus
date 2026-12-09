@@ -2,7 +2,7 @@
 // מופעלת על ידי Database Webhook על הוספת שורה לטבלה messages (הוראות: supabase/README.md)
 // סודות (Edge Functions ← Secrets) — לעולם לא בקוד ולא באתר:
 //   RESEND_API_KEY   מפתח שליחה מ-Resend
-//   ALERT_FROM       כתובת השולח, למשל "נדלן+ <alerts@your-domain.co.il>" (דומיין מאומת ב-Resend)
+//   ALERT_FROM       כתובת השולח, למשל "NexIL <alerts@your-domain.co.il>" (דומיין מאומת ב-Resend)
 //   SITE_URL         כתובת האתר
 //   WEBHOOK_SECRET   מחרוזת אקראית; אותה מחרוזת נשים בכותרת x-webhook-secret של ה-Webhook
 // SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY קיימים אוטומטית בפונקציות של Supabase.

@@ -435,7 +435,7 @@ visit: { title: 'קביעת ביקור בנכס', intro: '', fields: [F.name, Ob
 alert: { title: 'התראות על נכסים', intro: '', fields: [F.email], submit: 'עדכנו אותי' }
 };
 const LEGAL = {
-terms: ['תקנון שימוש', '<p>תקנון השימוש של NexIL נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מנויים בתשלום:</b> מסלולי בסיס (99 ₪ לחודש) ומקצועי (299 ₪ לחודש), כולל מע״מ. לכל חשבון ניסיון אחד של 14 יום בחינם, בלי כרטיס אשראי ובלי חיוב אוטומטי בסופו — כדי להמשיך בוחרים לשלם. מנוי בתשלום מתחדש כל חודש עד ביטול. ביטול בכל עת בלחיצה ב"החשבון שלי": המנוי נשאר פעיל עד סוף התקופה ששולמה ולא מחויב שוב. ביטול הניסיון מסיר את הקידום מיד. התשלום מתבצע בדף מאובטח של חברת סליקה; פרטי הכרטיס לא נשמרים אצלנו.</p><p><b>קונים:</b> השימוש באתר בחינם. פרטי הנכסים במדור כונס נכסים (כתובת, מחיר מדויק, מועדים ותיק הנכס) — במנוי של 49 ₪ לחודש, כולל מע״מ, שמתחדש כל חודש עד ביטול. ביטול בכל עת ב"החשבון שלי"; הגישה נשארת עד סוף התקופה ששולמה.</p>'],
+terms: ['תקנון שימוש', '<p>תקנון השימוש של NexIL נמצא בשלבי ניסוח אחרונים ויפורסם במלואו לפני פתיחת האתר לציבור.</p><p>עיקרי הדברים: האתר מספק פלטפורמה לפרסום ולחיפוש נכסים ואינו צד לעסקאות בין המשתמשים. הנתונים והניתוחים באתר הם אומדן בלבד ואינם מהווים ייעוץ משפטי, כלכלי או שמאי. פרסום מודעות מותר לבעלי זכות בנכס ולמתווכים בעלי רישיון בתוקף.</p><p><b>מחירים:</b> בתקופת ההשקה השימוש באתר חינמי — לקונים, למפרסמים ולמקצוענים. אין כרגע מנויים או תשלומים באתר. אם יוצעו בעתיד שירותים בתשלום, המחיר והתנאים יפורסמו מראש, וחיוב יתבצע רק למי שבחר בכך במפורש.</p>'],
 privacy: ['מדיניות פרטיות', '<p>מדיניות הפרטיות המלאה תפורסם לפני פתיחת האתר לציבור. להלן העקרונות:</p><p>אנו מקבלים רק את הפרטים שמסרתם בטופס (למשל שם, אימייל וטלפון), כדי לחזור אליכם. הפניות מועברות אלינו דרך שירות Formspree. איננו מוכרים מידע אישי, והאתר אינו משתמש בעוגיות או בכלי מעקב.</p><p>מועדפים, חיפושים שמורים וטיוטות סיור נשמרים רק בדפדפן שלכם. בחיפוש הקולי, בחלק מהדפדפנים ההקלטה נשלחת ליצרן הדפדפן לתמלול. אפשר לבקש בכל עת עיון, תיקון או מחיקה של המידע, ולבטל הסכמה לדיוור.</p><p><b>הודעות באתר:</b> כשאתם שולחים הודעה למפרסם, נשמרים תוכן ההודעה, מועד השליחה ומי השתתף בשיחה. רק שני הצדדים רואים את השיחה; הצד השני רואה רק את השם (או שם העסק) מהפרופיל, לא את הטלפון והמייל. כשמגיעה הודעה חדשה נשלח מייל התראה קצר בלי תוכן ההודעה, ואפשר לכבות אותו בפרופיל.</p>'],
 security: ['נוהל אבטחת מידע', '<p>הסכם אבטחת המידע המלא יפורסם לפני פתיחת האתר לציבור.</p><p>העקרונות: תקשורת מוצפנת (HTTPS), איסוף מינימלי של מידע, גישה לפניות למפעיל בלבד, ספקי שירות מוכרים, מחיקת נתוני מיקום מתמונות שמועלות, ופרסום מודעות וסיורים רק אחרי אישור.</p>'],
 access: ['הצהרת נגישות', '<p>האתר נבנה בהתאם לתקן הישראלי ת״י 5568 (WCAG 2.0 ברמה AA) ולתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע״ג-2013.</p>'
@@ -4542,7 +4542,7 @@ ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti 
 }
 async function renderMySubscription(root) {
 const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
-if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
+if (u.role === 'owner') return;   // קונים / בעלי נכס: אין מנוי (מנוי כונס נכסים בוטל)
 const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
 let head = '';
 if (st === 'trialing') {
@@ -4606,7 +4606,8 @@ setTimeout(trialReminder, 1500);
 }
 const FCA = { sub: null, loaded: false };
 const fcActive = s => !!(s && ['trialing', 'active', 'past_due'].includes(s.status) && new Date(s.current_period_end) > new Date());
-function fcLocked() { if (!pricingOn()) return false; const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
+const FC_PAID = false;   // מנוי כונס נכסים בוטל לצמיתות (אריאל, 9.12.2026: 'לא רלוונטי גם בהמשך') — כונס פתוח לכולם, גם כשיחזרו מנויי פרימיום
+function fcLocked() { if (!FC_PAID) return false; const u = Backend.user(); if (u && u.role === 'admin') return false; return !fcActive(FCA.sub); }
 async function refreshFc() {
 FCA.sub = Backend.user() && Backend.myFc ? await Backend.myFc().catch(() => null) : null; FCA.loaded = true;
 dispatchEvent(new Event('np:fc')); renderFcBanner();
@@ -4626,13 +4627,13 @@ return `<article class="fc fc-lock st-${f.status}">
 }
 function renderFcBanner() {
 const host = $('#fcGate'); if (!host) return;
-if (!pricingOn()) { host.innerHTML = ''; return; }
+if (!FC_PAID) { host.innerHTML = ''; return; }
 const u = Backend.user();
 host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
 : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
-if (!pricingOn()) return;
+if (!FC_PAID) return;
 const u = Backend.user();
 if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
 openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>
@@ -4647,7 +4648,7 @@ f.addEventListener('submit', e => { e.preventDefault(); const err = $('.form-err
 } });
 }
 async function renderMyFc(root) {
-if (!Backend.myFc) return;
+if (!FC_PAID || !Backend.myFc) return;
 const s = await Backend.myFc().catch(() => null), on = fcActive(s);
 const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'myFc';
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> מנוי כונס נכסים</h2>

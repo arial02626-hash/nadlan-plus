@@ -47,7 +47,7 @@ function planCardHTML(k, trialOk, cur) {
 }
 async function renderMySubscription(root) {
   const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
-  if (u.role === 'owner') { if (typeof renderMyFc === 'function') await renderMyFc(root); return; }   // קונים / בעלי נכס: רק מנוי כונס נכסים
+  if (u.role === 'owner') return;   // קונים / בעלי נכס: אין מנוי (מנוי כונס נכסים בוטל)
   const s = await Backend.mySubscription().catch(() => null), st = subState(s), trialOk = !s || (!s.trial_used && !['active', 'past_due'].includes(s.status));
   let head = '';
   if (st === 'trialing') {

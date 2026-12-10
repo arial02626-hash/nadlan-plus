@@ -1728,3 +1728,18 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .pc-box.high{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
 .pc-box p{margin:0}
 .pc-src{color:var(--muted);font-size:.78rem}
+.tc-box{border:1px solid var(--line);border-radius:14px;background:var(--white);padding:0 14px}
+.tc-box>summary{display:flex;align-items:center;gap:6px;padding:12px 0;cursor:pointer;font-weight:700;list-style:none}
+.tc-box>summary::-webkit-details-marker{display:none}
+.tc-box>summary b{margin-inline-start:auto;color:var(--brand)}
+.tc-box[open]{padding-bottom:12px}
+.tc-who{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tc-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.tc-rows label{display:grid;gap:3px;font-size:.82rem;color:var(--ink-2)}
+.tc-rows input{min-width:0}
+.tc-out{display:grid;gap:4px;margin:12px 0 6px}
+.tc-out div{display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
+.tc-out dt{color:var(--ink-2)}.tc-out dd{margin:0}
+.tc-out .tc-total{border-top:1px solid var(--line);padding-top:6px;font-weight:700;font-size:1rem}
+.tc-out .tc-total dd{color:var(--brand)}
+.tc-note{color:var(--muted);font-size:.78rem;margin:0}

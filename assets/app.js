@@ -615,7 +615,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}
+${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
@@ -3773,7 +3773,7 @@ openDlg('html', { wide: true, html: `<div class="car-dlg">${carGallery(c)}
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
 <div class="car-price num">₪${nf.format(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
-${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}
+${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
 ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
@@ -5631,5 +5631,71 @@ return `<div class="pc-box ${r.lvl}"><b><i class="ti ti-scale"></i> בדיקת �
 try { const r = await fetch('data/deals.json', { cache: 'no-cache' }); if (!r.ok) return; DEALS.data = await r.json(); } catch (e) { return; }
 if (typeof renderGrid === 'function') renderGrid();
 })();
+const VAT = 0.18;
+const PTAX = {
+single: [[1978745, 0], [2347040, 0.035], [6055070, 0.05], [20183565, 0.08], [Infinity, 0.10]],
+investor: [[6055070, 0.08], [Infinity, 0.10]]
+};
+function purchaseTax(price, who) {
+const br = PTAX[who === 'investor' ? 'investor' : 'single']; let tax = 0, prev = 0;
+for (const [top, rate] of br) { if (price <= prev) break; tax += (Math.min(price, top) - prev) * rate; prev = top; }
+return Math.round(tax);
+}
+const TC = { who: 'single', broker: false };
+function trueCostHTML(l) {
+if (!l || l.unit === 'month' || !l.price || !['buy', 'commercial'].includes(l.mode) || (l.mode === 'commercial' && l.sub === 'rent')) return '';
+const com = l.mode === 'commercial';
+return `<details class="tc-box" data-tc-price="${l.price}" data-tc-com="${com ? 1 : 0}"><summary><i class="ti ti-receipt-2"></i> עלות אמיתית עד המפתח <b class="num tc-total-s"></b></summary>
+${com ? '' : `<div class="seg tc-who" role="group" aria-label="מי קונה">${[['single', 'דירה יחידה'], ['upgrade', 'משפר דיור'], ['investor', 'דירה להשקעה']].map(([k, t]) => `<button type="button" class="chip" data-tc-who="${k}" aria-pressed="${TC.who === k}">${t}</button>`).join('')}</div>`}
+<div class="tc-rows">
+<label><span>עורך דין (% + מע״מ)</span><input type="number" step="0.1" min="0" max="3" value="0.5" data-tc="law" inputmode="decimal"></label>
+<label><span>תיווך (% + מע״מ)</span><input type="number" step="0.5" min="0" max="3" value="${TC.broker ? 2 : 0}" data-tc="broker" inputmode="decimal"></label>
+<label><span>שמאות ופתיחת תיק משכנתא (₪)</span><input type="number" step="500" min="0" value="5000" data-tc="fees" inputmode="numeric"></label>
+<label><span>הובלה, שיפוץ קטן וריהוט (₪)</span><input type="number" step="1000" min="0" value="0" data-tc="extra" inputmode="numeric"></label>
+</div>
+<dl class="tc-out"></dl>
+<p class="sm tc-note">${com ? 'מס רכישה על נכס מסחרי: 6%.' : 'מס רכישה לפי מדרגות רשות המסים (בתוקף עד 15.1.2028). משפר דיור משלם כמו דירה יחידה אם מוכר את הדירה הקודמת בזמן (בדרך כלל עד 24 חודשים).'} הערכה בלבד — חישוב מדויק: <a href="https://www.gov.il/he/service/real_eatate_taxsimulator" target="_blank" rel="noopener">סימולטור רשות המסים</a>. לא ייעוץ מס.</p>
+</details>`;
+}
+function tcCalc(box) {
+const price = +box.dataset.tcPrice, com = box.dataset.tcCom === '1', v = k => Math.max(0, +($(`[data-tc="${k}"]`, box).value || 0));
+const tax = com ? Math.round(price * 0.06) : purchaseTax(price, TC.who);
+const law = Math.round(price * v('law') / 100 * (1 + VAT)), broker = Math.round(price * v('broker') / 100 * (1 + VAT));
+const fees = Math.round(v('fees')), extra = Math.round(v('extra')), total = price + tax + law + broker + fees + extra;
+const row = (t, n) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(n)}</dd></div>`;
+$('.tc-out', box).innerHTML = row('מחיר הנכס', price) + row('מס רכישה', tax) + row('עורך דין', law) + (broker ? row('תיווך', broker) : '') + row('שמאות ומשכנתא', fees) + (extra ? row('הוצאות נוספות', extra) : '')
++ `<div class="tc-total"><dt>סה״כ תקציב נדרש בפועל</dt><dd class="num">₪${nf.format(total)}</dd></div>`;
+$('.tc-total-s', box).textContent = '₪' + nf.format(total);
+}
+function carCostHTML(c) {
+if (!c || !c.price) return '';
+const ev = /חשמל/.test(c.fuel || '');
+return `<details class="tc-box car-tc"><summary><i class="ti ti-gas-station"></i> עלות אחזקה שנתית משוערת <b class="num tc-total-s"></b></summary>
+<div class="tc-rows">
+<label><span>נסועה בשנה (ק״מ)</span><input type="number" step="1000" min="0" value="15000" data-cc="km" inputmode="numeric"></label>
+<label><span>${ev ? 'צריכה (קוט״ש ל-100 ק״מ)' : 'צריכה (ק״מ לליטר)'}</span><input type="number" step="0.5" min="1" value="${ev ? 16 : 14}" data-cc="use" inputmode="decimal"></label>
+<label><span>${ev ? 'מחיר לקוט״ש (₪)' : 'מחיר לליטר (₪)'}</span><input type="number" step="0.1" min="0" value="" placeholder="לפי המחיר בתחנה" data-cc="unit" inputmode="decimal"></label>
+<label><span>אגרת רישוי שנתית (₪)</span><input type="number" step="50" min="0" value="" placeholder="לפי שובר הרישוי" data-cc="lic" inputmode="numeric"></label>
+<label><span>ביטוח חובה + מקיף (₪)</span><input type="number" step="100" min="0" value="" placeholder="לפי הצעת ביטוח" data-cc="ins" inputmode="numeric"></label>
+<label><span>טיפולים ותיקונים (₪)</span><input type="number" step="100" min="0" value="" placeholder="לפי היצרן" data-cc="svc" inputmode="numeric"></label>
+</div><dl class="tc-out"></dl>
+<p class="sm tc-note" data-ev="${ev ? 1 : 0}">ממלאים את מה שידוע; שדה ריק לא נכנס לחישוב. אגרת הרישוי לפי קבוצת המחיר של הרכב — <a href="https://www.gov.il/he/pages/drivers-car-license-fee-boards" target="_blank" rel="noopener">באתר משרד התחבורה</a>. מימון: כפתור "חישוב מימון לרכב הזה".</p></details>`;
+}
+function ccCalc(box) {
+const v = k => +($(`[data-cc="${k}"]`, box).value || 0), ev = $('.tc-note', box).dataset.ev === '1';
+const fuel = v('unit') ? Math.round(ev ? v('km') / 100 * v('use') * v('unit') : v('km') / Math.max(v('use'), 1) * v('unit')) : 0;
+const parts = [['דלק / חשמל', fuel], ['אגרת רישוי', v('lic')], ['ביטוח', v('ins')], ['טיפולים', v('svc')]].filter(p => p[1] > 0);
+const total = parts.reduce((s, p) => s + p[1], 0);
+$('.tc-out', box).innerHTML = parts.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(Math.round(n))}</dd></div>`).join('')
++ (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ₪${nf.format(Math.round(total / 12))} לחודש)</dt><dd class="num">₪${nf.format(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
+$('.tc-total-s', box).textContent = total ? '₪' + nf.format(Math.round(total)) : '';
+}
+document.addEventListener('input', e => { const b = e.target.closest('.tc-box'); if (!b) return; b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); });
+document.addEventListener('click', e => {
+const w = e.target.closest('[data-tc-who]'); if (!w) return;
+TC.who = w.dataset.tcWho; const b = w.closest('.tc-box');
+$$('[data-tc-who]', b).forEach(x => x.setAttribute('aria-pressed', String(x === w))); tcCalc(b);
+});
+document.addEventListener('toggle', e => { const b = e.target; if (b.classList && b.classList.contains('tc-box') && b.open) b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); }, true);
 init();
 })();

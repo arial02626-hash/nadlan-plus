@@ -12,7 +12,7 @@ function heroFeatHTML() {
   return `<div class="hf-head"><span><i class="ti ti-crown"></i>מודעות פרימיום</span><small>מקודם</small></div>
     ${list.map(l => `<article class="card hf-card" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
       <div class="hf-art">${art(l, 'h')}</div>
-      <div class="hf-body"><b class="num">${money(l)}${l.unit === 'month' ? '<small> לחודש</small>' : ''}</b><span>${escH(l.street)}</span><small>${escH(l.hood)}, ${escH(l.city)} · ${MODE_LABEL[l.mode]}</small></div></article>`).join('')}
+      <div class="hf-body"><b class="num">${money(l)}${l.unit === 'month' ? '<small> לחודש</small>' : ''}</b><span>${escH(l.street)}</span><small>${whereTxt(l)} · ${MODE_LABEL[l.mode]}</small></div></article>`).join('')}
     <a class="hf-all" href="#listings" data-go="listings">לכל הנכסים <i class="ti ti-arrow-left"></i></a>`;
 }
 function rowHTML(l) {     // שורת מודעה ברשימה (סגנון לוח מודעות)
@@ -20,7 +20,7 @@ function rowHTML(l) {     // שורת מודעה ברשימה (סגנון לוח
   return `<article class="card rowc${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
     <div class="rw-art">${art(l, 'r')}</div>
     <div class="rw-main"><div class="rw-top"><span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rw-mode">${MODE_LABEL[l.mode]}${l.kind ? ' · ' + escH(l.kind) : ''}</span></div>
-      <h3>${escH(l.street)}</h3><div class="where">${escH(l.hood)}, ${escH(l.city)}</div><div class="facts">${factsHTML(l)}</div></div>
+      <h3>${escH(l.street)}</h3><div class="where">${whereTxt(l)}</div><div class="facts">${factsHTML(l)}</div></div>
     <div class="rw-price"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}
       ${shrBtn('l', l.id, 'fav shr-row')}<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
 }

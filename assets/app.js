@@ -48,6 +48,7 @@ const nf = new Intl.NumberFormat('he-IL');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function short(n) { return n >= 1e6 ? '₪' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '₪' + nf.format(n); }
+function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
 function money(l) { return l.unit === 'month' ? '₪' + nf.format(l.price) : short(l.price); }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 function dateLabel(d) {
@@ -308,7 +309,7 @@ ${shrBtn('l', l.id)}
 <button class="cmp" aria-label="הוספה להשוואה" title="הוספה להשוואה" aria-pressed="${S.cmp.includes(l.id)}" data-cmp="${l.id}"><i class="ti ti-scale"></i></button>
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
-<h3>${l.street}</h3><div class="where">${l.hood}, ${l.city}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
+<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
 <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></article>`;
 }
 const SORTS = { new: (a, b) => a.days - b.days, match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
@@ -581,7 +582,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
 <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
-<h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${l.hood}, ${l.city}</div><div><span class="tag">${lab}</span></div>
+<h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
@@ -2767,7 +2768,7 @@ if (!list.length) return '';
 return `<div class="hf-head"><span><i class="ti ti-crown"></i>מודעות פרימיום</span><small>מקודם</small></div>
 ${list.map(l => `<article class="card hf-card" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
 <div class="hf-art">${art(l, 'h')}</div>
-<div class="hf-body"><b class="num">${money(l)}${l.unit === 'month' ? '<small> לחודש</small>' : ''}</b><span>${escH(l.street)}</span><small>${escH(l.hood)}, ${escH(l.city)} · ${MODE_LABEL[l.mode]}</small></div></article>`).join('')}
+<div class="hf-body"><b class="num">${money(l)}${l.unit === 'month' ? '<small> לחודש</small>' : ''}</b><span>${escH(l.street)}</span><small>${whereTxt(l)} · ${MODE_LABEL[l.mode]}</small></div></article>`).join('')}
 <a class="hf-all" href="#listings" data-go="listings">לכל הנכסים <i class="ti ti-arrow-left"></i></a>`;
 }
 function rowHTML(l) {     // שורת מודעה ברשימה (סגנון לוח מודעות)
@@ -2775,7 +2776,7 @@ const [lab, hot] = dateLabel(l.days);
 return `<article class="card rowc${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
 <div class="rw-art">${art(l, 'r')}</div>
 <div class="rw-main"><div class="rw-top"><span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rw-mode">${MODE_LABEL[l.mode]}${l.kind ? ' · ' + escH(l.kind) : ''}</span></div>
-<h3>${escH(l.street)}</h3><div class="where">${escH(l.hood)}, ${escH(l.city)}</div><div class="facts">${factsHTML(l)}</div></div>
+<h3>${escH(l.street)}</h3><div class="where">${whereTxt(l)}</div><div class="facts">${factsHTML(l)}</div></div>
 <div class="rw-price"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}
 ${shrBtn('l', l.id, 'fav shr-row')}<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
 }

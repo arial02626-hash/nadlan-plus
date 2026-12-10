@@ -5597,7 +5597,7 @@ ${r.note ? `<p>${escH(r.note)}</p>` : ''}
 <small class="tv-hint">מזהה המשתמש המדוּוח: ${escH(String(r.reported_id || '—'))}</small></div>
 <div class="adm-acts"><button class="btn ${r.status === 'open' ? 'btn-primary' : 'btn-line'}" data-rep-status="${r.status === 'open' ? 'handled' : 'open'}" data-rep-id="${r.id}">${r.status === 'open' ? '<i class="ti ti-check"></i>טופל' : 'פתיחה מחדש'}</button></div></article>`;
 return `<h2 class="acc-h2"><i class="ti ti-flag"></i> דיווחים על שיחות <small>${open.length} פתוחים</small></h2>
-<p class="tv-hint">משתמשים מדווחים מתוך הצ׳אט. עם כל דיווח מצורפות עד 30 ההודעות האחרונות. אפשר לחסום משתמש בעמוד "משתמשים ופרימיום" או להוריד את המודעות שלו.</p>
+<p class="tv-hint">משתמשים מדווחים מתוך הצ׳אט. עם כל דיווח מצורפות עד 30 ההודעות האחרונות. אם צריך — מורידים את המודעות של המשתמש בלשונית "כל המודעות".</p>
 ${list.length ? list.map(item).join('') : '<p class="tv-hint">אין דיווחים.</p>'}`;
 };
 const CLOC = { map: null, mk: null, set: false };

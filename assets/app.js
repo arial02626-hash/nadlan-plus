@@ -3606,7 +3606,7 @@ const o = l.owner || {};
 return `<article class="adm-item" data-lid="${l.id}">
 <div class="adm-photos">${(l.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${l.video ? `<video data-vid="${escH(l.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
 <div class="adm-main"><b>${escH(l.street)}, ${escH(l.hood ? l.hood + ', ' : '')}${escH(l.city)}</b>
-<span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : 'מסחרי' + (l.kind ? ' · ' + escH(l.kind) : '')}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
+<span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : l.mode === 'business' ? 'עסק למכירה' : 'מסחרי'}${l.kind ? ' · ' + escH(l.kind) : ''}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
 ${l.description ? `<p class="adm-desc">${escH(l.description)}</p>` : ''}
 <small>מפרסם: ${escH(o.full_name || '—')} · ${ROLE_LABEL[o.role] || ''}${o.company ? ' · ' + escH(o.company) : ''}${o.role === 'broker' ? ` · רישיון ${escH(o.license_no || 'חסר!')}` : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(l.updated_at)}</small>
 <span class="st st-${l.status}">${STATUS_LABEL[l.status]}</span>${l.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(l.reject_reason)}</small>` : ''}</div>
@@ -4478,13 +4478,13 @@ async function startChat(kind, id, title) {
 const u = Backend.user();
 if (!u) { closeDlg(); openAuth({ title: 'כדי לשלוח הודעה — נכנסים (חצי דקה)', next: 'msg:' + kind + ':' + id }); return; }
 try { const cid = await Backend.startConversation(kind, id); openChat(cid); }
-catch (e) { toast(/own/.test(e.message) ? 'זו המודעה שלך 🙂' : /not found/.test(e.message) ? 'המודעה כבר לא באוויר' : 'לא הצלחנו לפתוח שיחה. נסו שוב.'); }
+catch (e) { toast(/own/.test(e.message) ? 'זו המודעה שלך 🙂' : /blocked/.test(e.message) ? 'אי אפשר לשלוח הודעה למפרסם הזה.' : /not found/.test(e.message) ? 'המודעה כבר לא באוויר' : 'לא הצלחנו לפתוח שיחה. נסו שוב.'); }
 }
 async function openChat(cid) {
 const convs = await Backend.conversations(), c = convs.find(x => String(x.id) === String(cid)); if (!c) return;
 MSG.cid = c.id;
 openDlg('html', { html: `<div class="chat">
-<div class="chat-head"><span class="chat-ic"><i class="ti ${KIND_ICON[c.kind]}"></i></span><div><h3 id="dlgTitle">${escH(c.other_name)}</h3><small>${c.mine === 'seller' ? 'פונה על המודעה שלך: ' : ''}${escH(c.title)}</small></div></div>
+<div class="chat-head"><span class="chat-ic"><i class="ti ${KIND_ICON[c.kind]}"></i></span><div><h3 id="dlgTitle">${escH(c.other_name)}</h3><small>${c.mine === 'seller' ? 'פונה על המודעה שלך: ' : ''}${escH(c.title)}</small></div><div class="chat-tools" id="chatTools"></div></div>
 <div class="chat-body" id="chatBody" aria-live="polite"></div>
 <form class="chat-form" id="chatForm"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="כתבו הודעה…" aria-label="הודעה" required></textarea><button class="btn btn-primary" type="submit" aria-label="שליחה"><i class="ti ti-send"></i></button></form>
 <p class="chat-note"><i class="ti ti-shield-lock"></i>רק אתם והצד השני רואים את השיחה. אל תשלחו מקדמה לפני שראיתם את ${c.kind === 'car' ? 'הרכב' : 'הנכס'} ובדקתם מסמכים.</p></div>`,
@@ -4495,10 +4495,10 @@ inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.heigh
 f.addEventListener('submit', async e => {
 e.preventDefault(); const v = inp.value.trim(); if (!v) return;
 const b = $('button', f); b.disabled = true;
-try { await Backend.sendMessage(MSG.cid, v); inp.value = ''; inp.style.height = ''; await renderChat(); } catch (ex) { toast('ההודעה לא נשלחה. נסו שוב.'); }
+try { await Backend.sendMessage(MSG.cid, v); inp.value = ''; inp.style.height = ''; await renderChat(); } catch (ex) { toast(/blocked|row-level/.test(ex.message || '') ? 'אי אפשר לשלוח הודעות בשיחה הזו.' : 'ההודעה לא נשלחה. נסו שוב.'); if (typeof chatTools === 'function') chatTools(MSG.cid); }
 b.disabled = false; inp.focus();
 });
-renderChat(); setTimeout(() => inp.focus(), 50);
+renderChat(); if (typeof chatTools === 'function') chatTools(c.id); setTimeout(() => inp.focus(), 50);
 } });
 }
 async function renderChat() {
@@ -5185,6 +5185,19 @@ const smartFind = (hay, t) => { const w = x => x.length > 2 ? hay.includes(x) : 
 if (w(t)) return t; if (t.length >= 3 && /^[ובלמהש]/.test(t) && w(t.slice(1))) return t.slice(1); if (t.length >= 4 && /^[ובלמהש]{2}/.test(t) && w(t.slice(2))) return t.slice(2); return ''; };
 const smartTokIn = (hay, t) => !!smartFind(hay, t);
 const smartHay = l => (l.street + ' ' + l.hood + ' ' + l.city + ' ' + (l.kind || '')).replace(/-/g, ' ');
+const SMART_KINDS = [
+['מגרש מסחרי', /מגרש\s+מסחרי/, 'c'], ['קרקע חקלאית', /קרקע\s+חקלאית/, 'c'], ['בניין משרדים', /בני?ין\s+משרדים/, 'c'], ['אולם תצוגה', /אולם\s+תצוגה/, 'c'],
+['חלל עבודה משותף', /חלל\s+עבודה|קו-?וורקינג|co-?working/, 'c'], ['מבנה תעשייה', /מבנה\s+תעשי|מפעל|תעשייה/, 'c'], ['לוגיסטיקה', /לוגיסטי|מרלו"ג/, 'c'],
+['מלון / אירוח', /מלון|צימר|אכסני/, 'c'], ['קליניקה', /קליניק/, 'c'], ['חניון', /חניון/, 'c'],
+['זכיינות', /זכיינ|פרנצ'?ייז/, 'b'], ['יופי וטיפוח', /מספר[הת]|קוסמטיק|מכון יופי|ציפורניים/, 'b'], ['כושר וספורט', /מכון כושר|חדר כושר|סטודיו (?:ל)?(?:כושר|פילאטיס|יוגה)/, 'b'],
+['מזון ומשקאות', /מאפי|פיצרי|גלידרי|קיוסק|מכולת/, 'b'], ['אונליין / אינטרנט', /אונליין|אתר אינטרנט|חנות אינטרנטית/, 'b'], ['חינוך וחוגים', /גן ילדים|חוגים|מעון/, 'b'],
+['מסעדה / בית קפה', /מסעד|בית קפה|בר(?=\s)/, 'b'], ['חנות / קמעונאות', /חנות/, 'b'],
+['מסעדה / בית קפה', /מסעד|בית קפה/, 'c'], ['משרד', /משרד/, 'c'], ['חנות', /חנות|חנויות/, 'c'], ['מחסן', /מחסן/, 'c'],
+['דירת גן', /דיר(?:ת|ות)\s+גן/, 'h'], ['גג / פנטהאוז', /פנטהאוז|פנטהאוס|דירת\s+גג|דירות\s+גג/, 'h'], ['טריפלקס', /טריפלקס/, 'h'], ['דופלקס', /דופלקס/, 'h'],
+['סטודיו / לופט', /סטודיו|לופט/, 'h'], ['יחידת דיור', /יחידת\s+דיור|יח"ד/, 'h'], ['דו משפחתי', /דו[ -]?משפחת/, 'h'],
+['בית פרטי / קוטג׳', /קוטג'?|בית\s+פרטי|בתים\s+פרטיים|וילה|וילות/, 'h'], ['משק / נחלה', /נחלה|משק(?:\s+חקלאי)?(?=\s)/, 'h'], ['מגרש', /מגרש|קרקע/, 'h'],
+['דיור מוגן', /דיור\s+מוגן/, 'h'], ['בניין מגורים', /בני?ין\s+(?:מגורים|שלם)/, 'h']
+];
 let SMART_CACHE = { k: null, v: null };
 function smartParse(raw) {
 const key = raw + '|' + LISTINGS.length + '|' + S.mode;
@@ -5193,18 +5206,24 @@ let t = ' ' + smartNorm(raw) + ' ';
 SMART_ALIAS.forEach(([re, to]) => { t = t.replace(re, to); });
 Object.entries(SMART_NUMW).forEach(([w, n]) => { t = t.replace(new RegExp(`(^|\\s)${w}(?=\\s)`, 'g'), `$1${n}`); });
 t = t.replace(/(\d+)\s*וחצי/g, (m, n) => (+n + 0.5) + '');
-const p = { mode: null, sub: null, rooms: null, price: null, size: null, feats: [], place: [], said: [] };
+const p = { mode: null, sub: null, kind: null, rooms: null, price: null, size: null, feats: [], place: [], said: [] };
 const cut = m => { t = t.replace(m, ' '); };
 const isHome = /דיר|בית|פנטהאוז|דופלקס|גן(?=\s)/.test(t);
 if (/להשכרה|שכירות|לשכור|השכרה/.test(t)) p.mode = 'rent';
 if (/למכירה|לקנות|קנייה|מכירה/.test(t)) p.mode = 'buy';
 if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : 'rent'; p.mode = 'commercial'; }
 if (/עסק(?:ים)?\s+למכירה|זכיינות|מכירת עסק/.test(t)) { p.mode = 'business'; p.sub = null; }
+{ const bizCtx = p.mode === 'business' || (!p.mode && S.mode === 'business');   // סוג נכס
+const k = SMART_KINDS.find(([, re, g]) => (g !== 'b' || bizCtx) && (g !== 'c' || !bizCtx) && re.test(t));
+if (k) { p.kind = k[0]; t = t.replace(k[1], ' ');
+if (k[2] === 'h' && nonRes(p.mode || S.mode)) p.mode = 'buy';
+if (k[2] === 'c' && p.mode !== 'commercial') { p.sub = p.mode === 'buy' ? 'sale' : p.mode === 'rent' ? 'rent' : S.sub; p.mode = 'commercial'; } } }
 if (!p.mode && isHome && nonRes(S.mode)) p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
 let m = t.match(/(\d+(?:\.5)?)\s*(?:-|עד|או)\s*(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים)/);
 if (m) { p.rooms = [+m[1], +m[2]]; cut(m[0]); }
 else if ((m = t.match(/(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים|חדר(?=\s))/))) { p.rooms = [+m[1], +m[1]]; cut(m[0]); }
 else if ((m = t.match(/דירת\s+(\d(?:\.5)?)(?!\d)/))) { p.rooms = [+m[1], +m[1]]; cut(m[0]); }
+if (p.rooms && !p.mode && nonRes(S.mode)) p.mode = 'buy';   // מספר חדרים = מגורים
 const sz = '(\\d{2,4})\\s*(?:מ"ר|מ\'ר|מטר(?:ים)?|מר(?=\\s))';
 if ((m = t.match(new RegExp('בין\\s*(\\d{2,4})\\s*(?:ל-?|עד)\\s*' + sz)))) { p.size = [+m[1], +m[2]]; cut(m[0]); }
 else if ((m = t.match(new RegExp('(?:עד|מתחת ל-?)\\s*' + sz)))) { p.size = [0, +m[1]]; cut(m[0]); }
@@ -5231,7 +5250,8 @@ function smartApply(p, raw) {
 if (p.mode && (p.mode !== S.mode || (p.mode === 'commercial' && p.sub && p.sub !== S.sub))) {
 if (p.mode === 'commercial' && p.sub) { S.sub = p.sub; $$('#subWrap [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === p.sub)); }
 setMode(p.mode);
-} else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
+} else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }
+S.kind = p.kind && kindsFor(S.mode).includes(p.kind) ? p.kind : ''; if (typeof fillKindSel === 'function') fillKindSel();   // סוג נכס מהחיפוש (או ניקוי)   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
 if (p.rooms && !nonRes(S.mode)) {
 const b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r)); S.rooms.clear();
 for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) S.rooms.add(b(r));
@@ -5245,6 +5265,7 @@ $$('#q, #q2').forEach(i => { i.value = raw; });
 function smartChipsHTML(p) {
 const out = [], R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u);
 if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
+if (p.kind) out.push(p.kind);
 if (p.place.length) out.push(p.place.join(' '));
 if (p.rooms) out.push(p.rooms[0] === p.rooms[1] ? `${p.rooms[0]} חדרים` : `${p.rooms[0]}–${p.rooms[1]} חדרים`);
 if (p.price) out.push(p.price[1] ? (p.price[0] ? `${f(p.price[0])}–${f(p.price[1])}` : `עד ${f(p.price[1])}`) : `מ-${f(p.price[0])}`);
@@ -5512,5 +5533,71 @@ m3Pins(); toast(matchMedia('(pointer:coarse)').matches ? 'שתי אצבעות: �
 }
 document.addEventListener('click', e => { if (e.target.closest('#map3dBtn')) toggle3D(); });
 (function m3Init() { const b = $('#map3dBtn'); if (b && window.L && hasWebGL()) b.hidden = false; })();
+const REPORT_REASONS = { spam: 'ספאם / פרסומת', scam: 'חשד להונאה או בקשת כסף', harass: 'הטרדה או שפה פוגענית', fake: 'מודעה מזויפת', other: 'אחר' };
+Object.assign(Live, {
+async blockState(cid) { const { data, error } = await this.sb.rpc('chat_block_state', { cid: +cid }); if (error) throw error; return data; },
+async setBlock(cid, on) { const { error } = await this.sb.rpc('chat_set_block', { cid: +cid, on_off: !!on }); if (error) throw error; },
+async reportChat(cid, reason, note) { const { error } = await this.sb.rpc('report_conversation', { cid: +cid, p_reason: reason, p_note: note || '' }); if (error) throw error; },
+async chatReports() { const { data, error } = await this.sb.from('chat_reports').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw error; return data; },
+async setReportStatus(id, status) { const { error } = await this.sb.from('chat_reports').update({ status }).eq('id', id); if (error) throw error; }
+});
+Object.assign(Demo, {   // הדגמה: הכול בדפדפן
+_other(d, cid) { const me = this.user(), c = (d.convs || []).find(x => x.id === +cid); if (!c || ![c.buyer_id, c.seller_id].includes(me.id)) throw new Error('no access'); return [me.id, c.buyer_id === me.id ? c.seller_id : c.buyer_id]; },
+async blockState(cid) { const d = this.db(), [me, o] = this._other(d, cid), b = d.blocks || []; return b.some(x => x[0] === me && x[1] === o) ? 'me' : b.some(x => x[0] === o && x[1] === me) ? 'them' : null; },
+async setBlock(cid, on) { const d = this.db(), [me, o] = this._other(d, cid); d.blocks = (d.blocks || []).filter(x => !(x[0] === me && x[1] === o)); if (on) d.blocks.push([me, o]); this.save(d); },
+async reportChat(cid, reason, note) { const d = this.db(), [me, o] = this._other(d, cid); d.reports = d.reports || [];
+const snapshot = (d.msgs || []).filter(m => m.conversation_id === +cid).slice(-30).map(m => ({ from: m.sender_id === me ? 'reporter' : 'reported', body: m.body, at: m.created_at }));
+d.reports.unshift({ id: d.seq++, conversation_id: +cid, reporter_id: me, reported_id: o, reason, note: (note || '').slice(0, 500), snapshot, status: 'open', created_at: new Date().toISOString() }); this.save(d); },
+async chatReports() { return this.db().reports || []; },
+async setReportStatus(id, status) { const d = this.db(), r = (d.reports || []).find(x => x.id === +id); if (r) { r.status = status; this.save(d); } }
+});
+const _demoSend = Demo.sendMessage;
+Demo.sendMessage = async function (cid, body) { if (await this.blockState(cid)) throw new Error('blocked'); return _demoSend.call(this, cid, body); };
+async function chatTools(cid) {   // נקרא מ-openChat / renderChat
+const host = $('#chatTools'), f = $('#chatForm'); if (!host || !Backend.blockState) return;
+let st = null; try { st = await Backend.blockState(cid); } catch (e) { return; }
+host.innerHTML = `<button type="button" class="tl" data-chat-block="${st === 'me' ? 0 : 1}"><i class="ti ${st === 'me' ? 'ti-lock-open' : 'ti-ban'}"></i>${st === 'me' ? 'ביטול חסימה' : 'חסימה'}</button><button type="button" class="tl" data-chat-report><i class="ti ti-flag"></i>דיווח</button>`;
+let note = $('#chatBlockNote');
+if (st) { if (!note) { note = document.createElement('p'); note.id = 'chatBlockNote'; note.className = 'chat-block-note'; f.before(note); }
+note.innerHTML = `<i class="ti ti-ban"></i>${st === 'me' ? 'חסמת את המשתמש הזה. הוא לא יכול לשלוח לך הודעות.' : 'אי אפשר לשלוח הודעות בשיחה הזו.'}`; }
+else if (note) note.remove();
+f.hidden = !!st;
+}
+function reportFormHTML() {
+return `<form class="chat-report" id="chatReport"><b>דיווח למנהל האתר</b>
+<label><span>מה קרה?</span><select name="reason" required>${Object.entries(REPORT_REASONS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+<label><span>פרטים (לא חובה)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+<p class="sm">עם הדיווח יישלחו למנהל עד 30 ההודעות האחרונות בשיחה, כדי שיוכל לבדוק. אם יש סכנה מיידית — פנו למשטרה (100).</p>
+<div class="tv-actions"><button class="btn btn-primary" type="submit"><i class="ti ti-flag"></i>שליחת הדיווח</button><button class="btn btn-line" type="button" data-report-cancel>ביטול</button></div></form>`;
+}
+document.addEventListener('click', async e => {
+const t = e.target;
+const bl = t.closest('[data-chat-block]');
+if (bl && MSG.cid) { const on = bl.dataset.chatBlock === '1';
+if (on && !confirm('לחסום את המשתמש? הוא לא יוכל לשלוח לך הודעות או לפתוח איתך שיחה חדשה. אפשר לבטל בכל רגע.')) return;
+try { await Backend.setBlock(MSG.cid, on); toast(on ? 'המשתמש נחסם' : 'החסימה בוטלה'); chatTools(MSG.cid); } catch (ex) { toast('הפעולה נכשלה. נסו שוב.'); } return; }
+if (t.closest('[data-chat-report]') && MSG.cid) { if ($('#chatReport')) return; $('#chatForm').insertAdjacentHTML('beforebegin', reportFormHTML()); $('#chatReport select').focus(); return; }
+if (t.closest('[data-report-cancel]')) { $('#chatReport')?.remove(); return; }
+const rd = t.closest('[data-rep-status]'); if (rd) { try { await Backend.setReportStatus(rd.dataset.repId, rd.dataset.repStatus); renderAdmin(); } catch (ex) { toast('העדכון נכשל'); } return; }
+});
+document.addEventListener('submit', async e => {
+if (e.target.id !== 'chatReport') return; e.preventDefault();
+const f = e.target, b = $('button[type=submit]', f); b.disabled = true;
+try { await Backend.reportChat(MSG.cid, f.reason.value, f.note.value.trim()); f.outerHTML = '<p class="chat-block-note ok"><i class="ti ti-check"></i>הדיווח נשלח. תודה! נבדוק אותו בהקדם. אפשר גם לחסום את המשתמש.</p>'; }
+catch (ex) { b.disabled = false; toast(/too many/.test(ex.message) ? 'שלחת הרבה דיווחים היום. נסו שוב מחר.' : 'הדיווח לא נשלח. נסו שוב.'); }
+});
+ADM_TABS.push(['reports', 'דיווחים', 'ti-flag']);
+ADM_RENDER.reports = async () => {
+const list = await Backend.chatReports(), open = list.filter(r => r.status === 'open');
+const item = r => `<article class="adm-item rep-item${r.status === 'open' ? '' : ' done'}"><div class="adm-main">
+<b><i class="ti ti-flag"></i> ${escH(REPORT_REASONS[r.reason] || r.reason)} <small>· ${fmtDate(r.created_at)}${r.status === 'open' ? '' : ' · טופל'}</small></b>
+${r.note ? `<p>${escH(r.note)}</p>` : ''}
+<details><summary>ההודעות שצורפו (${r.snapshot.length})</summary><div class="rep-snap">${r.snapshot.map(m => `<p class="${m.from}"><b>${m.from === 'reporter' ? 'המדווח' : 'המדוּוח'}:</b> ${escH(m.body)}</p>`).join('') || '<p class="tv-hint">אין הודעות</p>'}</div></details>
+<small class="tv-hint">מזהה המשתמש המדוּוח: ${escH(String(r.reported_id || '—'))}</small></div>
+<div class="adm-acts"><button class="btn ${r.status === 'open' ? 'btn-primary' : 'btn-line'}" data-rep-status="${r.status === 'open' ? 'handled' : 'open'}" data-rep-id="${r.id}">${r.status === 'open' ? '<i class="ti ti-check"></i>טופל' : 'פתיחה מחדש'}</button></div></article>`;
+return `<h2 class="acc-h2"><i class="ti ti-flag"></i> דיווחים על שיחות <small>${open.length} פתוחים</small></h2>
+<p class="tv-hint">משתמשים מדווחים מתוך הצ׳אט. עם כל דיווח מצורפות עד 30 ההודעות האחרונות. אפשר לחסום משתמש בעמוד "משתמשים ופרימיום" או להוריד את המודעות שלו.</p>
+${list.length ? list.map(item).join('') : '<p class="tv-hint">אין דיווחים.</p>'}`;
+};
 init();
 })();

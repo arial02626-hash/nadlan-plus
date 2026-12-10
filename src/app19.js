@@ -26,7 +26,7 @@ function admListingHTML(l, actions) {
   return `<article class="adm-item" data-lid="${l.id}">
     <div class="adm-photos">${(l.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${l.video ? `<video data-vid="${escH(l.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
     <div class="adm-main"><b>${escH(l.street)}, ${escH(l.hood ? l.hood + ', ' : '')}${escH(l.city)}</b>
-      <span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : 'מסחרי' + (l.kind ? ' · ' + escH(l.kind) : '')}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
+      <span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : l.mode === 'business' ? 'עסק למכירה' : 'מסחרי'}${l.kind ? ' · ' + escH(l.kind) : ''}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
       ${l.description ? `<p class="adm-desc">${escH(l.description)}</p>` : ''}
       <small>מפרסם: ${escH(o.full_name || '—')} · ${ROLE_LABEL[o.role] || ''}${o.company ? ' · ' + escH(o.company) : ''}${o.role === 'broker' ? ` · רישיון ${escH(o.license_no || 'חסר!')}` : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(l.updated_at)}</small>
       <span class="st st-${l.status}">${STATUS_LABEL[l.status]}</span>${l.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(l.reject_reason)}</small>` : ''}</div>

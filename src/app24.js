@@ -25,13 +25,13 @@ async function startChat(kind, id, title) {
   const u = Backend.user();
   if (!u) { closeDlg(); openAuth({ title: 'כדי לשלוח הודעה — נכנסים (חצי דקה)', next: 'msg:' + kind + ':' + id }); return; }
   try { const cid = await Backend.startConversation(kind, id); openChat(cid); }
-  catch (e) { toast(/own/.test(e.message) ? 'זו המודעה שלך 🙂' : /not found/.test(e.message) ? 'המודעה כבר לא באוויר' : 'לא הצלחנו לפתוח שיחה. נסו שוב.'); }
+  catch (e) { toast(/own/.test(e.message) ? 'זו המודעה שלך 🙂' : /blocked/.test(e.message) ? 'אי אפשר לשלוח הודעה למפרסם הזה.' : /not found/.test(e.message) ? 'המודעה כבר לא באוויר' : 'לא הצלחנו לפתוח שיחה. נסו שוב.'); }
 }
 async function openChat(cid) {
   const convs = await Backend.conversations(), c = convs.find(x => String(x.id) === String(cid)); if (!c) return;
   MSG.cid = c.id;
   openDlg('html', { html: `<div class="chat">
-      <div class="chat-head"><span class="chat-ic"><i class="ti ${KIND_ICON[c.kind]}"></i></span><div><h3 id="dlgTitle">${escH(c.other_name)}</h3><small>${c.mine === 'seller' ? 'פונה על המודעה שלך: ' : ''}${escH(c.title)}</small></div></div>
+      <div class="chat-head"><span class="chat-ic"><i class="ti ${KIND_ICON[c.kind]}"></i></span><div><h3 id="dlgTitle">${escH(c.other_name)}</h3><small>${c.mine === 'seller' ? 'פונה על המודעה שלך: ' : ''}${escH(c.title)}</small></div><div class="chat-tools" id="chatTools"></div></div>
       <div class="chat-body" id="chatBody" aria-live="polite"></div>
       <form class="chat-form" id="chatForm"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="כתבו הודעה…" aria-label="הודעה" required></textarea><button class="btn btn-primary" type="submit" aria-label="שליחה"><i class="ti ti-send"></i></button></form>
       <p class="chat-note"><i class="ti ti-shield-lock"></i>רק אתם והצד השני רואים את השיחה. אל תשלחו מקדמה לפני שראיתם את ${c.kind === 'car' ? 'הרכב' : 'הנכס'} ובדקתם מסמכים.</p></div>`,
@@ -42,10 +42,10 @@ async function openChat(cid) {
       f.addEventListener('submit', async e => {
         e.preventDefault(); const v = inp.value.trim(); if (!v) return;
         const b = $('button', f); b.disabled = true;
-        try { await Backend.sendMessage(MSG.cid, v); inp.value = ''; inp.style.height = ''; await renderChat(); } catch (ex) { toast('ההודעה לא נשלחה. נסו שוב.'); }
+        try { await Backend.sendMessage(MSG.cid, v); inp.value = ''; inp.style.height = ''; await renderChat(); } catch (ex) { toast(/blocked|row-level/.test(ex.message || '') ? 'אי אפשר לשלוח הודעות בשיחה הזו.' : 'ההודעה לא נשלחה. נסו שוב.'); if (typeof chatTools === 'function') chatTools(MSG.cid); }
         b.disabled = false; inp.focus();
       });
-      renderChat(); setTimeout(() => inp.focus(), 50);
+      renderChat(); if (typeof chatTools === 'function') chatTools(c.id); setTimeout(() => inp.focus(), 50);
     } });
 }
 async function renderChat() {

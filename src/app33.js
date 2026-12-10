@@ -21,6 +21,20 @@ const smartFind = (hay, t) => { const w = x => x.length > 2 ? hay.includes(x) : 
   if (w(t)) return t; if (t.length >= 3 && /^[ובלמהש]/.test(t) && w(t.slice(1))) return t.slice(1); if (t.length >= 4 && /^[ובלמהש]{2}/.test(t) && w(t.slice(2))) return t.slice(2); return ''; };
 const smartTokIn = (hay, t) => !!smartFind(hay, t);
 const smartHay = l => (l.street + ' ' + l.hood + ' ' + l.city + ' ' + (l.kind || '')).replace(/-/g, ' ');
+// סוגי נכסים מטקסט חופשי (אריאל, 10.12.2026): [סוג באתר, איך כותבים, קבוצה h=מגורים c=מסחרי b=עסק]. הספציפי קודם
+const SMART_KINDS = [
+  ['מגרש מסחרי', /מגרש\s+מסחרי/, 'c'], ['קרקע חקלאית', /קרקע\s+חקלאית/, 'c'], ['בניין משרדים', /בני?ין\s+משרדים/, 'c'], ['אולם תצוגה', /אולם\s+תצוגה/, 'c'],
+  ['חלל עבודה משותף', /חלל\s+עבודה|קו-?וורקינג|co-?working/, 'c'], ['מבנה תעשייה', /מבנה\s+תעשי|מפעל|תעשייה/, 'c'], ['לוגיסטיקה', /לוגיסטי|מרלו"ג/, 'c'],
+  ['מלון / אירוח', /מלון|צימר|אכסני/, 'c'], ['קליניקה', /קליניק/, 'c'], ['חניון', /חניון/, 'c'],
+  ['זכיינות', /זכיינ|פרנצ'?ייז/, 'b'], ['יופי וטיפוח', /מספר[הת]|קוסמטיק|מכון יופי|ציפורניים/, 'b'], ['כושר וספורט', /מכון כושר|חדר כושר|סטודיו (?:ל)?(?:כושר|פילאטיס|יוגה)/, 'b'],
+  ['מזון ומשקאות', /מאפי|פיצרי|גלידרי|קיוסק|מכולת/, 'b'], ['אונליין / אינטרנט', /אונליין|אתר אינטרנט|חנות אינטרנטית/, 'b'], ['חינוך וחוגים', /גן ילדים|חוגים|מעון/, 'b'],
+  ['מסעדה / בית קפה', /מסעד|בית קפה|בר(?=\s)/, 'b'], ['חנות / קמעונאות', /חנות/, 'b'],
+  ['מסעדה / בית קפה', /מסעד|בית קפה/, 'c'], ['משרד', /משרד/, 'c'], ['חנות', /חנות|חנויות/, 'c'], ['מחסן', /מחסן/, 'c'],
+  ['דירת גן', /דיר(?:ת|ות)\s+גן/, 'h'], ['גג / פנטהאוז', /פנטהאוז|פנטהאוס|דירת\s+גג|דירות\s+גג/, 'h'], ['טריפלקס', /טריפלקס/, 'h'], ['דופלקס', /דופלקס/, 'h'],
+  ['סטודיו / לופט', /סטודיו|לופט/, 'h'], ['יחידת דיור', /יחידת\s+דיור|יח"ד/, 'h'], ['דו משפחתי', /דו[ -]?משפחת/, 'h'],
+  ['בית פרטי / קוטג׳', /קוטג'?|בית\s+פרטי|בתים\s+פרטיים|וילה|וילות/, 'h'], ['משק / נחלה', /נחלה|משק(?:\s+חקלאי)?(?=\s)/, 'h'], ['מגרש', /מגרש|קרקע/, 'h'],
+  ['דיור מוגן', /דיור\s+מוגן/, 'h'], ['בניין מגורים', /בני?ין\s+(?:מגורים|שלם)/, 'h']
+];
 let SMART_CACHE = { k: null, v: null };
 function smartParse(raw) {
   const key = raw + '|' + LISTINGS.length + '|' + S.mode;
@@ -29,7 +43,7 @@ function smartParse(raw) {
   SMART_ALIAS.forEach(([re, to]) => { t = t.replace(re, to); });
   Object.entries(SMART_NUMW).forEach(([w, n]) => { t = t.replace(new RegExp(`(^|\\s)${w}(?=\\s)`, 'g'), `$1${n}`); });
   t = t.replace(/(\d+)\s*וחצי/g, (m, n) => (+n + 0.5) + '');
-  const p = { mode: null, sub: null, rooms: null, price: null, size: null, feats: [], place: [], said: [] };
+  const p = { mode: null, sub: null, kind: null, rooms: null, price: null, size: null, feats: [], place: [], said: [] };
   const cut = m => { t = t.replace(m, ' '); };
   // סוג
   const isHome = /דיר|בית|פנטהאוז|דופלקס|גן(?=\s)/.test(t);
@@ -37,12 +51,18 @@ function smartParse(raw) {
   if (/למכירה|לקנות|קנייה|מכירה/.test(t)) p.mode = 'buy';
   if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : 'rent'; p.mode = 'commercial'; }
   if (/עסק(?:ים)?\s+למכירה|זכיינות|מכירת עסק/.test(t)) { p.mode = 'business'; p.sub = null; }
+  { const bizCtx = p.mode === 'business' || (!p.mode && S.mode === 'business');   // סוג נכס
+    const k = SMART_KINDS.find(([, re, g]) => (g !== 'b' || bizCtx) && (g !== 'c' || !bizCtx) && re.test(t));
+    if (k) { p.kind = k[0]; t = t.replace(k[1], ' ');
+      if (k[2] === 'h' && nonRes(p.mode || S.mode)) p.mode = 'buy';
+      if (k[2] === 'c' && p.mode !== 'commercial') { p.sub = p.mode === 'buy' ? 'sale' : p.mode === 'rent' ? 'rent' : S.sub; p.mode = 'commercial'; } } }
   if (!p.mode && isHome && nonRes(S.mode)) p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
   // חדרים
   let m = t.match(/(\d+(?:\.5)?)\s*(?:-|עד|או)\s*(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים)/);
   if (m) { p.rooms = [+m[1], +m[2]]; cut(m[0]); }
   else if ((m = t.match(/(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים|חדר(?=\s))/))) { p.rooms = [+m[1], +m[1]]; cut(m[0]); }
   else if ((m = t.match(/דירת\s+(\d(?:\.5)?)(?!\d)/))) { p.rooms = [+m[1], +m[1]]; cut(m[0]); }
+  if (p.rooms && !p.mode && nonRes(S.mode)) p.mode = 'buy';   // מספר חדרים = מגורים
   // שטח
   const sz = '(\\d{2,4})\\s*(?:מ"ר|מ\'ר|מטר(?:ים)?|מר(?=\\s))';
   if ((m = t.match(new RegExp('בין\\s*(\\d{2,4})\\s*(?:ל-?|עד)\\s*' + sz)))) { p.size = [+m[1], +m[2]]; cut(m[0]); }
@@ -74,7 +94,8 @@ function smartApply(p, raw) {
   if (p.mode && (p.mode !== S.mode || (p.mode === 'commercial' && p.sub && p.sub !== S.sub))) {
     if (p.mode === 'commercial' && p.sub) { S.sub = p.sub; $$('#subWrap [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === p.sub)); }
     setMode(p.mode);
-  } else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
+  } else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }
+  S.kind = p.kind && kindsFor(S.mode).includes(p.kind) ? p.kind : ''; if (typeof fillKindSel === 'function') fillKindSel();   // סוג נכס מהחיפוש (או ניקוי)   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
   if (p.rooms && !nonRes(S.mode)) {
     const b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r)); S.rooms.clear();
     for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) S.rooms.add(b(r));
@@ -88,6 +109,7 @@ function smartApply(p, raw) {
 function smartChipsHTML(p) {
   const out = [], R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u);
   if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
+  if (p.kind) out.push(p.kind);
   if (p.place.length) out.push(p.place.join(' '));
   if (p.rooms) out.push(p.rooms[0] === p.rooms[1] ? `${p.rooms[0]} חדרים` : `${p.rooms[0]}–${p.rooms[1]} חדרים`);
   if (p.price) out.push(p.price[1] ? (p.price[0] ? `${f(p.price[0])}–${f(p.price[1])}` : `עד ${f(p.price[1])}`) : `מ-${f(p.price[0])}`);

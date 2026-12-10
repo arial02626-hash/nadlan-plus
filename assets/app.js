@@ -3174,19 +3174,25 @@ async allCars(status) { let q = this.sb.from('car_listings').select('*, owner:pr
 async setCarStatus(id, status, reason) { const { error } = await this.sb.from('car_listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
 async myProjects() { const { data, error } = await this.sb.from('projects').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async saveProject(row) {
-const { id, status, owner, unitCount, ...fields } = row;
+const { id, status, owner, unitCount, ...fields } = row, old = await this._oldRow('projects', id);
 const q = id ? this.sb.from('projects').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('projects').insert(fields);
-const { data, error } = await q.select().single(); if (error) throw error; return data;
+const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
 },
-async removeProject(id) { const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
+async removeProject(id) {
+const old = await this._oldRow('projects', id), units = await this.projectUnits(id).catch(() => []);
+const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error;
+await this._rmFiles([...this._files(old), ...units.map(u => u.plan).filter(Boolean)]);
+},
 async projectUnits(pid) { const { data, error } = await this.sb.from('units').select('*').eq('project_id', pid); if (error) throw error; return data; },
 async saveUnits(pid, rows) {
+const oldPlans = (await this.projectUnits(pid).catch(() => [])).map(u => u.plan).filter(Boolean);
 const keep = rows.filter(r => r.id).map(r => r.id);
 let q = this.sb.from('units').delete().eq('project_id', pid); if (keep.length) q = q.not('id', 'in', `(${keep.join(',')})`);
 const { error: e1 } = await q; if (e1) throw e1;
 const upd = rows.filter(r => r.id), ins = rows.filter(r => !r.id).map(({ id, ...r }) => ({ ...r, project_id: pid }));
 for (const { id, updated_at, project_id, ...r } of upd) { const { error } = await this.sb.from('units').update(r).eq('id', id); if (error) throw error; }   // id נוצר אוטומטית — לא שולחים אותו ב-upsert
 if (ins.length) { const { error } = await this.sb.from('units').insert(ins); if (error) throw error; }
+const now = new Set(rows.map(r => r.plan).filter(Boolean)); await this._rmFiles(oldPlans.filter(u => !now.has(u)));   // תוכניות של דירות שנמחקו/הוחלפו
 },
 async setUnitStatus(id, status) { const { error } = await this.sb.from('units').update({ status }).eq('id', id); if (error) throw error; },
 async publicProjects() {
@@ -4263,7 +4269,7 @@ sec.innerHTML = `<div class="prj-acc-head"><h2 class="acc-h2"><i class="ti ti-bu
 ${list.length ? `<div class="acc-list">${list.map((p, i) => { const us = units[i], av = us.filter(x => x.status === 'available').length;
 return `<article class="acc-row"><div class="acc-ph"><i class="ti ti-building"></i></div><div class="acc-main"><b>${escH(p.name)}</b><span>${escH(p.city)} · ${us.length} דירות · ${av} פנויות</span>
 <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.status === 'rejected' && p.reject_reason ? `<small class="tv-err">סיבה: ${escH(p.reject_reason)}</small>` : ''}</div>
-<div class="acc-btns"><button class="tl" data-prj-units="${p.id}"><i class="ti ti-table"></i>דירות ומצב</button><button class="tl" data-prj-edit="${p.id}"><i class="ti ti-pencil"></i>פרטי הפרויקט</button>${p.status === 'approved' ? `<button class="tl" data-prj-view="p${p.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}</div></article>`; }).join('')}</div>`
+<div class="acc-btns"><button class="tl" data-prj-units="${p.id}"><i class="ti ti-table"></i>דירות ומצב</button><button class="tl" data-prj-edit="${p.id}"><i class="ti ti-pencil"></i>פרטי הפרויקט</button>${p.status === 'approved' ? `<button class="tl" data-prj-view="p${p.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${p.status !== 'removed' ? `<button class="tl" data-prj-remove="${p.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : ''}</div></article>`; }).join('')}</div>`
 : '<p class="tv-hint">עוד אין פרויקטים. פותחים פרויקט, מוסיפים את הדירות, ומעדכנים מה פנוי ומה נמכר — הגולשים רואים את זה מיד.</p>'}
 <div id="prjEditor"></div>`;
 const grid = $('.acc-grid', root); if (grid) grid.after(sec); else root.append(sec);
@@ -4390,6 +4396,7 @@ const ul = t.closest('[data-unit-lead]'); if (ul && p) { openUnitLead(p.units.fi
 const um = t.closest('[data-unit-mort]'); if (um && p) { const u = p.units.find(x => String(x.id) === um.dataset.unitMort), m = $('#mAmt'); closeDlg(); if (m) { m.value = Math.round(u.price * .75 / 50000) * 50000; m.dispatchEvent(new Event('input', { bubbles: true })); } goTo('calc'); toast('סכום ההלוואה הוגדר ל-75% ממחיר הדירה'); return; }
 if (t.closest('[data-prj-new]')) { openProjectEditor(); return; }
 const pe = t.closest('[data-prj-edit]'); if (pe) { openProjectEditor(pe.dataset.prjEdit); return; }
+const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? הדירות והתמונות שלו יימחקו מהתצוגה.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
 const pu = t.closest('[data-prj-units]'); if (pu) { openUnitsEditor(pu.dataset.prjUnits); return; }
 const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
 if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }

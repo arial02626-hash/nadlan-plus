@@ -195,7 +195,7 @@ async function renderMyProjects(root) {
     ${list.length ? `<div class="acc-list">${list.map((p, i) => { const us = units[i], av = us.filter(x => x.status === 'available').length;
       return `<article class="acc-row"><div class="acc-ph"><i class="ti ti-building"></i></div><div class="acc-main"><b>${escH(p.name)}</b><span>${escH(p.city)} · ${us.length} דירות · ${av} פנויות</span>
         <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.status === 'rejected' && p.reject_reason ? `<small class="tv-err">סיבה: ${escH(p.reject_reason)}</small>` : ''}</div>
-        <div class="acc-btns"><button class="tl" data-prj-units="${p.id}"><i class="ti ti-table"></i>דירות ומצב</button><button class="tl" data-prj-edit="${p.id}"><i class="ti ti-pencil"></i>פרטי הפרויקט</button>${p.status === 'approved' ? `<button class="tl" data-prj-view="p${p.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}</div></article>`; }).join('')}</div>`
+        <div class="acc-btns"><button class="tl" data-prj-units="${p.id}"><i class="ti ti-table"></i>דירות ומצב</button><button class="tl" data-prj-edit="${p.id}"><i class="ti ti-pencil"></i>פרטי הפרויקט</button>${p.status === 'approved' ? `<button class="tl" data-prj-view="p${p.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${p.status !== 'removed' ? `<button class="tl" data-prj-remove="${p.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : ''}</div></article>`; }).join('')}</div>`
       : '<p class="tv-hint">עוד אין פרויקטים. פותחים פרויקט, מוסיפים את הדירות, ומעדכנים מה פנוי ומה נמכר — הגולשים רואים את זה מיד.</p>'}
     <div id="prjEditor"></div>`;
   const grid = $('.acc-grid', root); if (grid) grid.after(sec); else root.append(sec);
@@ -326,6 +326,7 @@ function initProjects() {
     const um = t.closest('[data-unit-mort]'); if (um && p) { const u = p.units.find(x => String(x.id) === um.dataset.unitMort), m = $('#mAmt'); closeDlg(); if (m) { m.value = Math.round(u.price * .75 / 50000) * 50000; m.dispatchEvent(new Event('input', { bubbles: true })); } goTo('calc'); toast('סכום ההלוואה הוגדר ל-75% ממחיר הדירה'); return; }
     if (t.closest('[data-prj-new]')) { openProjectEditor(); return; }
     const pe = t.closest('[data-prj-edit]'); if (pe) { openProjectEditor(pe.dataset.prjEdit); return; }
+    const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? הדירות והתמונות שלו יימחקו מהתצוגה.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
     const pu = t.closest('[data-prj-units]'); if (pu) { openUnitsEditor(pu.dataset.prjUnits); return; }
     const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
     if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }

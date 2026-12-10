@@ -274,19 +274,25 @@ const Live = {
   // פרויקטים ודירות (004_projects_units.sql)
   async myProjects() { const { data, error } = await this.sb.from('projects').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async saveProject(row) {
-    const { id, status, owner, unitCount, ...fields } = row;
+    const { id, status, owner, unitCount, ...fields } = row, old = await this._oldRow('projects', id);
     const q = id ? this.sb.from('projects').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('projects').insert(fields);
-    const { data, error } = await q.select().single(); if (error) throw error; return data;
+    const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
   },
-  async removeProject(id) { const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
+  async removeProject(id) {
+    const old = await this._oldRow('projects', id), units = await this.projectUnits(id).catch(() => []);
+    const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error;
+    await this._rmFiles([...this._files(old), ...units.map(u => u.plan).filter(Boolean)]);
+  },
   async projectUnits(pid) { const { data, error } = await this.sb.from('units').select('*').eq('project_id', pid); if (error) throw error; return data; },
   async saveUnits(pid, rows) {
+    const oldPlans = (await this.projectUnits(pid).catch(() => [])).map(u => u.plan).filter(Boolean);
     const keep = rows.filter(r => r.id).map(r => r.id);
     let q = this.sb.from('units').delete().eq('project_id', pid); if (keep.length) q = q.not('id', 'in', `(${keep.join(',')})`);
     const { error: e1 } = await q; if (e1) throw e1;
     const upd = rows.filter(r => r.id), ins = rows.filter(r => !r.id).map(({ id, ...r }) => ({ ...r, project_id: pid }));
     for (const { id, updated_at, project_id, ...r } of upd) { const { error } = await this.sb.from('units').update(r).eq('id', id); if (error) throw error; }   // id נוצר אוטומטית — לא שולחים אותו ב-upsert
     if (ins.length) { const { error } = await this.sb.from('units').insert(ins); if (error) throw error; }
+    const now = new Set(rows.map(r => r.plan).filter(Boolean)); await this._rmFiles(oldPlans.filter(u => !now.has(u)));   // תוכניות של דירות שנמחקו/הוחלפו
   },
   async setUnitStatus(id, status) { const { error } = await this.sb.from('units').update({ status }).eq('id', id); if (error) throw error; },
   async publicProjects() {

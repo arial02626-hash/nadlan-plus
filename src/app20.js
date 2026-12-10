@@ -93,13 +93,13 @@ function openCar(id) {
     <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
       <div class="car-price num">₪${nf.format(c.price)}</div>
       <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
-      ${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof carMapHTML === 'function' ? carMapHTML(c) : ''}
+      ${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}
       ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
       ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
       ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
       <p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. NexIL לא בודקת את הרכבים.</p>
       <div class="tv-actions"><button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים למוכר</button>
-      <button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>`, after() { if (typeof mountCarMap === 'function') mountCarMap(c); } });
+      <button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>` });
 }
 function openCarLead(c, kind) {
   const t = kind === 'loan' ? 'בקשת הצעת מימון לרכב' : `פנייה למוכר: ${c.make} ${c.model} ${c.year}`;

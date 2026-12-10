@@ -42,7 +42,6 @@ async function openCarEditor(id) {
       <div class="adv-2"><label><span>מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="500" max="99999999" required value="${v('price')}"></label>
       <label><span>עיר *</span><input name="city" required maxlength="40" list="carCities" value="${v('city')}"></label></div>
       <datalist id="carCities">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
-      ${typeof carLocHTML === 'function' ? carLocHTML(c) : ''}
       <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label></fieldset>
     <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
       <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>מקדימה, מאחור, מהצד ומבפנים. מומלץ לטשטש את לוחית הרישוי אם לא רוצים שתופיע.</span></label></fieldset>
@@ -52,7 +51,7 @@ async function openCarEditor(id) {
     <label class="chk"><input type="checkbox" name="consent" required><span>הרכב שלי או שאני מורשה למכור אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
     <div class="form-err" role="alert" hidden></div>
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${c ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
-  const f = $('#carForm'), valid = bindValidation(f); if (typeof initCarLoc === 'function') initCarLoc(f, c);
+  const f = $('#carForm'), valid = bindValidation(f);
   renderEditorPhotos(); renderEditorVideo();
   $('#lstFiles').addEventListener('change', async e => {
     const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
@@ -78,7 +77,7 @@ async function openCarEditor(id) {
     b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
     try {
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
-      row.photos = [...ACC.keptPhotos, ...up]; if (c) row.id = c.id; if (typeof carLocRow === 'function') Object.assign(row, carLocRow(f));
+      row.photos = [...ACC.keptPhotos, ...up]; if (c) row.id = c.id;
       row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
       await Backend.saveCar(row); ACC.editing = null; ACC.kind = 'home'; toast('מודעת הרכב נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
     } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }

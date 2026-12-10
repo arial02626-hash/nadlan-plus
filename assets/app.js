@@ -338,7 +338,7 @@ ${shrBtn('l', l.id)}
 <button class="cmp" aria-label="הוספה להשוואה" title="הוספה להשוואה" aria-pressed="${S.cmp.includes(l.id)}" data-cmp="${l.id}"><i class="ti ti-scale"></i></button>
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
-<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
+${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
 <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></article>`;
 }
 const SORTS = { new: (a, b) => a.days - b.days, match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
@@ -615,6 +615,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
@@ -3289,7 +3290,7 @@ const n = Number(r.id) || 1;
 return { id: 'uc' + r.id, user: true, make: r.make, model: r.model, year: r.year, hand: r.hand != null ? r.hand : 1, km: r.km || 0, price: r.price, city: r.city,
 body: r.body || 'family', fuel: r.fuel || '', gear: r.gear || '', plate: r.plate || '', description: r.description || '', color: CAR_COLORS[n % CAR_COLORS.length],
 days: daysAgo(r.updated_at || r.approved_at), premium: r.premium ? 1 : 0, photos: (r.photos || []).filter(Boolean), video: r.video || null,
-company: r.company || '', owner_role: r.owner_role || '', lat: r.lat != null ? +r.lat : null, lng: r.lng != null ? +r.lng : null, loc_exact: !!r.loc_exact };
+company: r.company || '', owner_role: r.owner_role || '' };
 }
 async function loadUserCars() {
 if (typeof CAR_LISTINGS === 'undefined') return;
@@ -3772,13 +3773,13 @@ openDlg('html', { wide: true, html: `<div class="car-dlg">${carGallery(c)}
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
 <div class="car-price num">₪${nf.format(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
-${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof carMapHTML === 'function' ? carMapHTML(c) : ''}
+${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
 ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
 <p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. NexIL לא בודקת את הרכבים.</p>
 <div class="tv-actions"><button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים למוכר</button>
-<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>`, after() { if (typeof mountCarMap === 'function') mountCarMap(c); } });
+<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>` });
 }
 function openCarLead(c, kind) {
 const t = kind === 'loan' ? 'בקשת הצעת מימון לרכב' : `פנייה למוכר: ${c.make} ${c.model} ${c.year}`;
@@ -4050,7 +4051,6 @@ ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <div class="adv-2"><label><span>מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="500" max="99999999" required value="${v('price')}"></label>
 <label><span>עיר *</span><input name="city" required maxlength="40" list="carCities" value="${v('city')}"></label></div>
 <datalist id="carCities">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
-${typeof carLocHTML === 'function' ? carLocHTML(c) : ''}
 <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label></fieldset>
 <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>מקדימה, מאחור, מהצד ומבפנים. מומלץ לטשטש את לוחית הרישוי אם לא רוצים שתופיע.</span></label></fieldset>
@@ -4060,7 +4060,7 @@ ${typeof carLocHTML === 'function' ? carLocHTML(c) : ''}
 <label class="chk"><input type="checkbox" name="consent" required><span>הרכב שלי או שאני מורשה למכור אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
 <div class="form-err" role="alert" hidden></div>
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${c ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
-const f = $('#carForm'), valid = bindValidation(f); if (typeof initCarLoc === 'function') initCarLoc(f, c);
+const f = $('#carForm'), valid = bindValidation(f);
 renderEditorPhotos(); renderEditorVideo();
 $('#lstFiles').addEventListener('change', async e => {
 const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
@@ -4086,7 +4086,7 @@ if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.
 b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
 try {
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
-row.photos = [...ACC.keptPhotos, ...up]; if (c) row.id = c.id; if (typeof carLocRow === 'function') Object.assign(row, carLocRow(f));
+row.photos = [...ACC.keptPhotos, ...up]; if (c) row.id = c.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
 await Backend.saveCar(row); ACC.editing = null; ACC.kind = 'home'; toast('מודעת הרכב נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
@@ -5600,44 +5600,36 @@ return `<h2 class="acc-h2"><i class="ti ti-flag"></i> דיווחים על שיח
 <p class="tv-hint">משתמשים מדווחים מתוך הצ׳אט. עם כל דיווח מצורפות עד 30 ההודעות האחרונות. אם צריך — מורידים את המודעות של המשתמש בלשונית "כל המודעות".</p>
 ${list.length ? list.map(item).join('') : '<p class="tv-hint">אין דיווחים.</p>'}`;
 };
-const CLOC = { map: null, mk: null, set: false };
-function carLocHTML(c) {
-const has = c && c.lat != null;
-return `<div class="loc-pick car-loc"><div class="loc-bar"><b><i class="ti ti-map-pin"></i> איפה אפשר לראות את הרכב? (לא חובה)</b></div>
-<p class="loc-msg sm">${has ? 'המיקום שמור. אפשר לגרור את הסיכה.' : 'מקישים על המפה או גוררים את הסיכה למקום שבו הרכב חונה בדרך כלל.'}</p>
-<div id="carLocMap" class="loc-map" aria-label="מפה לבחירת מיקום הרכב"></div>
-<div class="seg loc-seg"><label class="chk"><input type="radio" name="car_loc_exact" value="0"${c && c.loc_exact ? '' : ' checked'}><span>רק אזור משוער</span></label><label class="chk"><input type="radio" name="car_loc_exact" value="1"${c && c.loc_exact ? ' checked' : ''}><span>מיקום מדויק</span></label>${has ? '<button type="button" class="tl" data-car-loc-clear><i class="ti ti-x"></i>בלי מיקום</button>' : ''}</div></div>`;
+const DEALS = { data: null };
+const dNorm = s => String(s || '').replace(/["'״׳\-–()]/g, ' ').replace(/\s+/g, ' ').trim();
+function dealsFor(l) {
+const D = DEALS.data; if (!D || !l || l.mode !== 'buy' || !l.price || !l.rooms || l.rooms < 2.5) return null;
+if (typeof kindOf === 'function' && !['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס'].includes(kindOf(l))) return null;
+const c = D.cities[l.city]; if (!c) return null;
+const rk = l.rooms >= 5 ? '5' : l.rooms >= 3.75 ? '4' : '3', rl = rk === '5' ? '5 חדרים ומעלה' : rk + ' חדרים';
+let where = l.city, avg = c.r[rk];
+if (l.hood) { const h = dNorm(l.hood), k = Object.keys(c.hoods).find(n => { const m = dNorm(n); return m === h || m.includes(h) || h.includes(m); });
+if (k && c.hoods[k][rk]) { avg = c.hoods[k][rk]; where = 'שכונת ' + k; } }
+if (!avg) return null;
+const diff = l.price / avg - 1, lvl = diff <= -0.07 ? 'low' : diff >= 0.07 ? 'high' : 'mid';
+return { avg, diff, lvl, where, rl };
 }
-function initCarLoc(f, c) {
-const el = $('#carLocMap'); if (!el || !window.L) return;
-CLOC.set = !!(c && c.lat != null);
-const cityPt = () => CITY_CENTER[f.city.value.trim()] || [32.08, 34.78];
-const start = CLOC.set ? [c.lat, c.lng] : cityPt();
-CLOC.map = L.map(el, { zoomControl: true, attributionControl: true }).setView(start, CLOC.set ? 15 : 12);
-addBaseMap(CLOC.map);
-CLOC.mk = L.marker(start, { draggable: true, icon: L.divIcon({ className: '', html: '<div class="loc-pin"><i class="ti ti-car"></i></div>', iconSize: [0, 0] }) }).addTo(CLOC.map);
-const mark = () => { CLOC.set = true; $('.loc-msg', f).textContent = 'המיקום סומן. אפשר לגרור כדי לדייק.'; };
-CLOC.mk.on('dragend', mark);
-CLOC.map.on('click', e => { CLOC.mk.setLatLng(e.latlng); mark(); });
-f.city.addEventListener('change', () => { if (!CLOC.set) { CLOC.map.setView(cityPt(), 12); CLOC.mk.setLatLng(cityPt()); } });
-f.addEventListener('click', e => { if (e.target.closest('[data-car-loc-clear]')) { CLOC.set = false; e.target.closest('[data-car-loc-clear]').remove(); $('.loc-msg', f).textContent = 'המיקום יימחק בשמירה. אפשר לסמן מחדש.'; } });
-setTimeout(() => CLOC.map.invalidateSize(), 200);
+const PC_TXT = { low: ['מתחת לממוצע באזור', 'ti-trending-down'], mid: ['בטווח הממוצע באזור', 'ti-equal'], high: ['מעל הממוצע באזור', 'ti-trending-up'] };
+function priceChipHTML(l) {
+const r = dealsFor(l); if (!r) return '';
+return `<span class="pc-chip ${r.lvl}" title="לעומת ממוצע העסקאות בשנה האחרונה (${r.rl}, ${escH(r.where)})"><i class="ti ${PC_TXT[r.lvl][1]}"></i>${PC_TXT[r.lvl][0]}</span>`;
 }
-function carLocRow(f) {
-if (!CLOC.mk || !CLOC.set) return { lat: null, lng: null, loc_exact: false };
-const p = CLOC.mk.getLatLng(), exact = (new FormData(f)).get('car_loc_exact') === '1', r = v => Math.round(v / .003) * .003;
-const lat = exact ? p.lat : r(p.lat), lng = exact ? p.lng : r(p.lng);
-if (lat < 29 || lat > 34 || lng < 34 || lng > 36.5) return { lat: null, lng: null, loc_exact: false };   // מחוץ לישראל — לא שומרים
-return { lat: +lat.toFixed(6), lng: +lng.toFixed(6), loc_exact: exact };
+function priceCheckHTML(l) {
+const r = dealsFor(l); if (!r) return '';
+const pct = Math.round(Math.abs(r.diff) * 100), v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
+const say = r.lvl === 'mid' ? 'קרוב לממוצע' : `${pct}% ${r.diff < 0 ? 'מתחת' : 'מעל'} לממוצע`;
+return `<div class="pc-box ${r.lvl}"><b><i class="ti ti-scale"></i> בדיקת מחיר: ${say}</b>
+<p class="sm">ממוצע מחירי העסקאות בשנה האחרונה ב${escH(r.where)}, ${r.rl}: <b class="num">${short(r.avg)}</b>. מחיר המודעה: <b class="num">${short(l.price)}</b>.</p>
+<p class="sm pc-src">מקור: <a href="https://www.nadlan.gov.il/" target="_blank" rel="noopener">מאגר מידע נדל״ן של רשות המסים</a>${v}. זו השוואה לממוצע ולא הערכת שמאי — גודל, קומה, מצב ונוף משנים את המחיר.</p></div>`;
 }
-function carMapHTML(c) { return c.lat != null ? `<div class="car-map-wrap"><b class="sm"><i class="ti ti-map-pin"></i> ${c.loc_exact ? 'מיקום הרכב' : 'אזור הרכב (משוער, כ-300 מ׳)'}</b><div id="carMiniMap" class="car-mini-map"></div></div>` : ''; }
-function mountCarMap(c) {
-const el = $('#carMiniMap'); if (!el || !window.L || c.lat == null) return;
-const m = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView([c.lat, c.lng], c.loc_exact ? 15 : 14);
-addBaseMap(m);
-if (c.loc_exact) L.marker([c.lat, c.lng], { icon: L.divIcon({ className: '', html: '<div class="loc-pin"><i class="ti ti-car"></i></div>', iconSize: [0, 0] }) }).addTo(m);
-else L.circle([c.lat, c.lng], { radius: 350, color: 'var(--brand)', weight: 2, fillOpacity: .12 }).addTo(m);
-setTimeout(() => m.invalidateSize(), 200);
-}
+(async () => {
+try { const r = await fetch('data/deals.json', { cache: 'no-cache' }); if (!r.ok) return; DEALS.data = await r.json(); } catch (e) { return; }
+if (typeof renderGrid === 'function') renderGrid();
+})();
 init();
 })();

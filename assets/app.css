@@ -1719,5 +1719,12 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .rep-snap{display:grid;gap:4px;max-height:260px;overflow:auto;padding:8px;border-radius:10px;background:var(--paper)}
 .rep-snap p{margin:0;font-size:.88rem}
 .rep-snap .reported b{color:var(--brand)}
-.car-map-wrap{display:grid;gap:6px;margin:10px 0}
-.car-mini-map{height:200px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.pc-chip{display:inline-flex;align-items:center;gap:4px;width:fit-content;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;margin-bottom:4px}
+.pc-chip.low{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.pc-chip.mid{background:var(--sand);color:var(--ink-2)}
+.pc-chip.high{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink-2)}
+.pc-box{display:grid;gap:4px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--white)}
+.pc-box.low{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.pc-box.high{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.pc-box p{margin:0}
+.pc-src{color:var(--muted);font-size:.78rem}

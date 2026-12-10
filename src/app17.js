@@ -363,7 +363,7 @@ function toSiteCar(r) {
   return { id: 'uc' + r.id, user: true, make: r.make, model: r.model, year: r.year, hand: r.hand != null ? r.hand : 1, km: r.km || 0, price: r.price, city: r.city,
     body: r.body || 'family', fuel: r.fuel || '', gear: r.gear || '', plate: r.plate || '', description: r.description || '', color: CAR_COLORS[n % CAR_COLORS.length],
     days: daysAgo(r.updated_at || r.approved_at), premium: r.premium ? 1 : 0, photos: (r.photos || []).filter(Boolean), video: r.video || null,
-    company: r.company || '', owner_role: r.owner_role || '', lat: r.lat != null ? +r.lat : null, lng: r.lng != null ? +r.lng : null, loc_exact: !!r.loc_exact };
+    company: r.company || '', owner_role: r.owner_role || '' };
 }
 async function loadUserCars() {
   if (typeof CAR_LISTINGS === 'undefined') return;

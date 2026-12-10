@@ -3145,22 +3145,30 @@ const ext = f.type === 'video/webm' ? 'webm' : f.type === 'video/quicktime' ? 'm
 const { error } = await this.sb.storage.from('listing-videos').upload(path, f, { contentType: f.type, upsert: false }); if (error) throw error;
 return this.sb.storage.from('listing-videos').getPublicUrl(path).data.publicUrl;
 },
-async saveListing(row) {
-const { id, status, owner, ...fields } = row;
-const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
-const { data, error } = await q.select().single(); if (error) throw error; return data;
+_files(r) { return r ? [...(r.photos || []), r.video, r.plan].filter(Boolean) : []; },
+async _rmFiles(urls) {
+const by = {};
+urls.forEach(u => { const m = /\/storage\/v1\/object\/public\/(listing-photos|listing-videos)\/([^?#]+)/.exec(String(u)); if (m) (by[m[1]] = by[m[1]] || []).push(decodeURIComponent(m[2])); });
+for (const [b, paths] of Object.entries(by)) { try { const { error } = await this.sb.storage.from(b).remove(paths); if (error) console.warn('ניקוי אחסון', error); } catch (e) { console.warn('ניקוי אחסון', e); } }
 },
-async removeListing(id) { const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
+async _oldRow(table, id) { if (!id) return null; const { data } = await this.sb.from(table).select('*').eq('id', id).maybeSingle(); return data || null; },
+async _afterSave(old, fields) { if (!old) return; const keep = new Set(this._files({ ...old, ...fields })); await this._rmFiles(this._files(old).filter(u => !keep.has(u))); },
+async saveListing(row) {
+const { id, status, owner, ...fields } = row, old = await this._oldRow('listings', id);
+const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
+const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
+},
+async removeListing(id) { const old = await this._oldRow('listings', id); const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
 async publicListings() { const { data, error } = await this.sb.from('public_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
 async allListings(status) { let q = this.sb.from('listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
 async setListingStatus(id, status, reason) { const { error } = await this.sb.from('listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
 async myCars() { const { data, error } = await this.sb.from('car_listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async saveCar(row) {
-const { id, status, owner, ...fields } = row;
+const { id, status, owner, ...fields } = row, old = await this._oldRow('car_listings', id);
 const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('car_listings').insert(fields);
-const { data, error } = await q.select().single(); if (error) throw error; return data;
+const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
 },
-async removeCar(id) { const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; },
+async removeCar(id) { const old = await this._oldRow('car_listings', id); const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
 async publicCars() { const { data, error } = await this.sb.from('public_car_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
 async allCars(status) { let q = this.sb.from('car_listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
 async setCarStatus(id, status, reason) { const { error } = await this.sb.from('car_listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },

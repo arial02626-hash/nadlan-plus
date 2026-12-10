@@ -4,9 +4,9 @@
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = 'ca8a5f7221';
+const VERSION = '7193a983ba';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=ca8a5f7221", "assets/app.js?v=ca8a5f7221", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=7193a983ba", "assets/app.js?v=7193a983ba", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {

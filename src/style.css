@@ -1874,3 +1874,5 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .rep-snap{display:grid;gap:4px;max-height:260px;overflow:auto;padding:8px;border-radius:10px;background:var(--paper)}
 .rep-snap p{margin:0;font-size:.88rem}
 .rep-snap .reported b{color:var(--brand)}
+.car-map-wrap{display:grid;gap:6px;margin:10px 0}
+.car-mini-map{height:200px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}

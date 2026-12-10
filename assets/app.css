@@ -108,6 +108,9 @@ ul{list-style:none}
 .nav a{font-size:1.2rem;padding:.8em 1em;border-radius:14px}
 .nav-close{display:flex!important}
 .hdr-actions .btn-ghost{display:none}
+.hdr-actions{order:-1}
+.hdr-actions .burger{order:-1}
+.hdr .logo{margin-inline-start:auto}
 }
 .nav-close{display:none;position:absolute;top:18px;inset-inline-start:16px;width:44px;height:44px;border-radius:12px;background:#fff;border:1.5px solid var(--line);align-items:center;justify-content:center;font-size:22px}
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--hero-1) 0%,var(--sand) 55%,var(--hero-3) 100%);padding:56px 0 150px;isolation:isolate}
@@ -498,7 +501,7 @@ dialog[open]{animation:pop .3s var(--ease)}
 .holo-big{height:520px}
 .foot-grid{grid-template-columns:1fr 1fr}
 .world{padding:26px;min-height:280px}
-.hdr-actions .btn-primary span{display:none}
+.hdr-actions .btn-primary{padding-inline:1em}
 .hl{font-size:.7rem;padding:7px 10px}
 table{font-size:.8rem}th,td{padding-inline:3px}
 .floor-info{top:auto;bottom:38px;inset-inline:12px;width:auto;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1704,3 +1707,4 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 #map3d{position:absolute;inset:0;z-index:400;background:var(--map-bg)}
 .m3-pin{width:0;height:0;cursor:pointer}
 #map3d .maplibregl-ctrl-group{border-radius:12px;overflow:hidden}
+@media (max-width:359px){.hdr-actions .btn-primary span{display:none}}

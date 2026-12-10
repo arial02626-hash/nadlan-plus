@@ -18,6 +18,7 @@
       <a href="#listings" data-mode="buy">קנייה</a>
       <a href="#listings" data-mode="rent">השכרה</a>
       <a href="#listings" data-mode="commercial">מסחרי</a>
+      <a href="#listings" data-mode="business">עסקים למכירה</a>
       <a href="#foreclosure">כונס נכסים</a>
       <a href="#abroad">נדל״ן בחו״ל</a>
       <a href="#projects">פרויקטים חדשים</a>
@@ -130,6 +131,7 @@
       <button class="cat" data-mode="rent"><i class="ti ti-key"></i>דירות להשכרה</button>
       <button class="cat" data-go="projects"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</button>
       <button class="cat blue" data-mode="commercial"><i class="ti ti-briefcase"></i>נדלן מסחרי</button>
+      <button class="cat blue" data-mode="business"><i class="ti ti-building-store"></i>עסקים למכירה</button>
       <button class="cat" data-go="foreclosure"><i class="ti ti-gavel"></i>כונס נכסים</button>
       <button class="cat" data-go="yield"><i class="ti ti-chart-line"></i>תשואה עבר ועתיד</button>
       <button class="cat" data-go="abroad"><span class="soon">חדש</span><i class="ti ti-world"></i>נדל״ן בחו״ל</button>
@@ -155,11 +157,13 @@
         <button data-mode="buy" aria-pressed="true">למכירה</button>
         <button data-mode="rent" aria-pressed="false">להשכרה</button>
         <button data-mode="commercial" aria-pressed="false">מסחרי</button>
+        <button data-mode="business" aria-pressed="false">עסקים</button>
       </div>
     </div>
     <div class="toolbar" id="listTools">
       <div class="res-count" id="resCount" aria-live="polite"></div>
       <div class="tools-r">
+        <label class="sort kind-sel"><span class="sr-only">סוג נכס</span><i class="ti ti-home-search"></i><select id="kindSel" aria-label="סוג נכס"></select></label>
         <button type="button" class="tool-chip" id="commuteBtn" aria-expanded="false" aria-controls="commutePanel"><i class="ti ti-route"></i><span id="commuteLbl">זמן נסיעה</span></button>
         <button type="button" class="tool-chip" id="saveSearch"><i class="ti ti-bell-plus"></i>שמירת חיפוש</button>
         <button type="button" class="tool-chip" id="favOnly" aria-pressed="false"><i class="ti ti-heart"></i>מועדפים</button>

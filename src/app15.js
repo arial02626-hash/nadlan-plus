@@ -5,7 +5,7 @@
    מודעת פרימיום מסומנת תמיד "פרימיום · מקודם" (תוכן ממומן חייב סימון).
    ===================================================================== */
 let FEED_MODE = 'all';
-const MODE_LABEL = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי' };
+const MODE_LABEL = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסק למכירה' };
 function heroFeatHTML() {
   const list = LISTINGS.filter(l => l.premium).sort((a, b) => a.days - b.days).slice(0, 3);
   if (!list.length) return '';

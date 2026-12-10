@@ -145,6 +145,8 @@ function listingHTML(l) {
     const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
     insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
     if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
+  } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
+    insight = `<div class="kv"><div><span>תחום העסק</span><b>${escH(kindOf(l))}</b></div><div><span>מחיר מבוקש</span><b class="num">${money(l)}</b></div><div><span>לפני קנייה</span><b>בודקים דוחות כספיים, חוזה שכירות ורישיון עסק</b></div></div>`;
   } else if (rent) {
     const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
     insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">₪${nf.format(lo)}–₪${nf.format(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
@@ -171,7 +173,7 @@ function mountMini(l) {
     mini = L.map(el, { center: [l.lat, l.lng], zoom: 15, scrollWheelZoom: false, attributionControl: true });
     addBaseMap(mini);
     if (l.approx) L.circle([l.lat, l.lng], { radius: 350, color: 'var(--brand)', weight: 1.5, fillColor: 'var(--brand-2)', fillOpacity: .12, interactive: false }).addTo(mini);
-    L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${l.mode === 'commercial' ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
+    L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${nonRes(l.mode) ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
     setTimeout(() => mini && mini.invalidateSize(), 80);
   });
   loadNearby(l);

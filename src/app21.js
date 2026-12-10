@@ -33,7 +33,7 @@ function reelInfo(it) {
   const l = it.l;
   return { id: l.id, sample: !l.user, prem: l.premium, title: l.street, sub: factsText(l), where: `${l.hood}, ${l.city}`, price: money(l) + (l.unit === 'month' ? ' לחודש' : ''), tag: MODE_LABEL[l.mode] };
 }
-function factsText(l) { return [l.rooms ? l.rooms + ' חדרים' : l.kind, l.sqm ? l.sqm + ' מ״ר' : '', l.floor != null && l.mode !== 'commercial' ? 'קומה ' + l.floor : ''].filter(Boolean).join(' · '); }
+function factsText(l) { return [l.rooms ? l.rooms + ' חדרים' : l.kind, l.sqm ? l.sqm + ' מ״ר' : '', l.floor != null && !nonRes(l.mode) ? 'קומה ' + l.floor : ''].filter(Boolean).join(' · '); }
 function reelHTML(it, i) {
   const r = reelInfo(it), fav = it.kind === 'home';
   return `<article class="reel" data-kind="${it.kind}" data-rid="${escH(r.id)}" aria-roledescription="ריל" aria-label="${escH(r.title)} — ${escH(r.price)}">

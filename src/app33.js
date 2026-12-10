@@ -36,7 +36,8 @@ function smartParse(raw) {
   if (/להשכרה|שכירות|לשכור|השכרה/.test(t)) p.mode = 'rent';
   if (/למכירה|לקנות|קנייה|מכירה/.test(t)) p.mode = 'buy';
   if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : 'rent'; p.mode = 'commercial'; }
-  if (!p.mode && isHome && S.mode === 'commercial') p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
+  if (/עסק(?:ים)?\s+למכירה|זכיינות|מכירת עסק/.test(t)) { p.mode = 'business'; p.sub = null; }
+  if (!p.mode && isHome && nonRes(S.mode)) p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
   // חדרים
   let m = t.match(/(\d+(?:\.5)?)\s*(?:-|עד|או)\s*(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים)/);
   if (m) { p.rooms = [+m[1], +m[2]]; cut(m[0]); }
@@ -74,7 +75,7 @@ function smartApply(p, raw) {
     if (p.mode === 'commercial' && p.sub) { S.sub = p.sub; $$('#subWrap [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === p.sub)); }
     setMode(p.mode);
   } else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
-  if (p.rooms && S.mode !== 'commercial') {
+  if (p.rooms && !nonRes(S.mode)) {
     const b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r)); S.rooms.clear();
     for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) S.rooms.add(b(r));
     $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r)));
@@ -86,7 +87,7 @@ function smartApply(p, raw) {
 }
 function smartChipsHTML(p) {
   const out = [], R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u);
-  if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה' }[p.mode]);
+  if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
   if (p.place.length) out.push(p.place.join(' '));
   if (p.rooms) out.push(p.rooms[0] === p.rooms[1] ? `${p.rooms[0]} חדרים` : `${p.rooms[0]}–${p.rooms[1]} חדרים`);
   if (p.price) out.push(p.price[1] ? (p.price[0] ? `${f(p.price[0])}–${f(p.price[1])}` : `עד ${f(p.price[1])}`) : `מ-${f(p.price[0])}`);

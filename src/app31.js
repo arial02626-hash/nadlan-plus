@@ -11,7 +11,7 @@
 function shareItem(kind, id) {
   const base = location.origin + location.pathname, key = { l: 'l', c: 'car', p: 'prj' }[kind];
   if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
-    return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${l.mode === 'commercial' ? l.kind || 'נכס מסחרי' : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
+    return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
   if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
     return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ₪${nf.format(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
   if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;

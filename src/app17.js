@@ -341,7 +341,7 @@ const backendLive = () => Backend.mode === 'live';
 function toSiteListing(r) {
   const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).replace(/\D/g, '')) || 1) * 2654435761 % 1000 / 1000;
   const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
-  return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
+  return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
     street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
     days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
     premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',

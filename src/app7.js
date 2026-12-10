@@ -75,7 +75,7 @@ const SAVED_KEY = 'nadlanplus_saved';
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch (e) { return []; } };
 const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v.slice(0, 5))); } catch (e) { /* בלי שמירה */ } };
 function searchLabel(x) {
-  const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי' }[x.mode];
+  const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
   const parts = [m]; if (x.q) parts.push(x.q);
   if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : '₪' + nf.format(x.price[1])));
   if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');

@@ -39,8 +39,8 @@ const LISTING_PHOTOS_MORE = ['1784853879843-f3c5aacf2569', '1760235674447-fe0cc1
   '1484154218962-a197022b5858', '1622372738946-62e02505feb3', '1556911220-bff31c812dba', '1512918728675-ed5a9ecdebfd'].map(UNS);
 const COMMERCIAL_PHOTOS = ['1758448500688-3ababa93fd67', '1768836180167-6d4a25c421b2', '1765371514743-45bd8e6c0a28', '1479839672679-a46483c0e7c8', '1531973576160-7125cd663d86', '1515263487990-61b07816b324'].map(UNS);
 const listingPhoto = l => {   // לפי מקום הנכס בקבוצה שלו (מגורים / מסחרי): יציב, וכל נכס מקבל צילום משלו
-  const com = l.mode === 'commercial', pool = com ? COMMERCIAL_PHOTOS : LISTING_PHOTOS.concat(LISTING_PHOTOS_MORE);
-  const i = LISTINGS.filter(x => (x.mode === 'commercial') === com).indexOf(l);
+  const com = nonRes(l.mode), pool = com ? COMMERCIAL_PHOTOS : LISTING_PHOTOS.concat(LISTING_PHOTOS_MORE);
+  const i = LISTINGS.filter(x => nonRes(x.mode) === com).indexOf(l);
   return pool[Math.max(0, i) % pool.length];
 };
 const UTM = '?utm_source=nadlan_plus&utm_medium=referral';
@@ -78,10 +78,12 @@ const LISTINGS = [
   { id: 'b3', mode: 'buy', street: 'רחוב ארלוזורוב 88', hood: 'הצפון הישן', city: 'תל אביב-יפו', price: 4950000, rooms: 4, sqm: 98, floor: 4, days: 2, tags: ['מעלית', 'ממ״ד', 'בניין חדש'], match: 89, lat: 32.0900, lng: 34.7790, demand: 92, deal: -4 },
   { id: 'b4', mode: 'buy', street: 'רחוב איינשטיין 40', hood: 'רמת אביב', city: 'תל אביב-יפו', price: 5800000, rooms: 5, sqm: 130, floor: 6, days: 5, tags: ['מעלית', 'נוף', 'חניה'], match: 77, lat: 32.1133, lng: 34.7915, demand: 64, deal: 1 },
   { id: 'b5', mode: 'buy', street: 'רחוב ז׳בוטינסקי 56', hood: 'הבורסה', city: 'רמת גן', price: 2450000, rooms: 3, sqm: 78, floor: 5, days: 9, tags: ['מעלית', 'ממ״ד'], match: 91, lat: 32.0840, lng: 34.8030, demand: 71, deal: -8, drop: 3 },
-  { id: 'b6', mode: 'buy', street: 'רחוב כצנלסון 19', hood: 'גבעתיים', city: 'גבעתיים', price: 3600000, rooms: 4, sqm: 100, floor: 1, days: 20, tags: ['חצר', 'משופץ'], match: 86, lat: 32.0710, lng: 34.8100, demand: 58, deal: -2, drop: 5 },
-  { id: 'b7', premium: 1, mode: 'buy', street: 'רחוב המעפילים 7', hood: 'הרצליה פיתוח', city: 'הרצליה', price: 7200000, rooms: 5, sqm: 150, floor: 8, days: 3, tags: ['נוף לים', 'חניה', 'בניין חדש'], match: 72, lat: 32.1650, lng: 34.8000, demand: 83, deal: 5 },
+  { id: 'b6', mode: 'buy', kind: 'דירת גן', street: 'רחוב כצנלסון 19', hood: 'גבעתיים', city: 'גבעתיים', price: 3600000, rooms: 4, sqm: 100, floor: 1, days: 20, tags: ['חצר', 'משופץ'], match: 86, lat: 32.0710, lng: 34.8100, demand: 58, deal: -2, drop: 5 },
+  { id: 'b7', premium: 1, mode: 'buy', kind: 'גג / פנטהאוז', street: 'רחוב המעפילים 7', hood: 'הרצליה פיתוח', city: 'הרצליה', price: 7200000, rooms: 5, sqm: 150, floor: 8, days: 3, tags: ['נוף לים', 'חניה', 'בניין חדש'], match: 72, lat: 32.1650, lng: 34.8000, demand: 83, deal: 5 },
   { id: 'b8', mode: 'buy', street: 'רחוב בלפור 33', hood: 'מרכז', city: 'בת ים', price: 2050000, rooms: 3, sqm: 70, floor: 2, days: 1, tags: ['קרוב לים', 'משופץ'], match: 83, lat: 32.0170, lng: 34.7500, demand: 52, deal: -9 },
   { id: 'b9', mode: 'buy', street: 'רחוב סוקולוב 12', hood: 'מרכז', city: 'חולון', price: 2750000, rooms: 4, sqm: 95, floor: 3, days: 12, tags: ['מעלית', 'ממ״ד'], match: 88, lat: 32.0110, lng: 34.7745, demand: 49, deal: -5 },
+  { id: 'b10', mode: 'buy', kind: 'בית פרטי / קוטג׳', street: 'רחוב הנרקיס 4', hood: 'נווה עמל', city: 'הרצליה', price: 6900000, rooms: 6, sqm: 210, days: 6, tags: ['חצר', 'חניה', 'ממ״ד'], match: 79, lat: 32.1700, lng: 34.8420, demand: 66, deal: -3 },
+  { id: 'b11', mode: 'buy', kind: 'דו משפחתי', street: 'רחוב הדקל 11', hood: 'נאות אפקה', city: 'חולון', price: 4300000, rooms: 5, sqm: 170, days: 11, tags: ['חצר', 'מרפסת'], match: 74, lat: 32.0200, lng: 34.7900, demand: 55, deal: -1 },
   // להשכרה
   { id: 'r1', mode: 'rent', unit: 'month', street: 'רחוב שינקין 32', hood: 'לב העיר', city: 'תל אביב-יפו', price: 7800, rooms: 3, sqm: 65, floor: 2, days: 0, tags: ['מרוהטת חלקית', 'מזגן', 'כניסה מיידית'], match: 92, lat: 32.0634, lng: 34.7716, demand: 90, deal: -3 },
   { id: 'r2', premium: 1, mode: 'rent', unit: 'month', street: 'שדרות רוטשילד 41', hood: 'לב העיר', city: 'תל אביב-יפו', price: 11500, rooms: 3, sqm: 85, floor: 4, days: 2, tags: ['מעלית', 'מרפסת'], match: 80, lat: 32.0646, lng: 34.7745, demand: 95, deal: 4 },
@@ -90,6 +92,10 @@ const LISTINGS = [
   { id: 'r5', mode: 'rent', unit: 'month', street: 'רחוב פינס 5', hood: 'נווה צדק', city: 'תל אביב-יפו', price: 10200, rooms: 3, sqm: 70, floor: 1, days: 16, tags: ['חצר', 'מעוצבת'], match: 76, lat: 32.0608, lng: 34.7648, demand: 77, deal: 6 },
   { id: 'r6', mode: 'rent', unit: 'month', street: 'רחוב ויצמן 22', hood: 'גבעתיים', city: 'גבעתיים', price: 6900, rooms: 3, sqm: 80, floor: 2, days: 4, tags: ['ממ״ד', 'מרפסת'], match: 90, lat: 32.0710, lng: 34.8100, demand: 55, deal: -7 },
   { id: 'r7', mode: 'rent', unit: 'month', street: 'רחוב וולפסון 8', hood: 'פלורנטין', city: 'תל אביב-יפו', price: 5900, rooms: 2, sqm: 48, floor: 3, days: 0, tags: ['מרוהטת', 'כניסה מיידית'], match: 88, lat: 32.0560, lng: 34.7716, demand: 86, deal: -4 },
+  // עסקים למכירה (דוגמה)
+  { id: 'bz1', mode: 'business', kind: 'מסעדה / בית קפה', street: 'רחוב אבן גבירול 70', hood: 'לב העיר', city: 'תל אביב-יפו', price: 780000, sqm: 90, days: 2, tags: ['ציוד מלא', 'רישיון עסק', 'פעיל 6 שנים'], lat: 32.0820, lng: 34.7815, demand: 70, deal: 0 },
+  { id: 'bz2', mode: 'business', kind: 'יופי וטיפוח', street: 'רחוב ביאליק 30', hood: 'מרכז', city: 'רמת גן', price: 240000, sqm: 55, days: 5, tags: ['קהל לקוחות קבוע', 'שכירות נמוכה'], lat: 32.0830, lng: 34.8140, demand: 52, deal: 0 },
+  { id: 'bz3', mode: 'business', kind: 'זכיינות', street: 'רחוב סוקולוב 40', hood: 'מרכז', city: 'הרצליה', price: 1150000, sqm: 120, days: 9, tags: ['זכיינות ארצית', 'הדרכה מהרשת'], lat: 32.1640, lng: 34.8450, demand: 61, deal: 0 },
   // מסחרי — השכרה
   { id: 'cr1', premium: 1, mode: 'commercial', sub: 'rent', unit: 'month', kind: 'משרד', street: 'שדרות רוטשילד 22', hood: 'לב העיר', city: 'תל אביב-יפו', price: 18500, sqm: 120, floor: 5, days: 0, tags: ['מיזוג מרכזי', 'חניה', 'מעלית'], match: 90, lat: 32.0640, lng: 34.7738, demand: 80, deal: -3 },
   { id: 'cr2', mode: 'commercial', sub: 'rent', unit: 'month', kind: 'משרד', street: 'רחוב אבא הלל 3', hood: 'הבורסה', city: 'רמת גן', price: 12900, sqm: 85, floor: 11, days: 3, tags: ['מעלית', 'נוף'], match: 84, lat: 32.0828, lng: 34.8046, demand: 66, deal: -6 },
@@ -103,8 +109,17 @@ const RANGES = {
   buy:    { price: [0, 8e6, 50000],  size: [30, 250, 5] },
   rent:   { price: [0, 20000, 250],  size: [20, 200, 5] },
   c_rent: { price: [0, 40000, 500],  size: [20, 500, 10] },
-  c_sale: { price: [0, 10e6, 100000], size: [20, 500, 10] }
+  c_sale: { price: [0, 10e6, 100000], size: [20, 500, 10] },
+  biz:    { price: [0, 5e6, 25000],   size: [0, 500, 10] }
 };
+/* סוגי נכסים (אריאל, 10.12.2026): מגורים, מסחרי ועסקים למכירה. מודעה ישנה בלי סוג = "דירה" (מגורים) / "אחר" */
+const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'מחסן', 'חניה'];
+const COM_KINDS = ['משרד', 'חנות', 'מחסן', 'אולם תצוגה', 'קליניקה', 'מבנה תעשייה', 'לוגיסטיקה', 'חלל עבודה משותף', 'מסעדה / בית קפה', 'מגרש מסחרי', 'חניון', 'בניין משרדים', 'מלון / אירוח', 'קרקע חקלאית', 'אחר'];
+const BIZ_KINDS = ['מסעדה / בית קפה', 'חנות / קמעונאות', 'מזון ומשקאות', 'יופי וטיפוח', 'כושר וספורט', 'שירותים ומשרד', 'תעשייה וייצור', 'הסעות ותחבורה', 'חינוך וחוגים', 'אונליין / אינטרנט', 'זכיינות', 'אחר'];
+const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'בניין מגורים', 'חניה'];
+const nonRes = m => m === 'commercial' || m === 'business';
+const kindsFor = m => m === 'commercial' ? COM_KINDS : m === 'business' ? BIZ_KINDS : HOME_KINDS;
+const kindOf = l => l.kind || (nonRes(l.mode) ? 'אחר' : 'דירה');
 const PLACES = [
   { t: 'city', n: 'תל אביב-יפו', s: 'עיר', c: 1840 }, { t: 'city', n: 'רמת גן', s: 'עיר', c: 640 },
   { t: 'city', n: 'גבעתיים', s: 'עיר', c: 310 }, { t: 'city', n: 'הרצליה', s: 'עיר', c: 420 },
@@ -119,8 +134,8 @@ const PLACES = [
 const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road' };
 
 /* ---------- מצב ---------- */
-const S = { commute: null, mode: 'buy', sub: 'rent', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
-const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode;
+const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
+const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode === 'business' ? 'biz' : S.mode;
 function filtered() {
   const R = RANGES[rkey()];
   const [pl, ph] = S.price || [R.price[0], R.price[1]];
@@ -130,11 +145,12 @@ function filtered() {
   return LISTINGS.filter(l => {
     if (l.mode !== S.mode) return false;
     if (S.mode === 'commercial' && l.sub !== S.sub) return false;
+    if (S.kind && kindOf(l) !== S.kind) return false;
     if (toks.length) { const hay = smartHay(l); if (!toks.every(t => smartTokIn(hay, t.replace(/-/g, ' ')))) return false; }
     if (feats.length) { const txt = (l.tags || []).join(' ') + ' ' + (l.description || ''); if (!feats.every(f => f[2].test(txt))) return false; }
     if (l.price < pl || (ph < R.price[1] && l.price > ph)) return false;
     if (l.sqm && ((sl > R.size[0] && l.sqm < sl) || (sh < R.size[1] && l.sqm > sh))) return false;   // מודעה בלי שטח / קטנה מהמינימום בסרגל — לא נעלמת
-    if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
+    if (!nonRes(S.mode) && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
     if (S.area && !S.area.contains([l.lat, l.lng])) return false;
     if (S.commute && commuteMin(l) > S.commute.max) return false;
     if (S.comm && !inCommunity(l, S.comm)) return false;
@@ -229,11 +245,11 @@ function dualRange(host, onChange) {
 let rPrice, rSize;
 function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? '₪' + nf.format(v) : nf.format(v)); }
 function syncRanges() {
-  const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo';
+  const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo';
   S.price = null; S.size = null;
   rPrice.set(...R.price); rSize.set(...R.size);
   $('#priceLbl').textContent = unit === 'm' ? 'תקציב (עד)' : 'שכירות חודשית (עד)';
-  $('#roomsWrap').style.display = S.mode === 'commercial' ? 'none' : '';
+  $('#roomsWrap').style.display = nonRes(S.mode) ? 'none' : '';
   $('#subWrap').style.display = S.mode === 'commercial' ? '' : 'none';
 }
 function initSearch() {
@@ -242,7 +258,7 @@ function initSearch() {
   function movePill() {
     const b = $(`button[data-mode="${S.mode}"]`, tabs); if (!b) return;
     pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`;
-    pill.classList.toggle('blue', S.mode === 'commercial');
+    pill.classList.toggle('blue', nonRes(S.mode));
   }
   initSearch.movePill = movePill;
   tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
@@ -255,7 +271,7 @@ function initSearch() {
   $('.adv-inner').appendChild(sub);
   sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); syncRanges(); renderAll(); });
 
-  rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
+  rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
   rSize = dualRange($('#rSize'), (lo, hi) => { S.size = [lo, hi]; const R = RANGES[rkey()]; $('#sizeOut').textContent = lo + ' – ' + outFmt(hi, R.size[1]); renderAll(); });
   $('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); renderAll(); });
   const tg = $('#advToggle'), adv = $('#adv');
@@ -287,7 +303,12 @@ function initSearch() {
 
   const pop = $('#popular');
   ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
-  syncRanges();
+  syncRanges(); fillKindSel();
+  $('#kindSel')?.addEventListener('change', e => { S.kind = e.target.value; S.limit = 6; renderAll(); });
+}
+function fillKindSel() {   // סינון לפי סוג נכס — הרשימה לפי מגורים / מסחרי / עסקים
+  const s = $('#kindSel'); if (!s) return;
+  s.innerHTML = `<option value="">${S.mode === 'business' ? 'כל סוגי העסקים' : 'כל סוגי הנכסים'}</option>` + kindsFor(S.mode).map(k => `<option${S.kind === k ? ' selected' : ''}>${k}</option>`).join('');
 }
 function runSearch(text) {   // text: משורת החיפוש בעמוד הנכסים (#q2); בלי — משורת החיפוש הראשית (#q)
   const raw = text != null ? text : $('#q').value;
@@ -299,11 +320,11 @@ function runSearch(text) {   // text: משורת החיפוש בעמוד הנכ�
   goTo('listings');   // שורת החיפוש נשארת מעל התוצאות
 }
 function setMode(m, scroll) {
-  if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m]) return;
-  S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
+  if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m === 'business' ? 'biz' : m]) return;
+  S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
   $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
   $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
-  initSearch.movePill(); syncRanges(); resetAreaUI(); renderAll(true);
-  $('#listLead').textContent = m === 'buy' ? 'דירות שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'rent' ? 'דירות להשכרה שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : 'משרדים, חנויות ומחסנים — להשכרה ולמכירה.';
+  initSearch.movePill(); syncRanges(); fillKindSel(); resetAreaUI(); renderAll(true);
+  $('#listLead').textContent = m === 'buy' ? 'דירות שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'rent' ? 'דירות להשכרה שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'business' ? 'עסקים פעילים למכירה — מסעדות, חנויות, זכיינות ועוד.' : 'משרדים, חנויות, מחסנים ומבני תעשייה — להשכרה ולמכירה.';
 }

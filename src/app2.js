@@ -2,14 +2,14 @@
 function art(l, ctx) {
   const seed = [...l.id].reduce((a, c) => a + c.charCodeAt(0), 0), r = rng(seed * 31 + 7);
   const pals = [['var(--mint)', 'var(--mint-2)', 'var(--brand-3)', 'var(--brand)'], ['var(--sand)', 'var(--sk1)', 'var(--sk3)', 'var(--brand-2)'], ['var(--hero-3)', 'var(--stone)', 'var(--glow-2)', 'var(--brand)'], ['var(--hero-1)', 'var(--sk2)', 'var(--sk4)', 'var(--brand-d)']];
-  const p = l.mode === 'commercial' ? ['var(--blue-soft)', 'rgb(var(--blue-rgb) / .22)', 'rgb(var(--blue-rgb) / .55)', 'var(--blue)'] : pals[seed % 4];
+  const p = nonRes(l.mode) ? ['var(--blue-soft)', 'rgb(var(--blue-rgb) / .22)', 'rgb(var(--blue-rgb) / .55)', 'var(--blue)'] : pals[seed % 4];
   const id = `${ctx}${l.id}`;
   let s = `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient><pattern id="w${id}" width="16" height="18" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="8" height="9" rx="1.5" fill="#fff" opacity=".7"/></pattern></defs>`;
   s += `<rect width="320" height="200" fill="url(#g${id})"/><circle cx="${50 + r() * 220}" cy="${36 + r() * 22}" r="${15 + r() * 9}" fill="#fff" opacity=".75"/>`;
   let x = -10; const bg = [];
   while (x < 330) { const w = 34 + r() * 40, h = 50 + r() * 70; bg.push(`<rect x="${x.toFixed(0)}" y="${(172 - h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="3"/>`); x += w + 3; }
   s += `<g fill="${p[2]}" opacity=".45">${bg.join('')}</g>`;
-  const mw = l.mode === 'commercial' ? 92 : 78, mh = l.mode === 'commercial' ? 130 : 108, mx = 120 + r() * 40 - mw / 2 + 24;
+  const mw = nonRes(l.mode) ? 92 : 78, mh = nonRes(l.mode) ? 130 : 108, mx = 120 + r() * 40 - mw / 2 + 24;
   s += `<g><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="${p[3]}"/><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="url(#w${id})" opacity=".85"/><rect x="${(mx + mw / 2 - 8).toFixed(0)}" y="150" width="16" height="22" rx="3" fill="#fff" opacity=".9"/></g>`;
   s += `<rect y="172" width="320" height="28" fill="${p[2]}" opacity=".55"/><rect y="172" width="320" height="3" fill="#fff" opacity=".6"/></svg>`;
   if (l.photos && l.photos.length) return s + `<img class="lp" src="${escH(l.photos[0])}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;   // צילום אמיתי של המפרסם
@@ -17,12 +17,22 @@ function art(l, ctx) {
   return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : s;
 }
 function factsHTML(l) {
-  if (l.mode === 'commercial') return `<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span><span><i class="ti ti-building"></i>${l.kind}</span><span><i class="ti ti-stairs"></i>${l.floor ? 'קומה ' + l.floor : 'קומת קרקע'}</span>`;
-  return `<span><i class="ti ti-bed"></i>${l.rooms} חד׳</span><span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span><span><i class="ti ti-stairs"></i>קומה ${l.floor}</span>`;
+  const k = kindOf(l), out = [];
+  if (nonRes(l.mode)) {
+    out.push(`<span><i class="ti ${l.mode === 'business' ? 'ti-building-store' : 'ti-building'}"></i>${escH(k)}</span>`);
+    if (l.sqm) out.push(`<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span>`);
+    if (l.mode === 'commercial') out.push(`<span><i class="ti ti-stairs"></i>${l.floor ? 'קומה ' + l.floor : 'קומת קרקע'}</span>`);
+    return out.join('');
+  }
+  if (k !== 'דירה') out.push(`<span><i class="ti ti-home"></i>${escH(k)}</span>`);
+  if (l.rooms) out.push(`<span><i class="ti ti-bed"></i>${l.rooms} חד׳</span>`);
+  if (l.sqm) out.push(`<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span>`);
+  if (l.floor != null && !NO_FLOOR.includes(k) && out.length < 3) out.push(`<span><i class="ti ti-stairs"></i>קומה ${l.floor}</span>`);
+  return out.join('');
 }
 function cardHTML(l, ctx) {
   const [lab, hot] = dateLabel(l.days);
-  return `<article class="card ${l.mode === 'commercial' ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
+  return `<article class="card ${nonRes(l.mode) ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
     <div class="art">${art(l, ctx)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag" title="מודעה מקודמת של מנוי פרימיום"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}
       <button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button>
       ${shrBtn('l', l.id)}
@@ -39,7 +49,7 @@ function renderGrid() {
   if (S.sort === 'new') list.sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0));   // מיון ברירת מחדל: מודעות פרימיום ראשונות (מסומנות)
   const g = $('#grid'), shown = list.slice(0, S.limit);
   g.innerHTML = shown.length ? shown.map(l => cardHTML(l, 'g')).join('') : `<div class="empty"><b>${S.favOnly ? 'עוד לא שמרתם נכסים בקטגוריה הזו' : 'אין נכסים שמתאימים לסינון'}</b><br>${S.favOnly ? 'לחצו על הלב בכרטיס נכס כדי לשמור אותו.' : 'נסו להרחיב את התקציב או לנקות את החיפוש.'}</div>`;
-  const rc = $('#resCount'); if (rc) rc.innerHTML = list.length ? (list.length === 1 ? '<b>נכס אחד</b>' : `<b class="num">${list.length}</b> נכסים`) + (list.length > shown.length ? ` <span>(מוצגים ${shown.length})</span>` : '') : '';
+  const rc = $('#resCount'); if (rc) rc.innerHTML = list.length ? (list.length === 1 ? (S.mode === 'business' ? '<b>עסק אחד</b>' : '<b>נכס אחד</b>') : `<b class="num">${list.length}</b> ${S.mode === 'business' ? 'עסקים' : 'נכסים'}`) + (list.length > shown.length ? ` <span>(מוצגים ${shown.length})</span>` : '') : '';
   const mb = $('#moreBtn'); if (mb) mb.hidden = list.length <= shown.length;
 }
 
@@ -49,7 +59,7 @@ function resetAreaUI() { if (MAP.rect && MAP.map) { MAP.map.removeLayer(MAP.rect
 function pinHTML(l, extra) {
   if (S.layer === 'demand') { const sz = 36 + l.demand * 0.5, c = l.demand > 80 ? '226 90 60' : l.demand > 60 ? '232 163 61' : 'var(--blue-rgb)'; return `<div class="heat" data-id="${l.id}" style="width:${sz}px;height:${sz}px;background:radial-gradient(circle,rgb(${c} / .9),rgb(${c} / .5) 55%,rgb(${c} / 0) 74%)">${l.demand}</div>`; }
   if (S.layer === 'deals') { const good = l.deal <= -3; return `<div class="pin deal ${good ? '' : 'bad'} ${extra || ''}" data-id="${l.id}"><span>${l.deal > 0 ? '+' : ''}${l.deal}%</span></div>`; }
-  return `<div class="pin ${l.mode === 'commercial' ? 'blue' : ''} ${extra || ''}" data-id="${l.id}"><span>${money(l)}</span></div>`;
+  return `<div class="pin ${nonRes(l.mode) ? 'blue' : ''} ${extra || ''}" data-id="${l.id}"><span>${money(l)}</span></div>`;
 }
 function renderPins() {
   const m = MAP.map; if (!m) return;

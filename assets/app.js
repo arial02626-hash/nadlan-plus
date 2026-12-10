@@ -33,8 +33,8 @@ const LISTING_PHOTOS_MORE = ['1784853879843-f3c5aacf2569', '1760235674447-fe0cc1
 '1484154218962-a197022b5858', '1622372738946-62e02505feb3', '1556911220-bff31c812dba', '1512918728675-ed5a9ecdebfd'].map(UNS);
 const COMMERCIAL_PHOTOS = ['1758448500688-3ababa93fd67', '1768836180167-6d4a25c421b2', '1765371514743-45bd8e6c0a28', '1479839672679-a46483c0e7c8', '1531973576160-7125cd663d86', '1515263487990-61b07816b324'].map(UNS);
 const listingPhoto = l => {   // לפי מקום הנכס בקבוצה שלו (מגורים / מסחרי): יציב, וכל נכס מקבל צילום משלו
-const com = l.mode === 'commercial', pool = com ? COMMERCIAL_PHOTOS : LISTING_PHOTOS.concat(LISTING_PHOTOS_MORE);
-const i = LISTINGS.filter(x => (x.mode === 'commercial') === com).indexOf(l);
+const com = nonRes(l.mode), pool = com ? COMMERCIAL_PHOTOS : LISTING_PHOTOS.concat(LISTING_PHOTOS_MORE);
+const i = LISTINGS.filter(x => nonRes(x.mode) === com).indexOf(l);
 return pool[Math.max(0, i) % pool.length];
 };
 const UTM = '?utm_source=nadlan_plus&utm_medium=referral';
@@ -65,10 +65,12 @@ const LISTINGS = [
 { id: 'b3', mode: 'buy', street: 'רחוב ארלוזורוב 88', hood: 'הצפון הישן', city: 'תל אביב-יפו', price: 4950000, rooms: 4, sqm: 98, floor: 4, days: 2, tags: ['מעלית', 'ממ״ד', 'בניין חדש'], match: 89, lat: 32.0900, lng: 34.7790, demand: 92, deal: -4 },
 { id: 'b4', mode: 'buy', street: 'רחוב איינשטיין 40', hood: 'רמת אביב', city: 'תל אביב-יפו', price: 5800000, rooms: 5, sqm: 130, floor: 6, days: 5, tags: ['מעלית', 'נוף', 'חניה'], match: 77, lat: 32.1133, lng: 34.7915, demand: 64, deal: 1 },
 { id: 'b5', mode: 'buy', street: 'רחוב ז׳בוטינסקי 56', hood: 'הבורסה', city: 'רמת גן', price: 2450000, rooms: 3, sqm: 78, floor: 5, days: 9, tags: ['מעלית', 'ממ״ד'], match: 91, lat: 32.0840, lng: 34.8030, demand: 71, deal: -8, drop: 3 },
-{ id: 'b6', mode: 'buy', street: 'רחוב כצנלסון 19', hood: 'גבעתיים', city: 'גבעתיים', price: 3600000, rooms: 4, sqm: 100, floor: 1, days: 20, tags: ['חצר', 'משופץ'], match: 86, lat: 32.0710, lng: 34.8100, demand: 58, deal: -2, drop: 5 },
-{ id: 'b7', premium: 1, mode: 'buy', street: 'רחוב המעפילים 7', hood: 'הרצליה פיתוח', city: 'הרצליה', price: 7200000, rooms: 5, sqm: 150, floor: 8, days: 3, tags: ['נוף לים', 'חניה', 'בניין חדש'], match: 72, lat: 32.1650, lng: 34.8000, demand: 83, deal: 5 },
+{ id: 'b6', mode: 'buy', kind: 'דירת גן', street: 'רחוב כצנלסון 19', hood: 'גבעתיים', city: 'גבעתיים', price: 3600000, rooms: 4, sqm: 100, floor: 1, days: 20, tags: ['חצר', 'משופץ'], match: 86, lat: 32.0710, lng: 34.8100, demand: 58, deal: -2, drop: 5 },
+{ id: 'b7', premium: 1, mode: 'buy', kind: 'גג / פנטהאוז', street: 'רחוב המעפילים 7', hood: 'הרצליה פיתוח', city: 'הרצליה', price: 7200000, rooms: 5, sqm: 150, floor: 8, days: 3, tags: ['נוף לים', 'חניה', 'בניין חדש'], match: 72, lat: 32.1650, lng: 34.8000, demand: 83, deal: 5 },
 { id: 'b8', mode: 'buy', street: 'רחוב בלפור 33', hood: 'מרכז', city: 'בת ים', price: 2050000, rooms: 3, sqm: 70, floor: 2, days: 1, tags: ['קרוב לים', 'משופץ'], match: 83, lat: 32.0170, lng: 34.7500, demand: 52, deal: -9 },
 { id: 'b9', mode: 'buy', street: 'רחוב סוקולוב 12', hood: 'מרכז', city: 'חולון', price: 2750000, rooms: 4, sqm: 95, floor: 3, days: 12, tags: ['מעלית', 'ממ״ד'], match: 88, lat: 32.0110, lng: 34.7745, demand: 49, deal: -5 },
+{ id: 'b10', mode: 'buy', kind: 'בית פרטי / קוטג׳', street: 'רחוב הנרקיס 4', hood: 'נווה עמל', city: 'הרצליה', price: 6900000, rooms: 6, sqm: 210, days: 6, tags: ['חצר', 'חניה', 'ממ״ד'], match: 79, lat: 32.1700, lng: 34.8420, demand: 66, deal: -3 },
+{ id: 'b11', mode: 'buy', kind: 'דו משפחתי', street: 'רחוב הדקל 11', hood: 'נאות אפקה', city: 'חולון', price: 4300000, rooms: 5, sqm: 170, days: 11, tags: ['חצר', 'מרפסת'], match: 74, lat: 32.0200, lng: 34.7900, demand: 55, deal: -1 },
 { id: 'r1', mode: 'rent', unit: 'month', street: 'רחוב שינקין 32', hood: 'לב העיר', city: 'תל אביב-יפו', price: 7800, rooms: 3, sqm: 65, floor: 2, days: 0, tags: ['מרוהטת חלקית', 'מזגן', 'כניסה מיידית'], match: 92, lat: 32.0634, lng: 34.7716, demand: 90, deal: -3 },
 { id: 'r2', premium: 1, mode: 'rent', unit: 'month', street: 'שדרות רוטשילד 41', hood: 'לב העיר', city: 'תל אביב-יפו', price: 11500, rooms: 3, sqm: 85, floor: 4, days: 2, tags: ['מעלית', 'מרפסת'], match: 80, lat: 32.0646, lng: 34.7745, demand: 95, deal: 4 },
 { id: 'r3', mode: 'rent', unit: 'month', street: 'רחוב דיזנגוף 150', hood: 'לב העיר', city: 'תל אביב-יפו', price: 6400, rooms: 2, sqm: 50, floor: 3, days: 7, tags: ['משופצת', 'מזגן'], match: 87, lat: 32.0794, lng: 34.7740, demand: 84, deal: -5 },
@@ -76,6 +78,9 @@ const LISTINGS = [
 { id: 'r5', mode: 'rent', unit: 'month', street: 'רחוב פינס 5', hood: 'נווה צדק', city: 'תל אביב-יפו', price: 10200, rooms: 3, sqm: 70, floor: 1, days: 16, tags: ['חצר', 'מעוצבת'], match: 76, lat: 32.0608, lng: 34.7648, demand: 77, deal: 6 },
 { id: 'r6', mode: 'rent', unit: 'month', street: 'רחוב ויצמן 22', hood: 'גבעתיים', city: 'גבעתיים', price: 6900, rooms: 3, sqm: 80, floor: 2, days: 4, tags: ['ממ״ד', 'מרפסת'], match: 90, lat: 32.0710, lng: 34.8100, demand: 55, deal: -7 },
 { id: 'r7', mode: 'rent', unit: 'month', street: 'רחוב וולפסון 8', hood: 'פלורנטין', city: 'תל אביב-יפו', price: 5900, rooms: 2, sqm: 48, floor: 3, days: 0, tags: ['מרוהטת', 'כניסה מיידית'], match: 88, lat: 32.0560, lng: 34.7716, demand: 86, deal: -4 },
+{ id: 'bz1', mode: 'business', kind: 'מסעדה / בית קפה', street: 'רחוב אבן גבירול 70', hood: 'לב העיר', city: 'תל אביב-יפו', price: 780000, sqm: 90, days: 2, tags: ['ציוד מלא', 'רישיון עסק', 'פעיל 6 שנים'], lat: 32.0820, lng: 34.7815, demand: 70, deal: 0 },
+{ id: 'bz2', mode: 'business', kind: 'יופי וטיפוח', street: 'רחוב ביאליק 30', hood: 'מרכז', city: 'רמת גן', price: 240000, sqm: 55, days: 5, tags: ['קהל לקוחות קבוע', 'שכירות נמוכה'], lat: 32.0830, lng: 34.8140, demand: 52, deal: 0 },
+{ id: 'bz3', mode: 'business', kind: 'זכיינות', street: 'רחוב סוקולוב 40', hood: 'מרכז', city: 'הרצליה', price: 1150000, sqm: 120, days: 9, tags: ['זכיינות ארצית', 'הדרכה מהרשת'], lat: 32.1640, lng: 34.8450, demand: 61, deal: 0 },
 { id: 'cr1', premium: 1, mode: 'commercial', sub: 'rent', unit: 'month', kind: 'משרד', street: 'שדרות רוטשילד 22', hood: 'לב העיר', city: 'תל אביב-יפו', price: 18500, sqm: 120, floor: 5, days: 0, tags: ['מיזוג מרכזי', 'חניה', 'מעלית'], match: 90, lat: 32.0640, lng: 34.7738, demand: 80, deal: -3 },
 { id: 'cr2', mode: 'commercial', sub: 'rent', unit: 'month', kind: 'משרד', street: 'רחוב אבא הלל 3', hood: 'הבורסה', city: 'רמת גן', price: 12900, sqm: 85, floor: 11, days: 3, tags: ['מעלית', 'נוף'], match: 84, lat: 32.0828, lng: 34.8046, demand: 66, deal: -6 },
 { id: 'cr3', mode: 'commercial', sub: 'rent', unit: 'month', kind: 'חנות', street: 'רחוב דיזנגוף 90', hood: 'לב העיר', city: 'תל אביב-יפו', price: 24000, sqm: 60, floor: 0, days: 8, tags: ['חזית לרחוב', 'מדרכה רחבה'], match: 78, lat: 32.0788, lng: 34.7735, demand: 91, deal: 4 },
@@ -87,8 +92,16 @@ const RANGES = {
 buy:    { price: [0, 8e6, 50000],  size: [30, 250, 5] },
 rent:   { price: [0, 20000, 250],  size: [20, 200, 5] },
 c_rent: { price: [0, 40000, 500],  size: [20, 500, 10] },
-c_sale: { price: [0, 10e6, 100000], size: [20, 500, 10] }
+c_sale: { price: [0, 10e6, 100000], size: [20, 500, 10] },
+biz:    { price: [0, 5e6, 25000],   size: [0, 500, 10] }
 };
+const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'מחסן', 'חניה'];
+const COM_KINDS = ['משרד', 'חנות', 'מחסן', 'אולם תצוגה', 'קליניקה', 'מבנה תעשייה', 'לוגיסטיקה', 'חלל עבודה משותף', 'מסעדה / בית קפה', 'מגרש מסחרי', 'חניון', 'בניין משרדים', 'מלון / אירוח', 'קרקע חקלאית', 'אחר'];
+const BIZ_KINDS = ['מסעדה / בית קפה', 'חנות / קמעונאות', 'מזון ומשקאות', 'יופי וטיפוח', 'כושר וספורט', 'שירותים ומשרד', 'תעשייה וייצור', 'הסעות ותחבורה', 'חינוך וחוגים', 'אונליין / אינטרנט', 'זכיינות', 'אחר'];
+const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'בניין מגורים', 'חניה'];
+const nonRes = m => m === 'commercial' || m === 'business';
+const kindsFor = m => m === 'commercial' ? COM_KINDS : m === 'business' ? BIZ_KINDS : HOME_KINDS;
+const kindOf = l => l.kind || (nonRes(l.mode) ? 'אחר' : 'דירה');
 const PLACES = [
 { t: 'city', n: 'תל אביב-יפו', s: 'עיר', c: 1840 }, { t: 'city', n: 'רמת גן', s: 'עיר', c: 640 },
 { t: 'city', n: 'גבעתיים', s: 'עיר', c: 310 }, { t: 'city', n: 'הרצליה', s: 'עיר', c: 420 },
@@ -101,8 +114,8 @@ const PLACES = [
 { t: 'street', n: 'דיזנגוף', s: 'רחוב, תל אביב-יפו', c: 77 }, { t: 'street', n: 'ארלוזורוב', s: 'רחוב, תל אביב-יפו', c: 52 }
 ];
 const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road' };
-const S = { commute: null, mode: 'buy', sub: 'rent', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
-const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode;
+const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
+const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode === 'business' ? 'biz' : S.mode;
 function filtered() {
 const R = RANGES[rkey()];
 const [pl, ph] = S.price || [R.price[0], R.price[1]];
@@ -112,11 +125,12 @@ const bucket = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r));
 return LISTINGS.filter(l => {
 if (l.mode !== S.mode) return false;
 if (S.mode === 'commercial' && l.sub !== S.sub) return false;
+if (S.kind && kindOf(l) !== S.kind) return false;
 if (toks.length) { const hay = smartHay(l); if (!toks.every(t => smartTokIn(hay, t.replace(/-/g, ' ')))) return false; }
 if (feats.length) { const txt = (l.tags || []).join(' ') + ' ' + (l.description || ''); if (!feats.every(f => f[2].test(txt))) return false; }
 if (l.price < pl || (ph < R.price[1] && l.price > ph)) return false;
 if (l.sqm && ((sl > R.size[0] && l.sqm < sl) || (sh < R.size[1] && l.sqm > sh))) return false;   // מודעה בלי שטח / קטנה מהמינימום בסרגל — לא נעלמת
-if (S.mode !== 'commercial' && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
+if (!nonRes(S.mode) && S.rooms.size && !S.rooms.has(bucket(l.rooms))) return false;
 if (S.area && !S.area.contains([l.lat, l.lng])) return false;
 if (S.commute && commuteMin(l) > S.commute.max) return false;
 if (S.comm && !inCommunity(l, S.comm)) return false;
@@ -207,11 +221,11 @@ val(lo, hi) { a.value = lo; b.value = hi; paint(); } };   // חיפוש חופש
 let rPrice, rSize;
 function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? '₪' + nf.format(v) : nf.format(v)); }
 function syncRanges() {
-const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo';
+const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo';
 S.price = null; S.size = null;
 rPrice.set(...R.price); rSize.set(...R.size);
 $('#priceLbl').textContent = unit === 'm' ? 'תקציב (עד)' : 'שכירות חודשית (עד)';
-$('#roomsWrap').style.display = S.mode === 'commercial' ? 'none' : '';
+$('#roomsWrap').style.display = nonRes(S.mode) ? 'none' : '';
 $('#subWrap').style.display = S.mode === 'commercial' ? '' : 'none';
 }
 function initSearch() {
@@ -220,7 +234,7 @@ pill.style.left = '0';
 function movePill() {
 const b = $(`button[data-mode="${S.mode}"]`, tabs); if (!b) return;
 pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`;
-pill.classList.toggle('blue', S.mode === 'commercial');
+pill.classList.toggle('blue', nonRes(S.mode));
 }
 initSearch.movePill = movePill;
 tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
@@ -230,7 +244,7 @@ const sub = document.createElement('div'); sub.className = 'full'; sub.id = 'sub
 sub.innerHTML = '<div class="lbl"><span>סוג עסקה</span></div><div class="chips"><button class="chip" type="button" data-s="rent" aria-pressed="true">להשכרה</button><button class="chip" type="button" data-s="sale" aria-pressed="false">למכירה</button></div>';
 $('.adv-inner').appendChild(sub);
 sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); syncRanges(); renderAll(); });
-rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
+rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
 rSize = dualRange($('#rSize'), (lo, hi) => { S.size = [lo, hi]; const R = RANGES[rkey()]; $('#sizeOut').textContent = lo + ' – ' + outFmt(hi, R.size[1]); renderAll(); });
 $('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); renderAll(); });
 const tg = $('#advToggle'), adv = $('#adv');
@@ -259,7 +273,12 @@ document.addEventListener('click', e => { if (!e.target.closest('.field')) hide(
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); hide(); runSearch(); });
 const pop = $('#popular');
 ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
-syncRanges();
+syncRanges(); fillKindSel();
+$('#kindSel')?.addEventListener('change', e => { S.kind = e.target.value; S.limit = 6; renderAll(); });
+}
+function fillKindSel() {   // סינון לפי סוג נכס — הרשימה לפי מגורים / מסחרי / עסקים
+const s = $('#kindSel'); if (!s) return;
+s.innerHTML = `<option value="">${S.mode === 'business' ? 'כל סוגי העסקים' : 'כל סוגי הנכסים'}</option>` + kindsFor(S.mode).map(k => `<option${S.kind === k ? ' selected' : ''}>${k}</option>`).join('');
 }
 function runSearch(text) {   // text: משורת החיפוש בעמוד הנכסים (#q2); בלי — משורת החיפוש הראשית (#q)
 const raw = text != null ? text : $('#q').value;
@@ -271,25 +290,25 @@ toast(n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכס�
 goTo('listings');   // שורת החיפוש נשארת מעל התוצאות
 }
 function setMode(m, scroll) {
-if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m]) return;
-S.mode = m; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
+if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m === 'business' ? 'biz' : m]) return;
+S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
 $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
 $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
 $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
-initSearch.movePill(); syncRanges(); resetAreaUI(); renderAll(true);
-$('#listLead').textContent = m === 'buy' ? 'דירות שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'rent' ? 'דירות להשכרה שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : 'משרדים, חנויות ומחסנים — להשכרה ולמכירה.';
+initSearch.movePill(); syncRanges(); fillKindSel(); resetAreaUI(); renderAll(true);
+$('#listLead').textContent = m === 'buy' ? 'דירות שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'rent' ? 'דירות להשכרה שהתווספו לאחרונה, עם אחוז התאמה לחיפוש שלך.' : m === 'business' ? 'עסקים פעילים למכירה — מסעדות, חנויות, זכיינות ועוד.' : 'משרדים, חנויות, מחסנים ומבני תעשייה — להשכרה ולמכירה.';
 }
 function art(l, ctx) {
 const seed = [...l.id].reduce((a, c) => a + c.charCodeAt(0), 0), r = rng(seed * 31 + 7);
 const pals = [['var(--mint)', 'var(--mint-2)', 'var(--brand-3)', 'var(--brand)'], ['var(--sand)', 'var(--sk1)', 'var(--sk3)', 'var(--brand-2)'], ['var(--hero-3)', 'var(--stone)', 'var(--glow-2)', 'var(--brand)'], ['var(--hero-1)', 'var(--sk2)', 'var(--sk4)', 'var(--brand-d)']];
-const p = l.mode === 'commercial' ? ['var(--blue-soft)', 'rgb(var(--blue-rgb) / .22)', 'rgb(var(--blue-rgb) / .55)', 'var(--blue)'] : pals[seed % 4];
+const p = nonRes(l.mode) ? ['var(--blue-soft)', 'rgb(var(--blue-rgb) / .22)', 'rgb(var(--blue-rgb) / .55)', 'var(--blue)'] : pals[seed % 4];
 const id = `${ctx}${l.id}`;
 let s = `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient><pattern id="w${id}" width="16" height="18" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="8" height="9" rx="1.5" fill="#fff" opacity=".7"/></pattern></defs>`;
 s += `<rect width="320" height="200" fill="url(#g${id})"/><circle cx="${50 + r() * 220}" cy="${36 + r() * 22}" r="${15 + r() * 9}" fill="#fff" opacity=".75"/>`;
 let x = -10; const bg = [];
 while (x < 330) { const w = 34 + r() * 40, h = 50 + r() * 70; bg.push(`<rect x="${x.toFixed(0)}" y="${(172 - h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="3"/>`); x += w + 3; }
 s += `<g fill="${p[2]}" opacity=".45">${bg.join('')}</g>`;
-const mw = l.mode === 'commercial' ? 92 : 78, mh = l.mode === 'commercial' ? 130 : 108, mx = 120 + r() * 40 - mw / 2 + 24;
+const mw = nonRes(l.mode) ? 92 : 78, mh = nonRes(l.mode) ? 130 : 108, mx = 120 + r() * 40 - mw / 2 + 24;
 s += `<g><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="${p[3]}"/><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="url(#w${id})" opacity=".85"/><rect x="${(mx + mw / 2 - 8).toFixed(0)}" y="150" width="16" height="22" rx="3" fill="#fff" opacity=".9"/></g>`;
 s += `<rect y="172" width="320" height="28" fill="${p[2]}" opacity=".55"/><rect y="172" width="320" height="3" fill="#fff" opacity=".6"/></svg>`;
 if (l.photos && l.photos.length) return s + `<img class="lp" src="${escH(l.photos[0])}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;   // צילום אמיתי של המפרסם
@@ -297,12 +316,22 @@ const ph = listingPhoto(l);                  // צילום להמחשה. אם ל
 return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : s;
 }
 function factsHTML(l) {
-if (l.mode === 'commercial') return `<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span><span><i class="ti ti-building"></i>${l.kind}</span><span><i class="ti ti-stairs"></i>${l.floor ? 'קומה ' + l.floor : 'קומת קרקע'}</span>`;
-return `<span><i class="ti ti-bed"></i>${l.rooms} חד׳</span><span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span><span><i class="ti ti-stairs"></i>קומה ${l.floor}</span>`;
+const k = kindOf(l), out = [];
+if (nonRes(l.mode)) {
+out.push(`<span><i class="ti ${l.mode === 'business' ? 'ti-building-store' : 'ti-building'}"></i>${escH(k)}</span>`);
+if (l.sqm) out.push(`<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span>`);
+if (l.mode === 'commercial') out.push(`<span><i class="ti ti-stairs"></i>${l.floor ? 'קומה ' + l.floor : 'קומת קרקע'}</span>`);
+return out.join('');
+}
+if (k !== 'דירה') out.push(`<span><i class="ti ti-home"></i>${escH(k)}</span>`);
+if (l.rooms) out.push(`<span><i class="ti ti-bed"></i>${l.rooms} חד׳</span>`);
+if (l.sqm) out.push(`<span><i class="ti ti-ruler-2"></i>${l.sqm} מ״ר</span>`);
+if (l.floor != null && !NO_FLOOR.includes(k) && out.length < 3) out.push(`<span><i class="ti ti-stairs"></i>קומה ${l.floor}</span>`);
+return out.join('');
 }
 function cardHTML(l, ctx) {
 const [lab, hot] = dateLabel(l.days);
-return `<article class="card ${l.mode === 'commercial' ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
+return `<article class="card ${nonRes(l.mode) ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
 <div class="art">${art(l, ctx)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag" title="מודעה מקודמת של מנוי פרימיום"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}
 <button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button>
 ${shrBtn('l', l.id)}
@@ -319,7 +348,7 @@ list = list.slice().sort(SORTS[S.sort] || SORTS.new);
 if (S.sort === 'new') list.sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0));   // מיון ברירת מחדל: מודעות פרימיום ראשונות (מסומנות)
 const g = $('#grid'), shown = list.slice(0, S.limit);
 g.innerHTML = shown.length ? shown.map(l => cardHTML(l, 'g')).join('') : `<div class="empty"><b>${S.favOnly ? 'עוד לא שמרתם נכסים בקטגוריה הזו' : 'אין נכסים שמתאימים לסינון'}</b><br>${S.favOnly ? 'לחצו על הלב בכרטיס נכס כדי לשמור אותו.' : 'נסו להרחיב את התקציב או לנקות את החיפוש.'}</div>`;
-const rc = $('#resCount'); if (rc) rc.innerHTML = list.length ? (list.length === 1 ? '<b>נכס אחד</b>' : `<b class="num">${list.length}</b> נכסים`) + (list.length > shown.length ? ` <span>(מוצגים ${shown.length})</span>` : '') : '';
+const rc = $('#resCount'); if (rc) rc.innerHTML = list.length ? (list.length === 1 ? (S.mode === 'business' ? '<b>עסק אחד</b>' : '<b>נכס אחד</b>') : `<b class="num">${list.length}</b> ${S.mode === 'business' ? 'עסקים' : 'נכסים'}`) + (list.length > shown.length ? ` <span>(מוצגים ${shown.length})</span>` : '') : '';
 const mb = $('#moreBtn'); if (mb) mb.hidden = list.length <= shown.length;
 }
 const MAP = { map: null, layer: null, markers: new Map(), drawing: false, rect: null, follow: true, view: null, auto: 0 };   // follow/view: הרשימה לפי מה שרואים במפה (app35)
@@ -327,7 +356,7 @@ function resetAreaUI() { if (MAP.rect && MAP.map) { MAP.map.removeLayer(MAP.rect
 function pinHTML(l, extra) {
 if (S.layer === 'demand') { const sz = 36 + l.demand * 0.5, c = l.demand > 80 ? '226 90 60' : l.demand > 60 ? '232 163 61' : 'var(--blue-rgb)'; return `<div class="heat" data-id="${l.id}" style="width:${sz}px;height:${sz}px;background:radial-gradient(circle,rgb(${c} / .9),rgb(${c} / .5) 55%,rgb(${c} / 0) 74%)">${l.demand}</div>`; }
 if (S.layer === 'deals') { const good = l.deal <= -3; return `<div class="pin deal ${good ? '' : 'bad'} ${extra || ''}" data-id="${l.id}"><span>${l.deal > 0 ? '+' : ''}${l.deal}%</span></div>`; }
-return `<div class="pin ${l.mode === 'commercial' ? 'blue' : ''} ${extra || ''}" data-id="${l.id}"><span>${money(l)}</span></div>`;
+return `<div class="pin ${nonRes(l.mode) ? 'blue' : ''} ${extra || ''}" data-id="${l.id}"><span>${money(l)}</span></div>`;
 }
 function renderPins() {
 const m = MAP.map; if (!m) return;
@@ -570,6 +599,8 @@ if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי
 const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
 insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
 if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
+} else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
+insight = `<div class="kv"><div><span>תחום העסק</span><b>${escH(kindOf(l))}</b></div><div><span>מחיר מבוקש</span><b class="num">${money(l)}</b></div><div><span>לפני קנייה</span><b>בודקים דוחות כספיים, חוזה שכירות ורישיון עסק</b></div></div>`;
 } else if (rent) {
 const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
 insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">₪${nf.format(lo)}–₪${nf.format(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
@@ -596,7 +627,7 @@ requestAnimationFrame(() => {
 mini = L.map(el, { center: [l.lat, l.lng], zoom: 15, scrollWheelZoom: false, attributionControl: true });
 addBaseMap(mini);
 if (l.approx) L.circle([l.lat, l.lng], { radius: 350, color: 'var(--brand)', weight: 1.5, fillColor: 'var(--brand-2)', fillOpacity: .12, interactive: false }).addTo(mini);
-L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${l.mode === 'commercial' ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
+L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${nonRes(l.mode) ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
 setTimeout(() => mini && mini.invalidateSize(), 80);
 });
 loadNearby(l);
@@ -749,7 +780,7 @@ const go = $('#cmpGo'); go.disabled = S.cmp.length < 2; go.textContent = S.cmp.l
 }
 function openCompare() {
 const ls = S.cmp.map(id => LISTINGS.find(x => x.id === id)); if (ls.length < 2) return;
-const rent = ls[0].unit === 'month', com = ls[0].mode === 'commercial', ppm = l => Math.round(l.price / l.sqm);
+const rent = ls[0].unit === 'month', com = nonRes(ls[0].mode), ppm = l => Math.round(l.price / l.sqm);
 const rows = [
 ['מחיר', l => money(l) + (rent ? ' לחודש' : ''), l => l.price, -1],
 ['מחיר למ״ר', l => '₪' + nf.format(ppm(l)), ppm, -1],
@@ -775,7 +806,7 @@ return `<svg viewBox="0 0 300 190" class="fplan" role="img" aria-label="תכני
 }
 function listingExtras(l) {
 if (l.user) return listingPlanHTML(l);   // מודעה אמיתית: רק תוכנית אם המפרסם הוסיף, בלי גרפים לדוגמה
-const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = l.mode !== 'commercial', n = 9, pts = []; let v = l.price * (.93 + r() * .05);
+const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = !nonRes(l.mode), n = 9, pts = []; let v = l.price * (.93 + r() * .05);
 for (let i = 0; i < n; i++) { v *= 1 + (r() - .42) * .02 + .004; pts.push(v); } pts[n - 1] = l.price;
 const mn = Math.min(...pts), mx = Math.max(...pts), X = i => 8 + i * 264 / (n - 1), Y = p => 60 - (p - mn) / (mx - mn || 1) * 46, line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' '), chg = (pts[n - 1] / pts[0] - 1) * 100;
 const hist = `<svg viewBox="0 0 280 72" class="spark" role="img" aria-label="גרף מחיר דומה באזור ב-12 החודשים האחרונים (דוגמה)"><polygon points="8,68 ${line} 272,68" style="fill:rgb(var(--brand-rgb) / .12)"/><polyline points="${line}" fill="none" style="stroke:var(--brand)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="272" cy="${Y(l.price).toFixed(1)}" r="4.5" style="fill:var(--brand)" stroke="#fff" stroke-width="2"/></svg>`;
@@ -1093,7 +1124,7 @@ const SAVED_KEY = 'nadlanplus_saved';
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch (e) { return []; } };
 const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v.slice(0, 5))); } catch (e) { /* בלי שמירה */ } };
 function searchLabel(x) {
-const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי' }[x.mode];
+const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
 const parts = [m]; if (x.q) parts.push(x.q);
 if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : '₪' + nf.format(x.price[1])));
 if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
@@ -2761,7 +2792,7 @@ if (out) { const sync = () => inp.setAttribute('aria-valuetext', out.textContent
 }
 function initV7() { initCityPage(); cityFooterLinks(); initPWA(); initAnalytics(); a11yFixes(); }
 let FEED_MODE = 'all';
-const MODE_LABEL = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי' };
+const MODE_LABEL = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסק למכירה' };
 function heroFeatHTML() {
 const list = LISTINGS.filter(l => l.premium).sort((a, b) => a.days - b.days).slice(0, 3);
 if (!list.length) return '';
@@ -3237,7 +3268,7 @@ const backendLive = () => Backend.mode === 'live';
 function toSiteListing(r) {
 const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).replace(/\D/g, '')) || 1) * 2654435761 % 1000 / 1000;
 const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
-return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
+return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
 street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
 days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
 premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
@@ -3434,9 +3465,9 @@ const v = (k, d = '') => escH(l && l[k] != null ? l[k] : d), mode = l ? l.mode :
 box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form" novalidate>
 <h3 class="acc-h2">${l ? 'עריכת מודעה' : 'מודעה חדשה'}</h3>
 ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
-<fieldset><legend>סוג</legend><div class="seg">${[['buy', 'מכירה'], ['rent', 'השכרה'], ['commercial', 'מסחרי']].map(([k, t]) => `<label class="chk"><input type="radio" name="mode" value="${k}"${mode === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
-<div class="adv-2 f-com"><label><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label>
-<label><span>סוג נכס</span><select name="kind">${['משרד', 'חנות', 'מחסן', 'קליניקה', 'אחר'].map(k => `<option${l && l.kind === k ? ' selected' : ''}>${k}</option>`).join('')}</select></label></div></fieldset>
+<fieldset><legend>סוג</legend><div class="seg">${[['buy', 'מכירה'], ['rent', 'השכרה'], ['commercial', 'מסחרי'], ['business', 'עסק למכירה']].map(([k, t]) => `<label class="chk"><input type="radio" name="mode" value="${k}"${mode === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+<div class="adv-2"><label class="f-com"><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label>
+<label><span class="f-kind-lab">סוג נכס</span><select name="kind" data-cur="${escH(l && l.kind || '')}"></select></label></div></fieldset>
 <fieldset><legend>מיקום</legend>
 <div class="adv-2"><label><span>עיר *</span><select name="citySel">${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
 <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
@@ -3458,7 +3489,11 @@ ${planFieldHTML()}
 <div class="form-err" role="alert" hidden></div>
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
 const f = $('#lstForm'), valid = bindValidation(f);
-const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
+let kMode = null;
+const sync = () => { const m = f.mode.value;
+if (kMode !== m) { const cur = f.kind.value || f.kind.dataset.cur, ks = kindsFor(m); f.kind.innerHTML = ks.map(k => `<option${k === cur ? ' selected' : ''}>${k}</option>`).join(''); kMode = m; }   // סוגים לפי מגורים / מסחרי / עסק
+$('.f-kind-lab', f).textContent = m === 'business' ? 'תחום העסק' : 'סוג נכס';
+$('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = nonRes(m) || NO_ROOMS.includes(f.kind.value); const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : m === 'business' ? 'מחיר מבוקש לעסק (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
 sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l);
 $('#lstVid').addEventListener('change', async e => {
 const file = e.target.files[0]; e.target.value = ''; if (!file) return;
@@ -3476,9 +3511,9 @@ f.addEventListener('submit', async e => {
 e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
 if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
 const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
-const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : null, kind: m === 'commercial' ? fd.get('kind') : null,
+const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : m === 'business' ? 'sale' : null, kind: fd.get('kind') || null,
 city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
-price: Math.round(+fd.get('price')), rooms: m === 'commercial' || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
+price: Math.round(+fd.get('price')), rooms: nonRes(m) || NO_ROOMS.includes(fd.get('kind')) || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
 floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };
 if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
 b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
@@ -3881,7 +3916,7 @@ return { id: c.id, sample: !c.user, illus: !(c.photos && c.photos.length) && !c.
 const l = it.l;
 return { id: l.id, sample: !l.user, prem: l.premium, title: l.street, sub: factsText(l), where: `${l.hood}, ${l.city}`, price: money(l) + (l.unit === 'month' ? ' לחודש' : ''), tag: MODE_LABEL[l.mode] };
 }
-function factsText(l) { return [l.rooms ? l.rooms + ' חדרים' : l.kind, l.sqm ? l.sqm + ' מ״ר' : '', l.floor != null && l.mode !== 'commercial' ? 'קומה ' + l.floor : ''].filter(Boolean).join(' · '); }
+function factsText(l) { return [l.rooms ? l.rooms + ' חדרים' : l.kind, l.sqm ? l.sqm + ' מ״ר' : '', l.floor != null && !nonRes(l.mode) ? 'קומה ' + l.floor : ''].filter(Boolean).join(' · '); }
 function reelHTML(it, i) {
 const r = reelInfo(it), fav = it.kind === 'home';
 return `<article class="reel" data-kind="${it.kind}" data-rid="${escH(r.id)}" aria-roledescription="ריל" aria-label="${escH(r.title)} — ${escH(r.price)}">
@@ -4914,7 +4949,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-mkt]
 function shareItem(kind, id) {
 const base = location.origin + location.pathname, key = { l: 'l', c: 'car', p: 'prj' }[kind];
 if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
-return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${l.mode === 'commercial' ? l.kind || 'נכס מסחרי' : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
+return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
 if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
 return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ₪${nf.format(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
 if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
@@ -5164,7 +5199,8 @@ const isHome = /דיר|בית|פנטהאוז|דופלקס|גן(?=\s)/.test(t);
 if (/להשכרה|שכירות|לשכור|השכרה/.test(t)) p.mode = 'rent';
 if (/למכירה|לקנות|קנייה|מכירה/.test(t)) p.mode = 'buy';
 if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : 'rent'; p.mode = 'commercial'; }
-if (!p.mode && isHome && S.mode === 'commercial') p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
+if (/עסק(?:ים)?\s+למכירה|זכיינות|מכירת עסק/.test(t)) { p.mode = 'business'; p.sub = null; }
+if (!p.mode && isHome && nonRes(S.mode)) p.mode = 'buy';   // "דירה" אחרי חיפוש מסחרי — חוזרים למגורים
 let m = t.match(/(\d+(?:\.5)?)\s*(?:-|עד|או)\s*(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים)/);
 if (m) { p.rooms = [+m[1], +m[2]]; cut(m[0]); }
 else if ((m = t.match(/(\d+(?:\.5)?)\s*(?:חד'|חד(?=\s)|חדרים|חדר(?=\s))/))) { p.rooms = [+m[1], +m[1]]; cut(m[0]); }
@@ -5196,7 +5232,7 @@ if (p.mode && (p.mode !== S.mode || (p.mode === 'commercial' && p.sub && p.sub !
 if (p.mode === 'commercial' && p.sub) { S.sub = p.sub; $$('#subWrap [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === p.sub)); }
 setMode(p.mode);
 } else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
-if (p.rooms && S.mode !== 'commercial') {
+if (p.rooms && !nonRes(S.mode)) {
 const b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r)); S.rooms.clear();
 for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) S.rooms.add(b(r));
 $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r)));
@@ -5208,7 +5244,7 @@ $$('#q, #q2').forEach(i => { i.value = raw; });
 }
 function smartChipsHTML(p) {
 const out = [], R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u);
-if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה' }[p.mode]);
+if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
 if (p.place.length) out.push(p.place.join(' '));
 if (p.rooms) out.push(p.rooms[0] === p.rooms[1] ? `${p.rooms[0]} חדרים` : `${p.rooms[0]}–${p.rooms[1]} חדרים`);
 if (p.price) out.push(p.price[1] ? (p.price[0] ? `${f(p.price[0])}–${f(p.price[1])}` : `עד ${f(p.price[1])}`) : `מ-${f(p.price[0])}`);

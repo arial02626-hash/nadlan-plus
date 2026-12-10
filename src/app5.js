@@ -45,7 +45,7 @@ function cmpSync() {
 }
 function openCompare() {
   const ls = S.cmp.map(id => LISTINGS.find(x => x.id === id)); if (ls.length < 2) return;
-  const rent = ls[0].unit === 'month', com = ls[0].mode === 'commercial', ppm = l => Math.round(l.price / l.sqm);
+  const rent = ls[0].unit === 'month', com = nonRes(ls[0].mode), ppm = l => Math.round(l.price / l.sqm);
   const rows = [
     ['מחיר', l => money(l) + (rent ? ' לחודש' : ''), l => l.price, -1],
     ['מחיר למ״ר', l => '₪' + nf.format(ppm(l)), ppm, -1],
@@ -73,7 +73,7 @@ function planSVG(l) {
 }
 function listingExtras(l) {
   if (l.user) return listingPlanHTML(l);   // מודעה אמיתית: רק תוכנית אם המפרסם הוסיף, בלי גרפים לדוגמה
-  const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = l.mode !== 'commercial', n = 9, pts = []; let v = l.price * (.93 + r() * .05);
+  const r = rng([...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) * 13 + 5), res = !nonRes(l.mode), n = 9, pts = []; let v = l.price * (.93 + r() * .05);
   for (let i = 0; i < n; i++) { v *= 1 + (r() - .42) * .02 + .004; pts.push(v); } pts[n - 1] = l.price;
   const mn = Math.min(...pts), mx = Math.max(...pts), X = i => 8 + i * 264 / (n - 1), Y = p => 60 - (p - mn) / (mx - mn || 1) * 46, line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' '), chg = (pts[n - 1] / pts[0] - 1) * 100;
   const hist = `<svg viewBox="0 0 280 72" class="spark" role="img" aria-label="גרף מחיר דומה באזור ב-12 החודשים האחרונים (דוגמה)"><polygon points="8,68 ${line} 272,68" style="fill:rgb(var(--brand-rgb) / .12)"/><polyline points="${line}" fill="none" style="stroke:var(--brand)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="272" cy="${Y(l.price).toFixed(1)}" r="4.5" style="fill:var(--brand)" stroke="#fff" stroke-width="2"/></svg>`;

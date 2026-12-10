@@ -73,6 +73,7 @@ function renderPins() {
       mk.addTo(MAP.layer);
     }
   });
+  if (MAP.m3) m3Pins();   // תצוגת תלת־ממד פתוחה (app35)
 }
 function highlight(id, on) {
   $$(`.map-list .card[data-id="${id}"]`).forEach(c => { c.classList.toggle('sel', on); if (on) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });

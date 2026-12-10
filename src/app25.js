@@ -7,7 +7,7 @@
    אישור אריאל: 7.12.2026 ("Yes, switch the map").
    ===================================================================== */
 const VMAP = {
-  style: 'https://tiles.openfreemap.org/styles/positron',
+  style: 'https://tiles.openfreemap.org/styles/liberty',   // Liberty: צבעוני, בניינים ותלת־ממד (אריאל, 10.12.2026; קודם positron)
   js: 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js',
   css: 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css',
   plugin: 'https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js',
@@ -32,13 +32,12 @@ function rasterBase(m) {
 }
 function tuneStyle(gl) {   // שמות מקומיים (עברית) וצבעים שמתאימים לערכת הצבעים של האתר
   const col = n => (typeof cssVar === 'function' ? cssVar(n) : '') || null;
-  const water = col('--blue-soft'), land = col('--paper'), park = '#E4EEDF';
+  const water = col('--blue-soft');
   (gl.getStyle().layers || []).forEach(ly => {
     try {
       if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name_en']]);
-      if (ly.type === 'background' && land) gl.setPaintProperty(ly.id, 'background-color', land);
-      if (ly.type === 'fill' && /water/.test(ly.id) && water) gl.setPaintProperty(ly.id, 'fill-color', water);
-      if (ly.type === 'fill' && /park|landcover_wood|landuse_park/.test(ly.id)) gl.setPaintProperty(ly.id, 'fill-color', park);
+      if (ly.type === 'fill' && ly.id === 'water' && water) gl.setPaintProperty(ly.id, 'fill-color', water);
+      if (ly.id === 'poi_r20' || ly.id === 'poi_r7') gl.setLayoutProperty(ly.id, 'visibility', 'none');   // פחות אייקונים קטנים שמתחרים בסימוני המחיר
     } catch (e) { /* שכבה שלא תומכת — מדלגים */ }
   });
 }

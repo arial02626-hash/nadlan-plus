@@ -350,6 +350,7 @@ mk.on('click', () => m.fitBounds(L.latLngBounds(c.pts.map(l => [l.lat, l.lng])),
 mk.addTo(MAP.layer);
 }
 });
+if (MAP.m3) m3Pins();   // תצוגת תלת־ממד פתוחה (app35)
 }
 function highlight(id, on) {
 $$(`.map-list .card[data-id="${id}"]`).forEach(c => { c.classList.toggle('sel', on); if (on) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
@@ -4488,7 +4489,7 @@ setInterval(() => { if (document.hidden) return; refreshUnread(); if ($('#chatBo
 setTimeout(refreshUnread, 1200);
 }
 const VMAP = {
-style: 'https://tiles.openfreemap.org/styles/positron',
+style: 'https://tiles.openfreemap.org/styles/liberty',   // Liberty: צבעוני, בניינים ותלת־ממד (אריאל, 10.12.2026; קודם positron)
 js: 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js',
 css: 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css',
 plugin: 'https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js',
@@ -4513,13 +4514,12 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, att
 }
 function tuneStyle(gl) {   // שמות מקומיים (עברית) וצבעים שמתאימים לערכת הצבעים של האתר
 const col = n => (typeof cssVar === 'function' ? cssVar(n) : '') || null;
-const water = col('--blue-soft'), land = col('--paper'), park = '#E4EEDF';
+const water = col('--blue-soft');
 (gl.getStyle().layers || []).forEach(ly => {
 try {
 if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name_en']]);
-if (ly.type === 'background' && land) gl.setPaintProperty(ly.id, 'background-color', land);
-if (ly.type === 'fill' && /water/.test(ly.id) && water) gl.setPaintProperty(ly.id, 'fill-color', water);
-if (ly.type === 'fill' && /park|landcover_wood|landuse_park/.test(ly.id)) gl.setPaintProperty(ly.id, 'fill-color', park);
+if (ly.type === 'fill' && ly.id === 'water' && water) gl.setPaintProperty(ly.id, 'fill-color', water);
+if (ly.id === 'poi_r20' || ly.id === 'poi_r7') gl.setLayoutProperty(ly.id, 'visibility', 'none');   // פחות אייקונים קטנים שמתחרים בסימוני המחיר
 } catch (e) { /* שכבה שלא תומכת — מדלגים */ }
 });
 }
@@ -5416,5 +5416,49 @@ box.innerHTML = `<h4><i class="ti ti-map-2"></i>מה יש בסביבה</h4>${row
 }
 document.addEventListener('change', e => { if (e.target.id === 'mapFollow') { MAP.follow = e.target.checked; renderMapList(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-map-all]')) { fitMap(); renderMapList(); } });
+const M3 = { on: false, gl: null, el: null, mk: [] };
+function m3Pins() {
+if (!M3.gl) return;
+M3.mk.forEach(m => m.remove()); M3.mk = [];
+filtered().forEach(l => {
+const w = document.createElement('div'); w.className = 'm3-pin'; w.innerHTML = pinHTML(l);
+w.addEventListener('click', e => { e.stopPropagation(); openListing(l.id); });
+w.addEventListener('mouseenter', () => highlight(l.id, true)); w.addEventListener('mouseleave', () => highlight(l.id, false));
+M3.mk.push(new maplibregl.Marker({ element: w, anchor: 'top-left' }).setLngLat([l.lng, l.lat]).addTo(M3.gl));
+});
+}
+function m3Bounds() { const b = M3.gl.getBounds(); return L.latLngBounds([b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]); }
+async function toggle3D() {
+const btn = $('#map3dBtn'), lm = MAP.map; if (!lm) return;
+if (M3.on) {   // יציאה: המפה הרגילה חוזרת לאותו מקום
+const c = M3.gl.getCenter(); M3.on = MAP.m3 = false;
+M3.mk.forEach(m => m.remove()); M3.mk = []; M3.gl.remove(); M3.gl = null; M3.el.remove(); M3.el = null;
+$('#map').style.visibility = ''; $('#drawBtn').hidden = false; $('.map-note') && ($('.map-note').hidden = false);
+btn.setAttribute('aria-pressed', 'false'); $('span', btn).textContent = 'תלת־ממד';
+lm.invalidateSize(); MAP.auto = 0; lm.setView([c.lat, c.lng], Math.min(18, Math.round(M3.z + 1)), { animate: false }); renderPins();
+return;
+}
+try { await loadVectorLibs(); } catch (e) { toast('תצוגת תלת־ממד לא נתמכת בדפדפן הזה'); return; }
+if (S.area || MAP.rect) { resetAreaUI(); S.area = null; }
+const box = $('#map').parentElement, el = M3.el = document.createElement('div'); el.id = 'map3d'; el.setAttribute('aria-label', 'מפת נכסים בתלת־ממד');
+box.append(el); M3.on = MAP.m3 = true;
+let c = lm.getCenter(); const z = Math.max(15.2, lm.getZoom() - 1);
+if (lm.getZoom() < 15) {   // מרחוק אין בניינים בתלת־ממד — מתקרבים לנכס הקרוב למרכז מה שרואים
+const vis = filtered().filter(l => lm.getBounds().contains([l.lat, l.lng])), pool = vis.length ? vis : filtered();
+const near = pool.sort((a, b) => c.distanceTo([a.lat, a.lng]) - c.distanceTo([b.lat, b.lng]))[0];
+if (near) c = L.latLng(near.lat, near.lng);
+}
+const gl = M3.gl = new maplibregl.Map({ container: el, style: VMAP.style, center: [c.lng, c.lat], zoom: z, pitch: reduce ? 55 : 0, bearing: 0, maxPitch: 70, scrollZoom: false, attributionControl: { compact: true } });
+gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
+gl.once('styledata', () => tuneStyle(gl));
+gl.on('load', () => { if (!reduce) gl.easeTo({ pitch: 58, bearing: -18, zoom: Math.max(z, 15.6), duration: 1400 }); });
+gl.on('click', () => gl.scrollZoom.enable()); el.addEventListener('mouseleave', () => gl.scrollZoom.disable());
+gl.on('moveend', () => { M3.z = gl.getZoom(); MAP.view = m3Bounds(); if (MAP.follow) renderMapList(); });
+M3.z = z; $('#map').style.visibility = 'hidden'; $('#drawBtn').hidden = true; $('.map-note') && ($('.map-note').hidden = true);   // הקרדיט מגיע מהמפה עצמה
+btn.setAttribute('aria-pressed', 'true'); $('span', btn).textContent = 'מפה רגילה';
+m3Pins(); toast(matchMedia('(pointer:coarse)').matches ? 'שתי אצבעות: סיבוב והטיה' : 'גרירה עם הכפתור הימני (או Ctrl): סיבוב והטיה');
+}
+document.addEventListener('click', e => { if (e.target.closest('#map3dBtn')) toggle3D(); });
+(function m3Init() { const b = $('#map3dBtn'); if (b && window.L && hasWebGL()) b.hidden = false; })();
 init();
 })();

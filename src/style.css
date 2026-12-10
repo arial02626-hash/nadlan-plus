@@ -1855,3 +1855,6 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .near-list .near-1{display:block;font-weight:500}
 .near-src{color:var(--muted);font-size:.74rem;margin:10px 0 0}
 .near-wait{display:flex;align-items:center;gap:8px;color:var(--muted)}
+#map3d{position:absolute;inset:0;z-index:400;background:var(--map-bg)}
+.m3-pin{width:0;height:0;cursor:pointer}
+#map3d .maplibregl-ctrl-group{border-radius:12px;overflow:hidden}

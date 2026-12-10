@@ -120,3 +120,51 @@ async function loadNearby(l) {
 /* ---------- רשימת המפה לפי תחום המפה ---------- */
 document.addEventListener('change', e => { if (e.target.id === 'mapFollow') { MAP.follow = e.target.checked; renderMapList(); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-map-all]')) { fitMap(); renderMapList(); } });
+
+/* ---------- תצוגת תלת־ממד (אריאל, 10.12.2026: "Liberty + 3D") ----------
+   כפתור "תלת־ממד" פותח מעל המפה מפת MapLibre מוטה עם בנייני Liberty בגובה, ועליה סימוני המחיר
+   (אותו pinHTML, לפי השכבה והסינון). ביציאה המפה הרגילה חוזרת לאותו מקום. Leaflet זום = MapLibre זום + 1. */
+const M3 = { on: false, gl: null, el: null, mk: [] };
+function m3Pins() {
+  if (!M3.gl) return;
+  M3.mk.forEach(m => m.remove()); M3.mk = [];
+  filtered().forEach(l => {
+    const w = document.createElement('div'); w.className = 'm3-pin'; w.innerHTML = pinHTML(l);
+    w.addEventListener('click', e => { e.stopPropagation(); openListing(l.id); });
+    w.addEventListener('mouseenter', () => highlight(l.id, true)); w.addEventListener('mouseleave', () => highlight(l.id, false));
+    M3.mk.push(new maplibregl.Marker({ element: w, anchor: 'top-left' }).setLngLat([l.lng, l.lat]).addTo(M3.gl));
+  });
+}
+function m3Bounds() { const b = M3.gl.getBounds(); return L.latLngBounds([b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]); }
+async function toggle3D() {
+  const btn = $('#map3dBtn'), lm = MAP.map; if (!lm) return;
+  if (M3.on) {   // יציאה: המפה הרגילה חוזרת לאותו מקום
+    const c = M3.gl.getCenter(); M3.on = MAP.m3 = false;
+    M3.mk.forEach(m => m.remove()); M3.mk = []; M3.gl.remove(); M3.gl = null; M3.el.remove(); M3.el = null;
+    $('#map').style.visibility = ''; $('#drawBtn').hidden = false; $('.map-note') && ($('.map-note').hidden = false);
+    btn.setAttribute('aria-pressed', 'false'); $('span', btn).textContent = 'תלת־ממד';
+    lm.invalidateSize(); MAP.auto = 0; lm.setView([c.lat, c.lng], Math.min(18, Math.round(M3.z + 1)), { animate: false }); renderPins();
+    return;
+  }
+  try { await loadVectorLibs(); } catch (e) { toast('תצוגת תלת־ממד לא נתמכת בדפדפן הזה'); return; }
+  if (S.area || MAP.rect) { resetAreaUI(); S.area = null; }
+  const box = $('#map').parentElement, el = M3.el = document.createElement('div'); el.id = 'map3d'; el.setAttribute('aria-label', 'מפת נכסים בתלת־ממד');
+  box.append(el); M3.on = MAP.m3 = true;
+  let c = lm.getCenter(); const z = Math.max(15.2, lm.getZoom() - 1);
+  if (lm.getZoom() < 15) {   // מרחוק אין בניינים בתלת־ממד — מתקרבים לנכס הקרוב למרכז מה שרואים
+    const vis = filtered().filter(l => lm.getBounds().contains([l.lat, l.lng])), pool = vis.length ? vis : filtered();
+    const near = pool.sort((a, b) => c.distanceTo([a.lat, a.lng]) - c.distanceTo([b.lat, b.lng]))[0];
+    if (near) c = L.latLng(near.lat, near.lng);
+  }
+  const gl = M3.gl = new maplibregl.Map({ container: el, style: VMAP.style, center: [c.lng, c.lat], zoom: z, pitch: reduce ? 55 : 0, bearing: 0, maxPitch: 70, scrollZoom: false, attributionControl: { compact: true } });
+  gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
+  gl.once('styledata', () => tuneStyle(gl));
+  gl.on('load', () => { if (!reduce) gl.easeTo({ pitch: 58, bearing: -18, zoom: Math.max(z, 15.6), duration: 1400 }); });
+  gl.on('click', () => gl.scrollZoom.enable()); el.addEventListener('mouseleave', () => gl.scrollZoom.disable());
+  gl.on('moveend', () => { M3.z = gl.getZoom(); MAP.view = m3Bounds(); if (MAP.follow) renderMapList(); });
+  M3.z = z; $('#map').style.visibility = 'hidden'; $('#drawBtn').hidden = true; $('.map-note') && ($('.map-note').hidden = true);   // הקרדיט מגיע מהמפה עצמה
+  btn.setAttribute('aria-pressed', 'true'); $('span', btn).textContent = 'מפה רגילה';
+  m3Pins(); toast(matchMedia('(pointer:coarse)').matches ? 'שתי אצבעות: סיבוב והטיה' : 'גרירה עם הכפתור הימני (או Ctrl): סיבוב והטיה');
+}
+document.addEventListener('click', e => { if (e.target.closest('#map3dBtn')) toggle3D(); });
+(function m3Init() { const b = $('#map3dBtn'); if (b && window.L && hasWebGL()) b.hidden = false; })();

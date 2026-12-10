@@ -143,7 +143,7 @@ function listingHTML(l) {
   let insight;
   if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
     const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>משוער, לפי העיר</b></div></div>`;
+    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
     if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
   } else if (rent) {
     const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
@@ -160,7 +160,7 @@ function listingHTML(l) {
     <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${l.hood}, ${l.city}</div><div><span class="tag">${lab}</span></div>
     <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
     ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
-  <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${insight}
+  <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
     <div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
 }
@@ -170,9 +170,11 @@ function mountMini(l) {
   requestAnimationFrame(() => {
     mini = L.map(el, { center: [l.lat, l.lng], zoom: 15, scrollWheelZoom: false, attributionControl: true });
     addBaseMap(mini);
+    if (l.approx) L.circle([l.lat, l.lng], { radius: 350, color: 'var(--brand)', weight: 1.5, fillColor: 'var(--brand-2)', fillOpacity: .12, interactive: false }).addTo(mini);
     L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${l.mode === 'commercial' ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
     setTimeout(() => mini && mini.invalidateSize(), 80);
   });
+  loadNearby(l);
 }
 function openListing(id) { const l = LISTINGS.find(x => x.id === id); if (l) openDlg('listing', { l }); }
 

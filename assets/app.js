@@ -321,7 +321,7 @@ g.innerHTML = shown.length ? shown.map(l => cardHTML(l, 'g')).join('') : `<div c
 const rc = $('#resCount'); if (rc) rc.innerHTML = list.length ? (list.length === 1 ? '<b>נכס אחד</b>' : `<b class="num">${list.length}</b> נכסים`) + (list.length > shown.length ? ` <span>(מוצגים ${shown.length})</span>` : '') : '';
 const mb = $('#moreBtn'); if (mb) mb.hidden = list.length <= shown.length;
 }
-const MAP = { map: null, layer: null, markers: new Map(), drawing: false, rect: null };
+const MAP = { map: null, layer: null, markers: new Map(), drawing: false, rect: null, follow: true, view: null, auto: 0 };   // follow/view: הרשימה לפי מה שרואים במפה (app35)
 function resetAreaUI() { if (MAP.rect && MAP.map) { MAP.map.removeLayer(MAP.rect); MAP.rect = null; } const b = $('#drawBtn'); if (b) { b.setAttribute('aria-pressed', 'false'); $('span', b).textContent = 'סימון אזור'; } MAP.drawing = false; if (MAP.map) { MAP.map.dragging.enable(); MAP.map.getContainer().style.cursor = ''; } }
 function pinHTML(l, extra) {
 if (S.layer === 'demand') { const sz = 36 + l.demand * 0.5, c = l.demand > 80 ? '226 90 60' : l.demand > 60 ? '232 163 61' : 'var(--blue-rgb)'; return `<div class="heat" data-id="${l.id}" style="width:${sz}px;height:${sz}px;background:radial-gradient(circle,rgb(${c} / .9),rgb(${c} / .5) 55%,rgb(${c} / 0) 74%)">${l.demand}</div>`; }
@@ -356,12 +356,14 @@ $$(`.map-list .card[data-id="${id}"]`).forEach(c => { c.classList.toggle('sel', 
 const mk = MAP.markers.get(id); const el = mk && mk.getElement(); const pin = el && $('.pin', el); if (pin) pin.classList.toggle('on', on);
 }
 function renderMapList() {
-const list = filtered(), host = $('#mapList');
-host.innerHTML = `<div class="map-list-head"><span>${list.length} נכסים</span><small>${S.area ? 'באזור שסימנתם' : 'לפי המפה והסינון'}</small></div>` + (list.length ? list.map(l => cardHTML(l, 'm')).join('') : '<div class="empty">אין נכסים בתצוגה.<br>הזיזו את המפה או נקו סינון.</div>');
+const all = filtered(), host = $('#mapList'), vb = MAP.follow && MAP.view && !S.area ? MAP.view : null;
+const list = vb ? all.filter(l => vb.contains([l.lat, l.lng])) : all;
+host.innerHTML = `<div class="map-list-head"><span>${list.length} נכסים</span><small>${S.area ? 'באזור שסימנתם' : vb ? 'בתחום המפה' : 'לפי הסינון'}</small></div>
+<div class="map-follow"><label class="chk"><input type="checkbox" id="mapFollow"${MAP.follow ? ' checked' : ''}><span>לעדכן את הרשימה כשמזיזים את המפה</span></label>${vb && list.length < all.length ? `<button type="button" class="lnk" data-map-all>הצגת כל ה-${all.length}</button>` : ''}</div>` + (list.length ? list.map(l => cardHTML(l, 'm')).join('') : '<div class="empty">אין נכסים בתצוגה.<br>הזיזו את המפה או נקו סינון.</div>');
 }
 function fitMap() {
-if (!MAP.map) return; const list = filtered();
-if (list.length) MAP.map.fitBounds(L.latLngBounds(list.map(l => [l.lat, l.lng])), { padding: [80, 80], maxZoom: 14, animate: !reduce });
+if (!MAP.map) return; const list = filtered(); MAP.view = null;
+if (list.length) { MAP.auto = Date.now(); MAP.map.fitBounds(L.latLngBounds(list.map(l => [l.lat, l.lng])), { padding: [80, 80], maxZoom: 14, animate: !reduce }); }
 }
 function initMap() {
 const el = $('#map');
@@ -370,6 +372,10 @@ const m = MAP.map = L.map(el, { center: [32.07, 34.78], zoom: 12, zoomControl: t
 addBaseMap(m);
 MAP.layer = L.layerGroup().addTo(m);
 m.on('zoomend', renderPins);
+m.on('moveend', () => {   // תזוזה של הגולש (לא של fitMap) → הרשימה לפי תחום המפה
+if (Date.now() - MAP.auto < 1200) return;
+MAP.view = m.getBounds(); if (MAP.follow) renderMapList();
+});
 m.on('click', () => { if (!m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable(); });
 m.on('mouseout', () => m.scrollWheelZoom.disable());
 const cont = m.getContainer(); let start = null;
@@ -560,7 +566,7 @@ const [lab] = dateLabel(l.days), rent = l.mode === 'rent' || (l.mode === 'commer
 let insight;
 if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
 const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>משוער, לפי העיר</b></div></div>`;
+insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
 if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
 } else if (rent) {
 const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
@@ -577,7 +583,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${l.hood}, ${l.city}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
-<div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${insight}
+<div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
 <div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
 }
@@ -587,9 +593,11 @@ if (!window.L) { el.innerHTML = '<div class="map-fallback">המפה לא נטע�
 requestAnimationFrame(() => {
 mini = L.map(el, { center: [l.lat, l.lng], zoom: 15, scrollWheelZoom: false, attributionControl: true });
 addBaseMap(mini);
+if (l.approx) L.circle([l.lat, l.lng], { radius: 350, color: 'var(--brand)', weight: 1.5, fillColor: 'var(--brand-2)', fillOpacity: .12, interactive: false }).addTo(mini);
 L.marker([l.lat, l.lng], { icon: L.divIcon({ className: '', html: `<div class="pin on ${l.mode === 'commercial' ? 'blue' : ''}"><span>${money(l)}</span></div>`, iconSize: [0, 0] }) }).addTo(mini);
 setTimeout(() => mini && mini.invalidateSize(), 80);
 });
+loadNearby(l);
 }
 function openListing(id) { const l = LISTINGS.find(x => x.id === id); if (l) openDlg('listing', { l }); }
 function initUI() {
@@ -3217,7 +3225,7 @@ return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub |
 street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
 days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
 premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
-lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
+...(r.lat != null && r.lng != null ? { lat: +r.lat, lng: +r.lng, approx: !r.loc_exact, locArea: !r.loc_exact } : { lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true }) };   // המיקום שהמפרסם סימן; בלי — משוער לפי מרכז העיר
 }
 async function loadUserListings() {
 try {
@@ -3417,7 +3425,7 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <div class="adv-2"><label><span>עיר *</span><select name="citySel">${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
 <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
 <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
-<p class="sm">במפה יוצג מיקום משוער באזור העיר, לא הכתובת המדויקת.</p></fieldset>
+${locFieldHTML(l)}</fieldset>
 <fieldset><legend>פרטים</legend>
 <div class="adv-2"><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label>
 <label class="f-rooms"><span>חדרים</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
@@ -3435,7 +3443,7 @@ ${planFieldHTML()}
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
 const f = $('#lstForm'), valid = bindValidation(f);
 const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
-sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan();
+sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l);
 $('#lstVid').addEventListener('change', async e => {
 const file = e.target.files[0]; e.target.value = ''; if (!file) return;
 if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
@@ -3459,6 +3467,7 @@ floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.ge
 if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
 b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
 try {
+Object.assign(row, await locRow(f));
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
 row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
@@ -5299,5 +5308,113 @@ const cz = t.closest('[data-adv-close]'); if (cz) { toggleAdv(cz.dataset.advClos
 });
 document.addEventListener('change', e => { const f = e.target.closest('[data-adv-form]'); if (f) readAdv(f.dataset.advForm, f); });
 }
+const LOC = { lat: null, lng: null, set: false, map: null, mk: null };
+const LOC_ROUND = .003;   // ~300 מ׳
+const locRound = v => Math.round(v / LOC_ROUND) * LOC_ROUND;
+function locFieldHTML(l) {
+const exact = l ? l.loc_exact !== false && l.lat != null : true;
+return `<div class="loc-pick">
+<div class="loc-bar"><button type="button" class="btn btn-line" data-loc-find><i class="ti ti-map-search"></i>מציאת הכתובת במפה</button><span class="sm loc-msg" aria-live="polite">${l && l.lat != null ? 'המיקום שמור. אפשר לגרור את הסיכה לתיקון.' : 'אחרי שממלאים עיר ורחוב — לוחצים כאן, או מקישים על המפה.'}</span></div>
+<div id="locMap" class="loc-map" aria-label="מיקום הנכס: אפשר להקיש על המפה או לגרור את הסיכה"></div>
+<div class="seg loc-seg"><label class="chk"><input type="radio" name="loc_exact" value="1"${exact ? ' checked' : ''}><span>להציג מיקום מדויק</span></label><label class="chk"><input type="radio" name="loc_exact" value="0"${exact ? '' : ' checked'}><span>רק אזור משוער (כ-300 מ׳)</span></label></div>
+</div>`;
+}
+function locSetPin(lat, lng, msg) {
+LOC.lat = lat; LOC.lng = lng; LOC.set = true;
+if (LOC.mk) LOC.mk.setLatLng([lat, lng]);
+if (msg) { const m = $('.loc-msg'); if (m) m.textContent = msg; }
+}
+function initLocPicker(f, l) {
+const el = $('#locMap', f); if (!el) return;
+if (LOC.map) { LOC.map.remove(); LOC.map = null; }
+const has = l && l.lat != null, city = () => f.citySel.value === '__other' ? f.cityOther.value.trim() : f.citySel.value;
+const c = has ? [l.lat, l.lng] : (CITY_CENTER[city()] || [32.0853, 34.7818]);
+LOC.lat = has ? l.lat : null; LOC.lng = has ? l.lng : null; LOC.set = !!has;
+if (!window.L) { el.innerHTML = '<div class="map-fallback">המפה לא נטענה. המיקום יחושב מהכתובת.</div>'; }
+else {
+const m = LOC.map = L.map(el, { center: c, zoom: has ? 16 : 13, scrollWheelZoom: false });
+addBaseMap(m);
+LOC.mk = L.marker(c, { draggable: true, keyboard: true, title: 'מיקום הנכס', icon: L.divIcon({ className: '', html: '<div class="loc-pin"><i class="ti ti-map-pin-filled"></i></div>', iconSize: [34, 34], iconAnchor: [17, 32] }) }).addTo(m);
+LOC.mk.on('dragend', () => { const p = LOC.mk.getLatLng(); locSetPin(p.lat, p.lng, 'המיקום עודכן לפי הסיכה.'); });
+m.on('click', e => locSetPin(e.latlng.lat, e.latlng.lng, 'המיקום עודכן לפי המקום שהקשתם.'));
+setTimeout(() => m.invalidateSize(), 120);
+}
+f.citySel.addEventListener('change', () => { if (!LOC.set && LOC.map && CITY_CENTER[city()]) { LOC.map.setView(CITY_CENTER[city()], 13); LOC.mk.setLatLng(CITY_CENTER[city()]); } });
+$('[data-loc-find]', f).addEventListener('click', async e => {
+const b = e.currentTarget, msg = $('.loc-msg', f), q = [f.street.value.trim(), city()].filter(Boolean).join(', ');
+if (!f.street.value.trim()) { msg.textContent = 'קודם כותבים רחוב ומספר.'; f.street.focus(); return; }
+b.disabled = true; msg.textContent = 'מחפשים…';
+const p = await geocodeAddress(q); b.disabled = false;
+if (!p) { msg.textContent = 'לא מצאנו את הכתובת. אפשר להקיש על המפה במקום הנכון.'; return; }
+locSetPin(p[0], p[1], 'נמצא. אם הסיכה לא בדיוק במקום — גררו אותה.');
+if (LOC.map) LOC.map.setView(p, 17, { animate: !reduce });
+});
+}
+async function geocodeAddress(q) {   // כתובת → [lat, lng] (OpenStreetMap; רק בלחיצה של המשתמש, בקשה אחת)
+try {
+const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=il&accept-language=he&q=' + encodeURIComponent(q), { signal: ctl.signal });
+clearTimeout(t); if (!r.ok) return null;
+const d = await r.json(); return d && d[0] ? [+d[0].lat, +d[0].lon] : null;
+} catch (e) { return null; }
+}
+async function locRow(f) {
+if (!LOC.set) {   // לא סימנו — מנסים פעם אחת מהכתובת, ואם לא — בלי מיקום (יוצג משוער לפי העיר)
+const city = f.citySel.value === '__other' ? f.cityOther.value.trim() : f.citySel.value;
+const p = f.street.value.trim() ? await geocodeAddress(f.street.value.trim() + ', ' + city) : null;
+if (p) { LOC.lat = p[0]; LOC.lng = p[1]; LOC.set = true; }
+}
+if (!LOC.set || !(LOC.lat > 29 && LOC.lat < 34 && LOC.lng > 34 && LOC.lng < 36.5)) return { lat: null, lng: null, loc_exact: false };
+const exact = f.loc_exact && f.loc_exact.value === '1';
+return exact ? { lat: +LOC.lat.toFixed(6), lng: +LOC.lng.toFixed(6), loc_exact: true } : { lat: +locRound(LOC.lat).toFixed(4), lng: +locRound(LOC.lng).toFixed(4), loc_exact: false };
+}
+const NEAR_CATS = [
+{ k: 'school', t: 'בתי ספר', i: 'ti-school', test: g => g.amenity === 'school' },
+{ k: 'kg', t: 'גני ילדים', i: 'ti-horse-toy', test: g => g.amenity === 'kindergarten' },
+{ k: 'train', t: 'רכבת / רכבת קלה', i: 'ti-train', test: g => /^(station|halt|tram_stop)$/.test(g.railway || '') || g.public_transport === 'station' },
+{ k: 'bus', t: 'תחנות אוטובוס', i: 'ti-bus', test: g => g.highway === 'bus_stop' },
+{ k: 'park', t: 'פארקים וגינות', i: 'ti-trees', test: g => g.leisure === 'park' || g.leisure === 'playground' },
+{ k: 'food', t: 'סופרמרקטים', i: 'ti-shopping-cart', test: g => g.shop === 'supermarket' },
+{ k: 'health', t: 'קופות חולים ובתי מרקחת', i: 'ti-first-aid-kit', test: g => /^(clinic|doctors|hospital|pharmacy)$/.test(g.amenity || '') || g.healthcare === 'clinic' }
+];
+const NEAR_TTL = 7 * 864e5;
+const OVERPASS = [['https://overpass-api.de/api/interpreter', 12000], ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 20000], ['https://overpass.private.coffee/api/interpreter', 15000]];   // שרתי Overpass ציבוריים וחינמיים
+function walkMin(m) { return Math.max(1, Math.round(m * 1.25 / 80)); }   // מרחק אווירי × 1.25 ≈ מסלול, 80 מ׳ לדקה
+function distM(a, b, c, d) { const R = 6371e3, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
+async function fetchNearby(lat, lng) {
+const key = 'nadlanplus_near_' + lat.toFixed(3) + ',' + lng.toFixed(3);
+try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < NEAR_TTL) return c.d; } catch (e) {}
+const a = (r) => `(around:${r},${lat},${lng})`;
+const q = `[out:json][timeout:20];(nwr${a(1200)}[amenity~"^(school|kindergarten|clinic|doctors|hospital|pharmacy)$"];nwr${a(1500)}[railway~"^(station|halt|tram_stop)$"];node${a(500)}[highway=bus_stop];nwr${a(1000)}[leisure~"^(park|playground)$"];nwr${a(1200)}[shop=supermarket];);out center tags;`;
+let els = null;
+for (const [url, ms] of OVERPASS) {   // השרת הראשי עמוס לפעמים — עוברים לשרת גיבוי
+try {
+const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+const j = r.ok ? await r.json() : null; clearTimeout(t);
+if (j && j.elements) { els = j.elements; break; }
+} catch (e) {}
+}
+if (!els) throw new Error('overpass unavailable');
+const d = NEAR_CATS.map(c => {
+const items = els.filter(e => c.test(e.tags || {})).map(e => { const p = e.center || e; return { n: (e.tags || {})['name:he'] || (e.tags || {}).name || '', m: distM(lat, lng, p.lat, p.lon) }; }).sort((x, y) => x.m - y.m);
+return { k: c.k, n: items.length, near: items[0] ? { n: items[0].n, m: Math.round(items[0].m) } : null };
+});
+try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+return d;
+}
+let NEAR_LAST = null;
+document.addEventListener('click', e => { if (e.target.closest('[data-near-retry]') && NEAR_LAST) loadNearby(NEAR_LAST); });
+async function loadNearby(l) {
+const box = $('#nearby'); if (!box || l.lat == null) return;
+box.innerHTML = '<h4><i class="ti ti-map-2"></i>מה יש בסביבה</h4><p class="sm near-wait"><span class="tv-spin sm"></span>בודקים מה יש בסביבה…</p>';
+let d; try { d = await fetchNearby(l.lat, l.lng); } catch (e) { if ($('#nearby') === box) box.innerHTML = '<h4><i class="ti ti-map-2"></i>מה יש בסביבה</h4><p class="sm">השירות החינמי לא ענה כרגע. <button type="button" class="lnk" data-near-retry>לנסות שוב</button></p>'; NEAR_LAST = l; return; }
+if ($('#nearby') !== box) return;   // החלון נסגר בינתיים
+const rows = d.filter(x => x.n).map(x => { const c = NEAR_CATS.find(c => c.k === x.k); return `<li><i class="ti ${c.i}" aria-hidden="true"></i><span><b>${c.t}</b> <small>${x.n} בסביבה</small>${x.near ? `<small class="near-1">הקרוב: ${x.near.n ? escH(x.near.n) + ' · ' : ''}${walkMin(x.near.m)} דק׳ הליכה</small>` : ''}</span></li>`; }).join('');
+box.innerHTML = `<h4><i class="ti ti-map-2"></i>מה יש בסביבה</h4>${rows ? `<ul class="near-list">${rows}</ul>` : '<p class="sm">לא נמצאו מקומות במאגר באזור הזה.</p>'}
+<p class="sm near-src">${l.approx ? 'לפי מיקום משוער של הנכס. ' : ''}זמני הליכה משוערים. מקור: © תורמי OpenStreetMap — ייתכנו חוסרים.</p>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'mapFollow') { MAP.follow = e.target.checked; renderMapList(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-map-all]')) { fitMap(); renderMapList(); } });
 init();
 })();

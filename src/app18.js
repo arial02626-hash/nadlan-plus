@@ -173,7 +173,7 @@ async function openEditor(id) {
       <div class="adv-2"><label><span>עיר *</span><select name="citySel">${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
       <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
       <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
-      <p class="sm">במפה יוצג מיקום משוער באזור העיר, לא הכתובת המדויקת.</p></fieldset>
+      ${locFieldHTML(l)}</fieldset>
     <fieldset><legend>פרטים</legend>
       <div class="adv-2"><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label>
       <label class="f-rooms"><span>חדרים</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
@@ -191,7 +191,7 @@ async function openEditor(id) {
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
   const f = $('#lstForm'), valid = bindValidation(f);
   const sync = () => { const m = f.mode.value; $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = m === 'commercial'; const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
-  sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan();
+  sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l);
   $('#lstVid').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
@@ -215,6 +215,7 @@ async function openEditor(id) {
     if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
     b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
     try {
+      Object.assign(row, await locRow(f));
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
       row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
       row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;

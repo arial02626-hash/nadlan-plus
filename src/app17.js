@@ -330,7 +330,7 @@ function toSiteListing(r) {
     street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
     days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
     premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
-    lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true };   // מיקום משוער לפי מרכז העיר (אין כתובת מדויקת על המפה)
+    ...(r.lat != null && r.lng != null ? { lat: +r.lat, lng: +r.lng, approx: !r.loc_exact, locArea: !r.loc_exact } : { lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true }) };   // המיקום שהמפרסם סימן; בלי — משוער לפי מרכז העיר
 }
 async function loadUserListings() {
   try {

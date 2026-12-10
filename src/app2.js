@@ -44,7 +44,7 @@ function renderGrid() {
 }
 
 /* ---------- מפה ---------- */
-const MAP = { map: null, layer: null, markers: new Map(), drawing: false, rect: null };
+const MAP = { map: null, layer: null, markers: new Map(), drawing: false, rect: null, follow: true, view: null, auto: 0 };   // follow/view: הרשימה לפי מה שרואים במפה (app35)
 function resetAreaUI() { if (MAP.rect && MAP.map) { MAP.map.removeLayer(MAP.rect); MAP.rect = null; } const b = $('#drawBtn'); if (b) { b.setAttribute('aria-pressed', 'false'); $('span', b).textContent = 'סימון אזור'; } MAP.drawing = false; if (MAP.map) { MAP.map.dragging.enable(); MAP.map.getContainer().style.cursor = ''; } }
 function pinHTML(l, extra) {
   if (S.layer === 'demand') { const sz = 36 + l.demand * 0.5, c = l.demand > 80 ? '226 90 60' : l.demand > 60 ? '232 163 61' : 'var(--blue-rgb)'; return `<div class="heat" data-id="${l.id}" style="width:${sz}px;height:${sz}px;background:radial-gradient(circle,rgb(${c} / .9),rgb(${c} / .5) 55%,rgb(${c} / 0) 74%)">${l.demand}</div>`; }
@@ -79,12 +79,14 @@ function highlight(id, on) {
   const mk = MAP.markers.get(id); const el = mk && mk.getElement(); const pin = el && $('.pin', el); if (pin) pin.classList.toggle('on', on);
 }
 function renderMapList() {
-  const list = filtered(), host = $('#mapList');
-  host.innerHTML = `<div class="map-list-head"><span>${list.length} נכסים</span><small>${S.area ? 'באזור שסימנתם' : 'לפי המפה והסינון'}</small></div>` + (list.length ? list.map(l => cardHTML(l, 'm')).join('') : '<div class="empty">אין נכסים בתצוגה.<br>הזיזו את המפה או נקו סינון.</div>');
+  const all = filtered(), host = $('#mapList'), vb = MAP.follow && MAP.view && !S.area ? MAP.view : null;
+  const list = vb ? all.filter(l => vb.contains([l.lat, l.lng])) : all;
+  host.innerHTML = `<div class="map-list-head"><span>${list.length} נכסים</span><small>${S.area ? 'באזור שסימנתם' : vb ? 'בתחום המפה' : 'לפי הסינון'}</small></div>
+    <div class="map-follow"><label class="chk"><input type="checkbox" id="mapFollow"${MAP.follow ? ' checked' : ''}><span>לעדכן את הרשימה כשמזיזים את המפה</span></label>${vb && list.length < all.length ? `<button type="button" class="lnk" data-map-all>הצגת כל ה-${all.length}</button>` : ''}</div>` + (list.length ? list.map(l => cardHTML(l, 'm')).join('') : '<div class="empty">אין נכסים בתצוגה.<br>הזיזו את המפה או נקו סינון.</div>');
 }
 function fitMap() {
-  if (!MAP.map) return; const list = filtered();
-  if (list.length) MAP.map.fitBounds(L.latLngBounds(list.map(l => [l.lat, l.lng])), { padding: [80, 80], maxZoom: 14, animate: !reduce });
+  if (!MAP.map) return; const list = filtered(); MAP.view = null;
+  if (list.length) { MAP.auto = Date.now(); MAP.map.fitBounds(L.latLngBounds(list.map(l => [l.lat, l.lng])), { padding: [80, 80], maxZoom: 14, animate: !reduce }); }
 }
 function initMap() {
   const el = $('#map');
@@ -93,6 +95,10 @@ function initMap() {
   addBaseMap(m);
   MAP.layer = L.layerGroup().addTo(m);
   m.on('zoomend', renderPins);
+  m.on('moveend', () => {   // תזוזה של הגולש (לא של fitMap) → הרשימה לפי תחום המפה
+    if (Date.now() - MAP.auto < 1200) return;
+    MAP.view = m.getBounds(); if (MAP.follow) renderMapList();
+  });
   m.on('click', () => { if (!m.scrollWheelZoom.enabled()) m.scrollWheelZoom.enable(); });
   m.on('mouseout', () => m.scrollWheelZoom.disable());
   // סימון אזור

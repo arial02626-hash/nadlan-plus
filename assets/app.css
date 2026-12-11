@@ -1751,3 +1751,13 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .inv-sc{display:grid;gap:6px;margin:10px 0}
 .inv-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.86rem;padding:6px 8px;border-radius:10px;background:var(--paper)}
 .inv-row b{min-width:4.5em}
+.df-box{border:1px dashed var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}
+.df-box p{margin:0 0 6px;font-size:.88rem}
+.df-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.df-chip{display:inline-flex;align-items:center;gap:3px;font-size:.78rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.df-chip.up{color:var(--good)}.df-chip.down{color:var(--danger)}
+.opp-chip{margin-inline-start:4px}
+#invModeBtn[aria-pressed="true"]{background:var(--brand);color:var(--white);border-color:var(--brand)}
+.c360{margin:10px 0}.c360-stage{margin-top:8px}
+.c360-cv{width:100%;height:auto;border-radius:12px;background:var(--paper);touch-action:pan-y;cursor:grab;display:block}
+.c360-cv:active{cursor:grabbing}

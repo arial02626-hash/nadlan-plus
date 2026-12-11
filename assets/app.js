@@ -338,12 +338,13 @@ ${shrBtn('l', l.id)}
 <button class="cmp" aria-label="הוספה להשוואה" title="הוספה להשוואה" aria-pressed="${S.cmp.includes(l.id)}" data-cmp="${l.id}"><i class="ti ti-scale"></i></button>
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
-${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
+${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}${typeof invChipHTML === 'function' ? invChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
 <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></article>`;
 }
 const SORTS = { new: (a, b) => a.days - b.days, match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
 function renderGrid() {
 let list = filtered(); if (S.favOnly) list = list.filter(l => S.fav.has(l.id));
+if (typeof invModeOk === 'function') list = list.filter(invModeOk);
 list = list.slice().sort(SORTS[S.sort] || SORTS.new);
 if (S.sort === 'new') list.sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0));   // מיון ברירת מחדל: מודעות פרימיום ראשונות (מסומנות)
 const g = $('#grid'), shown = list.slice(0, S.limit);
@@ -615,7 +616,7 @@ return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x">
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
+${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
@@ -3773,7 +3774,7 @@ openDlg('html', { wide: true, html: `<div class="car-dlg">${carGallery(c)}
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
 <div class="car-price num">₪${nf.format(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
-${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
+${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof car360HTML === 'function' ? car360HTML(c) : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
 ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
@@ -5778,5 +5779,88 @@ out.innerHTML = !mine.length ? '<p class="sm">לא נמצאו מתחמי התח�
 document.addEventListener('input', e => { const b = e.target.closest('.inv-box'); if (b && e.target.dataset.inv) invCalc(b); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-inv-ur]'); if (t) invUrban(t.closest('.inv-box')); });
 document.addEventListener('toggle', e => { const b = e.target; if (b.classList && b.classList.contains('inv-box') && b.open) invOpen(b); }, true);
+const DF_POS = [['חניה', /חני[יה]ה|חנייה/], ['מרפסת', /מרפס[ות]/], ['מעלית', /מעלית/], ['ממ״ד', /ממ["״']?ד/], ['משופצת', /משופ[צץ]|שופ[צץ]|חדש מקבלן|חדשה מקבלן/], ['מחסן', /מחסן/], ['נוף', /נוף/], ['גינה / חצר', /גינה|חצר/], ['מיזוג', /מיזוג|מזגנים/]];
+const DF_NEG = [['דרוש שיפוץ', /דרוש[הה]? שיפוץ|דורש[תה]? שיפוץ|לשיפוץ|מצב מקורי|טעונ[הה]? שיפוץ/], ['ללא מעלית', /(ללא|בלי|אין) מעלית/], ['ללא חניה', /(ללא|בלי|אין) חני/], ['ללא ממ״ד', /(ללא|בלי|אין) ממ/], ['רעש / כביש ראשי', /רעש|כביש ראשי|רחוב סואן/], ['זכויות / רישום לא מוסדרים', /(לא|טרם) רשומ|לא מוסדר|חריגת בנייה/]];
+function descFactors(l) {
+const t = ' ' + [l.description || '', ...(l.tags || [])].join(' ') + ' ';
+const neg = DF_NEG.filter(([, re]) => re.test(t)).map(x => x[0]);
+const pos = DF_POS.filter(([n, re]) => re.test(t) && !neg.includes('ללא ' + n)).map(x => x[0]);
+if (neg.includes('דרוש שיפוץ')) { const i = pos.indexOf('משופצת'); if (i >= 0) pos.splice(i, 1); }
+if (neg.includes('ללא מעלית') && !(l.floor >= 3)) neg.splice(neg.indexOf('ללא מעלית'), 1);
+return { pos, neg };
+}
+function descCheckHTML(l) {
+if (!l || l.mode !== 'buy' || typeof dealsFor !== 'function') return '';
+const d = dealsFor(l), f = descFactors(l); if (!d || (!f.pos.length && !f.neg.length && d.lvl === 'mid')) return '';
+let s = '';
+if (d.lvl === 'low') s = f.neg.length ? `המחיר מתחת לממוצע — ייתכן שזה מוסבר ב: ${f.neg.join(', ')}.` : 'המחיר מתחת לממוצע ובתיאור אין סיבה ברורה לכך — כדאי לשאול את המפרסם ולבדוק את הנכס.';
+else if (d.lvl === 'high') s = f.pos.length ? `המחיר מעל הממוצע — חלק מזה עשוי להיות מוסבר ב: ${f.pos.join(', ')}.` : 'המחיר מעל הממוצע ובתיאור לא מוזכרים יתרונות מיוחדים — כדאי לבדוק מה מצדיק אותו.';
+else s = 'המחיר בטווח הממוצע. מה מהתיאור משפיע:';
+const chip = (n, up) => `<span class="df-chip ${up ? 'up' : 'down'}"><i class="ti ti-arrow-${up ? 'up' : 'down'}"></i>${escH(n)}</span>`;
+return `<div class="df-box"><p><i class="ti ti-list-search"></i> ${escH(s)}</p>${f.pos.length || f.neg.length ? `<div class="df-chips">${f.pos.map(n => chip(n, true)).join('')}${f.neg.map(n => chip(n, false)).join('')}</div>` : ''}<p class="sm tc-note">לפי מילים בתיאור ובתגיות בלבד. לא שומה.</p></div>`;
+}
+const INVM = { on: localStorage.getItem('nadlanplus_invmode') === '1', under: false };
+function oppScore(l) {
+const d = typeof dealsFor === 'function' ? dealsFor(l) : null; if (!d) return null;
+const r = typeof invRent === 'function' ? invRent(l) : null, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+let s = 50 + cl(-d.diff * 100, -30, 30) * 1.2;
+if (r) s += cl(((r.yLo + r.yHi) / 2 - 3) * 6, -10, 10);
+if (l.drop) s += cl(l.drop, 0, 10);
+return { score: Math.round(cl(s, 1, 100)), d };
+}
+function invChipHTML(l) {
+if (!INVM.on) return ''; const o = oppScore(l); if (!o) return '';
+const lv = o.score >= 70 ? 'low' : o.score >= 45 ? 'mid' : 'high';
+return `<span class="pc-chip ${lv} opp-chip" title="ציון מחושב: פער מול עסקאות, תשואה משוערת${l.drop ? ', ירידת מחיר' : ''}. לא המלצה."><i class="ti ti-target-arrow"></i>הזדמנות ${o.score} · ${o.d.diff > 0 ? '+' : ''}${Math.round(o.d.diff * 100)}%${l.drop ? ` · ירד ${l.drop}%` : ''}</span>`;
+}
+SORTS.opp = (a, b) => ((oppScore(b) || {}).score || 0) - ((oppScore(a) || {}).score || 0);
+function invModeUI() {
+const sel = $('#sortSel'); if (!sel || $('#invModeBtn')) return;
+if (!sel.querySelector('[value="opp"]')) sel.insertAdjacentHTML('beforeend', '<option value="opp">ציון הזדמנות (מצב משקיע)</option>');
+sel.closest('label').insertAdjacentHTML('beforebegin', `<button type="button" class="chip" id="invModeBtn" aria-pressed="${INVM.on}"><i class="ti ti-target-arrow"></i> מצב משקיע</button><button type="button" class="chip" id="invUnderBtn" aria-pressed="false" ${INVM.on ? '' : 'hidden'}>רק מתחת לממוצע</button>`);
+$('#invModeBtn').addEventListener('click', () => {
+INVM.on = !INVM.on; localStorage.setItem('nadlanplus_invmode', INVM.on ? '1' : '0');
+$('#invModeBtn').setAttribute('aria-pressed', INVM.on); $('#invUnderBtn').hidden = !INVM.on;
+if (INVM.on && S.sort === 'new') { S.sort = 'opp'; sel.value = 'opp'; }
+if (!INVM.on) { INVM.under = false; $('#invUnderBtn').setAttribute('aria-pressed', 'false'); if (S.sort === 'opp') { S.sort = 'new'; sel.value = 'new'; } }
+S.limit = 6; renderGrid();
+});
+$('#invUnderBtn').addEventListener('click', e => { INVM.under = !INVM.under; e.currentTarget.setAttribute('aria-pressed', INVM.under); S.limit = 6; renderGrid(); });
+}
+function invModeOk(l) { if (!INVM.on || !INVM.under) return true; const d = typeof dealsFor === 'function' ? dealsFor(l) : null; return !!d && d.lvl === 'low'; }
+invModeUI();
+function car360HTML(c) {
+if (!c || !c.video) return '';
+return `<div class="c360"><button type="button" class="btn ghost sm" data-c360="${escH(c.video)}"><i class="ti ti-360-view"></i> תצוגת סיבוב — גוררים כדי לסובב</button><div class="c360-stage" hidden><canvas class="c360-cv" aria-label="תצוגת סיבוב של הרכב. גוררים ימינה ושמאלה; חצים במקלדת."></canvas><p class="sm c360-msg" aria-live="polite"></p></div></div>`;
+}
+async function c360Load(btn) {
+const wrap = btn.closest('.c360'), st = $('.c360-stage', wrap), cv = $('.c360-cv', wrap), msg = $('.c360-msg', wrap);
+btn.hidden = true; st.hidden = false; msg.textContent = 'מכינים את התצוגה…';
+const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = btn.dataset.c360;
+try {
+await new Promise((ok, bad) => { v.onloadedmetadata = ok; v.onerror = bad; setTimeout(bad, 20000); });
+if (!isFinite(v.duration)) { v.currentTime = 1e9; await new Promise(ok => { v.ondurationchange = () => isFinite(v.duration) && ok(); setTimeout(ok, 4000); }); v.currentTime = 0; }
+if (!isFinite(v.duration) || !v.duration) throw new Error('duration');
+const N = 24, W = Math.min(960, v.videoWidth || 960), H = Math.round(W * (v.videoHeight || 540) / (v.videoWidth || 960)), frames = [];
+cv.width = W; cv.height = H; const g = cv.getContext('2d');
+for (let i = 0; i < N; i++) {
+await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); v.currentTime = Math.min(v.duration - 0.05, v.duration * i / N); });
+const f = document.createElement('canvas'); f.width = W; f.height = H; f.getContext('2d').drawImage(v, 0, 0, W, H); frames.push(f);
+if (!i) g.drawImage(f, 0, 0); msg.textContent = `מכינים… ${Math.round((i + 1) / N * 100)}%`;
+}
+msg.textContent = 'גוררים לסיבוב · גלגלת או צביטה לזום · חצים במקלדת';
+let idx = 0, zoom = 1, sx = null, si = 0; cv.tabIndex = 0;
+const draw = () => { g.clearRect(0, 0, W, H); const w = W * zoom, h = H * zoom; g.drawImage(frames[idx], (W - w) / 2, (H - h) / 2, w, h); };
+const step = n => { idx = ((idx + n) % N + N) % N; draw(); };
+cv.addEventListener('pointerdown', e => { sx = e.clientX; si = idx; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (sx === null) return; const n = Math.round((e.clientX - sx) / (cv.clientWidth / N / 1.2)); idx = ((si + n) % N + N) % N; draw(); });
+cv.addEventListener('pointerup', () => { sx = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(1, Math.min(3, zoom - e.deltaY / 500)); draw(); }, { passive: false });
+let pd = 0; cv.addEventListener('touchmove', e => { if (e.touches.length !== 2) return; const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd) { zoom = Math.max(1, Math.min(3, zoom * d / pd)); draw(); } pd = d; }, { passive: true });
+cv.addEventListener('touchend', () => { pd = 0; });
+cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(1); if (e.key === 'ArrowRight') step(-1); if (e.key === '+') { zoom = Math.min(3, zoom + 0.25); draw(); } if (e.key === '-') { zoom = Math.max(1, zoom - 0.25); draw(); } });
+} catch (e) { msg.textContent = 'לא הצלחנו להכין תצוגת סיבוב מהסרטון. אפשר לצפות בסרטון עצמו.'; }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-c360]'); if (b) c360Load(b); });
 init();
 })();

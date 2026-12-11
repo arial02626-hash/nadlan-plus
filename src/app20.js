@@ -94,7 +94,7 @@ function openCar(id) {
       <div class="car-price num">₪${nf.format(c.price)}</div>
       <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
       ${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof car360HTML === 'function' ? car360HTML(c) : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
-      ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}
+      ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}${c.user && typeof offerBtnHTML === 'function' ? offerBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`, c.price) : ''}
       ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>` : ''}
       ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
       <p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. NexIL לא בודקת את הרכבים.</p>

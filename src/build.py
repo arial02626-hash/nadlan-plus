@@ -16,7 +16,7 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js']
+JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent

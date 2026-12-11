@@ -123,6 +123,7 @@ async function renderAccount() {
     </div>`;
   if (typeof renderMyProjects === 'function') await renderMyProjects(root); if (stale()) return;
   if (typeof renderMyMessages === 'function') await renderMyMessages(root); if (stale()) return;
+  if (typeof renderMyOffers === 'function') await renderMyOffers(root); if (stale()) return;
   if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
   ['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
   bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);

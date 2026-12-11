@@ -1761,3 +1761,15 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .c360{margin:10px 0}.c360-stage{margin-top:8px}
 .c360-cv{width:100%;height:auto;border-radius:12px;background:var(--paper);touch-action:pan-y;cursor:grab;display:block}
 .c360-cv:active{cursor:grabbing}
+.offer-start{margin-top:8px}
+.offer-dlg{border:none;border-radius:16px;padding:0;max-width:420px;width:calc(100% - 24px);background:var(--white);color:inherit}
+.offer-dlg::backdrop{background:rgb(0 0 0 / .45)}
+.offer-form{display:grid;gap:10px;padding:18px}
+.offer-form h3{margin:0;display:flex;gap:6px;align-items:center}.offer-form p{margin:0}
+.offer-form label{display:grid;gap:4px;font-size:.85rem;color:var(--ink-2)}
+.offer-acts{display:flex;gap:8px;flex-wrap:wrap}
+.of-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.of-main{display:grid;gap:2px;font-size:.88rem;min-width:0}.of-main small{color:var(--muted)}
+.of-note{color:var(--ink-2);font-style:italic}
+.of-side{display:grid;gap:6px;justify-items:end}
+.of-acts{display:flex;gap:6px;flex-wrap:wrap}

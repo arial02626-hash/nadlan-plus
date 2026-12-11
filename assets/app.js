@@ -8,7 +8,7 @@ theme: 'bougainvillea',// ערכת הצבעים: bougainvillea (ורד עתיק)
 themePicker: true,     // true = מציג כפתור צף להחלפת צבעים. לכבות (false) כשמחליטים על צבע אחד
 cityInterval: 7000,    // כל כמה מילישניות מתחלף רקע העיר
 supabase: { url: 'https://lyuyfhlyxaiqfeairjwe.supabase.co', key: 'sb_publishable_PxIKeFP7Bk1JKzxwxP2ANQ_WU0gglT0', google: false },   // google: true אחרי שמפעילים את Google ב-Supabase (supabase/README.md)   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
-operator: { name: '', id: '', address: '', email: '', phone: '' },
+operator: { name: 'אריאל פרויקטים', id: '318778289', address: '', email: 'nadlanplus777@gmail.com', phone: '' },
 pricing: false,   // false = בלי מחירים ומנויים באתר (אריאל, 9.12.2026: "רק בהמשך"). true = עמוד Pro עם מחירים, "המנוי שלי", נעילת כונס נכסים
 billing: { provider: '', checkoutUrl: '' },   // חברת הסליקה למנויים (אחרי השוואת ההצעות: docs/השוואת_סליקה.md). ריק = אין תשלום עדיין (בהדגמה: תשלום לדוגמה)
 analytics: { provider: '', token: '', code: '' },  // מדידת כניסות בלי עוגיות: 'cloudflare' + token, או 'goatcounter' + code. ריק = כבוי. להפעיל רק באישור, ולעדכן את מדיניות הפרטיות
@@ -3899,11 +3899,24 @@ const IS_APP = (() => {
 try { if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('np_app', '1'); } catch (e) { /* ignore */ }
 try { return standalone() || sessionStorage.getItem('np_app') === '1'; } catch (e) { return standalone(); }
 })();
-const RL = { cat: 'home', io: null, timers: new Map(), sound: false };
+const REELS_OK = () => IS_APP || matchMedia('(max-width:720px)').matches;
+const RL = { cat: 'home', io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', max: '', rooms: '' }, car: { make: '', max: '', year: '' } }, open: false };
+const rlCount = () => Object.values(RL.f[RL.cat]).filter(Boolean).length;
+function rlFilterHTML() {
+const f = RL.f[RL.cat], opt = (v, t, cur) => `<option value="${escH(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${escH(t)}</option>`, uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'he'));
+if (RL.cat === 'car') return `<label><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
+<label><span>מחיר עד (₪)</span><input name="max" type="number" inputmode="numeric" min="0" step="any" value="${escH(f.max)}" placeholder="ללא הגבלה"></label>
+<label><span>משנת</span><input name="year" type="number" inputmode="numeric" min="1990" max="2030" value="${escH(f.year)}" placeholder="כל שנה"></label>`;
+return `<label><span>סוג</span><select name="mode">${opt('', 'הכול', f.mode)}${Object.keys(MODE_LABEL).map(m => opt(m, MODE_LABEL[m], f.mode)).join('')}</select></label>
+<label><span>עיר</span><select name="city">${opt('', 'כל הערים', f.city)}${uniq(LISTINGS.map(l => l.city)).map(c => opt(c, c, f.city)).join('')}</select></label>
+<label><span>מחיר עד (₪)</span><input name="max" type="number" inputmode="numeric" min="0" step="any" value="${escH(f.max)}" placeholder="ללא הגבלה"></label>
+<label><span>חדרים לפחות</span><select name="rooms">${opt('', 'הכול', f.rooms)}${[1, 2, 3, 4, 5].map(n => opt(n, n + '+', f.rooms)).join('')}</select></label>`;
+}
 function reelItems(cat) {
-if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.slice().sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
+const f = RL.f[cat];
+if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => (!f.make || c.make === f.make) && (!f.max || c.price <= +f.max) && (!f.year || c.year >= +f.year)).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
 const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
-return LISTINGS.slice().sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 30).map(l => ({ kind: 'home', l }));
+return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || l.city === f.city) && (!f.max || l.price <= +f.max) && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
 const car = it.kind === 'car', l = car ? it.c : it.l;
@@ -3940,7 +3953,7 @@ ${(it.kind === 'home' ? it.l : it.c).video ?`<button type="button" class="rs-btn
 }
 function renderReels() {
 const root = $('#reelsRoot'); if (!root) return;
-if (!IS_APP) {
+if (!REELS_OK()) {
 root.innerHTML = `<div class="wrap reels-off"><span class="ro-ic"><i class="ti ti-player-play"></i></span><h1>Reels זמינים באפליקציה</h1>
 <p class="lead">סרטונים קצרים של נכסים ורכבים, בגלילה אחת אחרי השנייה. מתקינים את האפליקציה של NexIL ופותחים משם.</p>
 <button type="button" class="install-btn" data-install><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>
@@ -3949,7 +3962,10 @@ return;
 }
 const items = reelItems(RL.cat);
 root.innerHTML = `<div class="reels-top"><button type="button" class="rs-btn rl-close" data-go="home" aria-label="סגירת ה-Reels"><i class="ti ti-x"></i></button>
-<div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button></div><span class="rl-count">${items.length}</span></div>
+<div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button></div><span class="rl-tools"><span class="rl-count">${items.length}</span>
+<button type="button" class="rs-btn rl-filt-btn" data-rl-filter aria-expanded="${RL.open}" aria-label="סינון"><i class="ti ti-adjustments-horizontal"></i>${rlCount() ? `<span class="rl-fc">${rlCount()}</span>` : ''}</button></span></div>
+<form class="rl-filt" ${RL.open ? '' : 'hidden'}>${rlFilterHTML()}<div class="rl-fa"><button class="btn btn-primary sm">הצגה</button><button type="button" class="btn btn-ghost sm" data-rl-clear>ניקוי</button></div></form>
+${items.length ? '' : '<p class="rl-empty">אין מודעות שמתאימות לסינון. נסו לשנות או לנקות.</p>'}
 <div class="reel-feed" id="reelFeed" tabindex="0" aria-label="${RL.cat === 'car' ? 'Reels רכב' : 'Reels נדל״ן'}">${items.map(reelHTML).join('')}</div>`;
 watchReels();
 }
@@ -3977,7 +3993,7 @@ else stopReel(e.target);
 $$('.reel', feed).forEach(r => RL.io.observe(r));
 }
 function reelsActive(on) {
-document.documentElement.classList.toggle('reels-on', on && IS_APP);
+document.documentElement.classList.toggle('reels-on', on && REELS_OK());
 if (!on) { if (RL.io) RL.io.disconnect(); RL.timers.forEach((t, el) => stopReel(el)); $$('#reelsRoot video').forEach(v => v.pause()); }
 else renderReels();
 }
@@ -3997,6 +4013,8 @@ addEventListener('hashchange', sync); sync();
 root.addEventListener('click', async e => {
 const t = e.target;
 const cat = t.closest('[data-rl-cat]'); if (cat) { RL.cat = cat.dataset.rlCat; renderReels(); return; }
+if (t.closest('[data-rl-filter]')) { RL.open = !RL.open; renderReels(); return; }
+if (t.closest('[data-rl-clear]')) { Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = ''; }); RL.open = false; renderReels(); return; }
 const reel = t.closest('.reel'); if (!reel) return;
 const d = reelData(reel);
 if (t.closest('[data-rl-open]')) { if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); return; }
@@ -4011,14 +4029,15 @@ RL.sound = !RL.sound; $$('#reelFeed video').forEach(v => { v.muted = !RL.sound; 
 $$('[data-rl-sound]', root).forEach(b => { b.setAttribute('aria-label', RL.sound ? 'השתקה' : 'הפעלת קול'); b.innerHTML = `<i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i>`; });
 return;
 }
-const v = t.closest('video'); if (v) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+if (!t.closest('button,a,input,select,label')) { if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); }
 });
 root.addEventListener('keydown', e => {
 const feed = $('#reelFeed'); if (!feed || !['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) return;
 e.preventDefault(); feed.scrollBy({ top: (e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1) * feed.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
 });
-addEventListener('np:listings', () => { if (location.hash === '#reels' && IS_APP && RL.cat === 'home') renderReels(); });
-addEventListener('np:cars', () => { if (location.hash === '#reels' && IS_APP && RL.cat === 'car') renderReels(); });
+root.addEventListener('submit', e => { if (!e.target.closest('.rl-filt')) return; e.preventDefault(); const fd = new FormData(e.target); Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = String(fd.get(k) || '').trim(); }); RL.open = false; renderReels(); });
+addEventListener('np:listings', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'home') renderReels(); });
+addEventListener('np:cars', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'car') renderReels(); });
 }
 const CAR_MAKES = ['טויוטה', 'יונדאי', 'קיה', 'מאזדה', 'סקודה', 'מיצובישי', 'סוזוקי', 'שברולט', 'פולקסווגן', 'ניסאן', 'רנו', 'פיג׳ו', 'סיטרואן', 'הונדה', 'סובארו', 'פורד', 'BYD', 'טסלה', 'ג׳ילי', 'MG', 'שקודה', 'מרצדס', 'BMW', 'אאודי', 'וולוו', 'לקסוס', 'דאצ׳יה', 'סיאט', 'אופל', 'ג׳יפ'];
 const CAR_FUELS = ['בנזין', 'היברידי', 'פלאג-אין', 'חשמלי', 'דיזל', 'גז'];
@@ -4889,11 +4908,13 @@ function opToken(k) {
 const o = CONFIG.operator || {}, miss = '(יעודכן בקרוב)';
 if (k === 'phoneLine') return o.phone ? `, טלפון ${o.phone}` : '';
 if (k === 'phoneOr') return o.phone ? ` או בטלפון ${o.phone}` : '';
+if (k === 'id') return o.id ? `עוסק מס׳ ${o.id}` : miss;
 return o[k] || miss;
 }
 function mdToHtml(md) {
 const inline = s => escH(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
 .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+const o = CONFIG.operator || {}; if (!o.address) md = md.replace(/(, | · )\{\{op\.address\}\}/g, ''); md = md.replace(/^.*\{\{op\.(address|phone)\}\}.*\n?/gm, m => (/op\.address/.test(m) ? o.address : o.phone) ? m : '');
 const out = [], lines = md.replace(/\{\{op\.(\w+)\}\}/g, (_, k) => opToken(k)).split('\n');
 let list = null, table = null;
 const flush = () => { if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; } if (table) { out.push(`<div class="cp-wrap"><table class="legal-t">${table.map((r, i) => `<tr>${r.map(c => i === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</table></div>`); table = null; } };

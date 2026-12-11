@@ -1942,3 +1942,12 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .crm-card small{color:var(--muted)}.crm-card textarea,.crm-card select,.crm-card input{width:100%;min-width:0}
 .crm-card.due{border-color:var(--warn)}.crm-due{color:var(--warn);font-weight:700}
 .sk-prev canvas{width:100%;max-width:320px;height:auto;border-radius:12px;display:block;margin:0 auto 8px}
+.rl-filt-btn{position:relative}.rl-fc{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--brand);color:#fff;font-size:.7rem;font-weight:800;display:grid;place-items:center}
+.rl-filt{position:absolute;top:calc(64px + env(safe-area-inset-top));inset-inline:12px;z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:16px;background:var(--white);color:var(--ink);box-shadow:0 12px 40px rgb(0 0 0 / .35)}
+.rl-filt[hidden]{display:none}
+.rl-filt label{display:grid;gap:3px;font-size:.8rem;font-weight:700;color:var(--ink-2)}.rl-filt select,.rl-filt input{width:100%;min-width:0}
+.rl-fa{grid-column:1/-1;display:flex;gap:8px}
+.rl-empty{position:absolute;top:40%;inset-inline:24px;text-align:center;color:var(--n-soft);z-index:2}
+.reel{cursor:pointer}
+@media (min-width:900px){.rl-filt{max-width:436px;margin-inline:auto}}
+.rl-tools{display:flex;align-items:center;gap:8px}

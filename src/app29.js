@@ -9,11 +9,13 @@ function opToken(k) {
   const o = CONFIG.operator || {}, miss = '(יעודכן בקרוב)';
   if (k === 'phoneLine') return o.phone ? `, טלפון ${o.phone}` : '';
   if (k === 'phoneOr') return o.phone ? ` או בטלפון ${o.phone}` : '';
+  if (k === 'id') return o.id ? `עוסק מס׳ ${o.id}` : miss;
   return o[k] || miss;
 }
 function mdToHtml(md) {
   const inline = s => escH(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
     .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  const o = CONFIG.operator || {}; if (!o.address) md = md.replace(/(, | · )\{\{op\.address\}\}/g, ''); md = md.replace(/^.*\{\{op\.(address|phone)\}\}.*\n?/gm, m => (/op\.address/.test(m) ? o.address : o.phone) ? m : '');
   const out = [], lines = md.replace(/\{\{op\.(\w+)\}\}/g, (_, k) => opToken(k)).split('\n');
   let list = null, table = null;
   const flush = () => { if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; } if (table) { out.push(`<div class="cp-wrap"><table class="legal-t">${table.map((r, i) => `<tr>${r.map(c => i === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</table></div>`); table = null; } };

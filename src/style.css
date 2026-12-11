@@ -1951,3 +1951,5 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .reel{cursor:pointer}
 @media (min-width:900px){.rl-filt{max-width:436px;margin-inline:auto}}
 .rl-tools{display:flex;align-items:center;gap:8px}
+.rl-wide,.rl-hint{grid-column:1/-1}.rl-hint{margin:0;font-size:.75rem;color:var(--muted)}
+.rl-filt{max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto}

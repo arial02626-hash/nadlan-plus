@@ -12,24 +12,41 @@ const IS_APP = (() => {
 })();
 // אריאל 11.12.2026: Reels גם בטלפון בדפדפן (כפתור בסרגל התחתון במקום "מפה"), עם סינון; הקשה על ריל פותחת את המודעה
 const REELS_OK = () => IS_APP || matchMedia('(max-width:720px)').matches;
-const RL = { cat: 'home', io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', max: '', rooms: '' }, car: { make: '', max: '', year: '' } }, open: false };
+const RL = { cat: 'home', io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', min: '', max: '', rooms: '' }, car: { make: '', min: '', max: '', kmin: '', kmax: '', hmin: '', hmax: '', year: '' } }, open: false };
 const rlCount = () => Object.values(RL.f[RL.cat]).filter(Boolean).length;
+// מספר מטקסט חופשי: "1.5 מיליון", "800 אלף", "2M", "120,000"
+function rlNum(v) {
+  const t = String(v || '').replace(/,/g, '').trim(); if (!t) return 0;
+  const n = parseFloat(t.replace(/[^\d.]/g, '')); if (!n) return 0;
+  return /מיל|m/i.test(t) ? n * 1e6 : /אלף|k/i.test(t) ? n * 1e3 : n;
+}
+const rlIn = (lo, hi) => (x, f, a, b) => (!f[a] || x >= rlNum(f[a])) && (!f[b] || x <= rlNum(f[b]));
 function rlFilterHTML() {
   const f = RL.f[RL.cat], opt = (v, t, cur) => `<option value="${escH(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${escH(t)}</option>`, uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'he'));
-  if (RL.cat === 'car') return `<label><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
-    <label><span>מחיר עד (₪)</span><input name="max" type="number" inputmode="numeric" min="0" step="any" value="${escH(f.max)}" placeholder="ללא הגבלה"></label>
-    <label><span>משנת</span><input name="year" type="number" inputmode="numeric" min="1990" max="2030" value="${escH(f.year)}" placeholder="כל שנה"></label>`;
+  // שדה עם רשימת אפשרויות + הקלדה חופשית (datalist)
+  const box = (name, label, ph, list) => `<label><span>${label}</span><input name="${name}" list="rl-${name}" inputmode="decimal" autocomplete="off" value="${escH(f[name])}" placeholder="${ph}"><datalist id="rl-${name}">${list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</datalist></label>`;
+  if (RL.cat === 'car') {
+    const pr = [30000, 50000, 80000, 100000, 150000, 200000, 300000, 500000].map(v => [v, '₪' + nf.format(v)]);
+    const km = [10000, 30000, 50000, 80000, 100000, 150000, 200000].map(v => [v, nf.format(v) + ' ק״מ']);
+    const hd = [1, 2, 3, 4, 5].map(v => [v, 'יד ' + v]);
+    return `<label class="rl-wide"><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
+      ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
+      ${box('kmin', 'ק״מ מ-', 'מינימום', km)}${box('kmax', 'ק״מ עד', 'ללא הגבלה', km)}
+      ${box('hmin', 'יד מ-', 'כל יד', hd)}${box('hmax', 'יד עד', 'כל יד', hd)}
+      <label class="rl-wide"><span>משנת</span><input name="year" inputmode="numeric" list="rl-year" autocomplete="off" value="${escH(f.year)}" placeholder="כל שנה"><datalist id="rl-year">${[2024, 2022, 2020, 2018, 2015].map(y => `<option value="${y}">`).join('')}</datalist></label>`;
+  }
+  const rent = f.mode === 'rent', pr = (rent ? [2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000] : [500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000]).map(v => [v, '₪' + nf.format(v) + (rent ? ' לחודש' : '')]);
   return `<label><span>סוג</span><select name="mode">${opt('', 'הכול', f.mode)}${Object.keys(MODE_LABEL).map(m => opt(m, MODE_LABEL[m], f.mode)).join('')}</select></label>
     <label><span>עיר</span><select name="city">${opt('', 'כל הערים', f.city)}${uniq(LISTINGS.map(l => l.city)).map(c => opt(c, c, f.city)).join('')}</select></label>
-    <label><span>מחיר עד (₪)</span><input name="max" type="number" inputmode="numeric" min="0" step="any" value="${escH(f.max)}" placeholder="ללא הגבלה"></label>
-    <label><span>חדרים לפחות</span><select name="rooms">${opt('', 'הכול', f.rooms)}${[1, 2, 3, 4, 5].map(n => opt(n, n + '+', f.rooms)).join('')}</select></label>`;
+    ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
+    <label class="rl-wide"><span>חדרים לפחות</span><select name="rooms">${opt('', 'הכול', f.rooms)}${[1, 2, 3, 4, 5].map(n => opt(n, n + '+', f.rooms)).join('')}</select></label>
+    <p class="rl-hint">אפשר לבחור מהרשימה או להקליד, למשל "1.5 מיליון" או "800 אלף".</p>`;
 }
-
 function reelItems(cat) {
   const f = RL.f[cat];
-  if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => (!f.make || c.make === f.make) && (!f.max || c.price <= +f.max) && (!f.year || c.year >= +f.year)).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
+  if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || c.make === f.make) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
   const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
-  return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || l.city === f.city) && (!f.max || l.price <= +f.max) && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
+  return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || l.city === f.city) && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
   const car = it.kind === 'car', l = car ? it.c : it.l;
@@ -149,6 +166,7 @@ function initReels() {
     e.preventDefault(); feed.scrollBy({ top: (e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1) * feed.clientHeight, behavior: reduce ? 'auto' : 'smooth' });
   });
   // מודעות משתמשים נטענות מהשרת אחרי ההתחלה: מרעננים אם ה-Reels פתוחים
+  root.addEventListener('change', e => { if (e.target.name !== 'mode' || !e.target.closest('.rl-filt')) return; const fd = new FormData(e.target.form); Object.keys(RL.f.home).forEach(k => { RL.f.home[k] = String(fd.get(k) || '').trim(); }); renderReels(); });
   root.addEventListener('submit', e => { if (!e.target.closest('.rl-filt')) return; e.preventDefault(); const fd = new FormData(e.target); Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = String(fd.get(k) || '').trim(); }); RL.open = false; renderReels(); });
   addEventListener('np:listings', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'home') renderReels(); });
   addEventListener('np:cars', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'car') renderReels(); });

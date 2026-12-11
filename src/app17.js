@@ -343,7 +343,7 @@ function toSiteListing(r) {
   const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
   return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
     street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
-    days: daysAgo(r.updated_at || r.approved_at), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
+    days: daysAgo(r.updated_at || r.approved_at), bumpAt: bumpTime(r), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
     premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
     ...(r.lat != null && r.lng != null ? { lat: +r.lat, lng: +r.lng, approx: !r.loc_exact, locArea: !r.loc_exact } : { lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true }) };   // המיקום שהמפרסם סימן; בלי — משוער לפי מרכז העיר
 }
@@ -362,7 +362,7 @@ function toSiteCar(r) {
   const n = Number(r.id) || 1;
   return { id: 'uc' + r.id, user: true, make: r.make, model: r.model, year: r.year, hand: r.hand != null ? r.hand : 1, km: r.km || 0, price: r.price, city: r.city,
     body: r.body || 'family', fuel: r.fuel || '', gear: r.gear || '', plate: r.plate || '', description: r.description || '', color: CAR_COLORS[n % CAR_COLORS.length],
-    days: daysAgo(r.updated_at || r.approved_at), premium: r.premium ? 1 : 0, photos: (r.photos || []).filter(Boolean), video: r.video || null,
+    days: daysAgo(r.updated_at || r.approved_at), bumpAt: bumpTime(r), premium: r.premium ? 1 : 0, photos: (r.photos || []).filter(Boolean), video: r.video || null,
     company: r.company || '', owner_role: r.owner_role || '' };
 }
 async function loadUserCars() {

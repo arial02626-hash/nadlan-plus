@@ -42,7 +42,7 @@ function cardHTML(l, ctx) {
       ${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}${typeof invChipHTML === 'function' ? invChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
       <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></article>`;
 }
-const SORTS = { new: (a, b) => a.days - b.days, match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
+const SORTS = { new: (a, b) => sortKey(b) - sortKey(a), match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
 function renderGrid() {
   let list = filtered(); if (S.favOnly) list = list.filter(l => S.fav.has(l.id));
   if (typeof invModeOk === 'function') list = list.filter(invModeOk);

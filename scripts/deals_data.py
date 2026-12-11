@@ -28,7 +28,24 @@ def rooms(d):
         if p: out[str(x['numRooms'])] = int(p)
     return out
 
+def add_rent(res):
+    """שכר דירה ממוצע בשנה האחרונה (אותו מאגר): עיר לפי חדרים + ממוצע לשכונה (כל החדרים). בקשה אחת לעיר."""
+    for name, city in res.items():
+        time.sleep(0.15)
+        try: d = get(f'settlement/rent/{CITIES[name]}.json')
+        except Exception as e: print(name, 'שכירות:', e, file=sys.stderr); continue
+        city['rent'] = rooms(d)
+        hr = {}
+        for nb in d.get('neighborhoodsPrices') or []:
+            if nb.get('price'): hr[nb['title'].strip()] = int(nb['price'])
+        if hr: city['rentHoods'] = hr
+
 def main():
+    if '--rent' in sys.argv:  # רק שכירות, על קובץ קיים (דקה בערך)
+        p = pathlib.Path(__file__).resolve().parent.parent.joinpath('data', 'deals.json')
+        out = json.loads(p.read_text(encoding='utf-8')); add_rent(out['cities'])
+        p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        print('שכירות:', sum(1 for c in out['cities'].values() if c.get('rent')), 'ערים', file=sys.stderr); return
     res, version, bad = {}, None, []
     for name, code in CITIES.items():
         try: d = get(f'settlement/buy/{code}.json')
@@ -44,6 +61,7 @@ def main():
             if r: city['hoods'][nb['title'].strip()] = r
         if city['r']: res[name] = city
         print(name, len(city['hoods']), 'שכונות', file=sys.stderr)
+    add_rent(res)
     out = {'source': 'מאגר מידע נדל"ן — רשות המסים (nadlan.gov.il)', 'version': version, 'cities': res}
     pathlib.Path(__file__).resolve().parent.parent.joinpath('data', 'deals.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('ערים:', len(res), '| לא נמצאו:', bad or 'אין', file=sys.stderr)

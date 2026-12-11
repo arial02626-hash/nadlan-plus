@@ -64,10 +64,10 @@ function ccCalc(box) {
     + (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ₪${nf.format(Math.round(total / 12))} לחודש)</dt><dd class="num">₪${nf.format(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
   $('.tc-total-s', box).textContent = total ? '₪' + nf.format(Math.round(total)) : '';
 }
-document.addEventListener('input', e => { const b = e.target.closest('.tc-box'); if (!b) return; b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); });
+document.addEventListener('input', e => { const b = e.target.closest('.tc-box'); if (!b || b.classList.contains('inv-box')) return; b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); });
 document.addEventListener('click', e => {
   const w = e.target.closest('[data-tc-who]'); if (!w) return;
   TC.who = w.dataset.tcWho; const b = w.closest('.tc-box');
   $$('[data-tc-who]', b).forEach(x => x.setAttribute('aria-pressed', String(x === w))); tcCalc(b);
 });
-document.addEventListener('toggle', e => { const b = e.target; if (b.classList && b.classList.contains('tc-box') && b.open) b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); }, true);
+document.addEventListener('toggle', e => { const b = e.target; if (b.classList && b.classList.contains('tc-box') && !b.classList.contains('inv-box') && b.open) b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); }, true);

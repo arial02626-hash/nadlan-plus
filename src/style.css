@@ -338,7 +338,7 @@ html.js .reveal.d1{transition-delay:.08s}html.js .reveal.d2{transition-delay:.16
 .seg button[aria-pressed=true]{background:var(--brand);color:#fff}
 .map-btn{background:#fff;border-radius:999px;padding:.55em 1.1em;font-weight:700;font-size:.84rem;box-shadow:0 8px 24px -10px rgb(var(--ink-rgb) / .5);display:inline-flex;gap:6px;align-items:center;color:var(--brand)}
 .map-btn[aria-pressed=true]{background:var(--ink);color:#fff}
-.pin{position:relative;transform:translate(-50%,-100%);white-space:nowrap;width:max-content}
+.pin{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 8px));white-space:nowrap;width:max-content}.pin>span{direction:rtl;unicode-bidi:isolate}
 .pin>span{display:block;background:var(--brand);color:#fff;font-weight:800;font-size:.8rem;padding:.38em .8em;border-radius:999px;box-shadow:0 8px 16px -6px rgb(var(--brand-rgb) / .8);border:2px solid #fff;transition:transform .25s var(--ease),background .2s;font-family:'Plus Jakarta Sans',sans-serif;direction:ltr}
 .pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:var(--brand);border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateX(-50%) rotate(45deg);transition:background .2s}
 .pin:hover>span,.pin.on>span{transform:scale(1.18);background:var(--ink)}

@@ -91,5 +91,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-11",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא נמצאו נתונים עדכניים ומאומתים"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "אורך לא תקין (411 מילים; צריך 600–1600)"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: לא הצלחתי לקרוא מקורות ראשוניים (האתרים נחסמו, רק תקצירי חיפוש)"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: נתוני שכירות לא אומתו מול הלמ\"ס; אתרי החדשות חסומים לגישה"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

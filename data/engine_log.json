@@ -153,5 +153,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-13",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: נמצא מקור קריא אחד בלבד (מעריב, נתוני איגוד יבואני הרכב ינואר-נובמבר 2026); שאר האתרים חסומים ברשת הסשן, ואין מקור שני עצמאי לאימות"
+   },
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא נמצא ואומת בסשן הזה חומר טרי ממקור קריא; רוב אתרי החדשות והמקורות הרשמיים חסומים ברשת הסשן"
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: לא נמצא ואומת בסשן הזה חומר טרי ממקור קריא; רוב אתרי החדשות והמקורות הרשמיים חסומים ברשת הסשן"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: לא נמצא ואומת בסשן הזה חומר טרי ממקור קריא; רוב אתרי החדשות והמקורות הרשמיים חסומים ברשת הסשן"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

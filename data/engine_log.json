@@ -184,5 +184,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-14",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: אין מספיק חומר מהימן שנקרא בפועל: מקורות רשמיים (gov.il, data.gov.il) חסומים בסביבת הריצה, ומקורות העיתונות הרלוונטיים לא נגישים לקריאה"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "פחות מ-60% מהטענות אומתו"
+   },
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: אין מספיק חומר מהימן שנקרא בפועל: מקורות רשמיים (gov.il, data.gov.il) חסומים בסביבת הריצה, ומקורות העיתונות הרלוונטיים לא נגישים לקריאה"
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: אין מספיק חומר מהימן שנקרא בפועל: מקורות רשמיים (gov.il, data.gov.il) חסומים בסביבת הריצה, ומקורות העיתונות הרלוונטיים לא נגישים לקריאה"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

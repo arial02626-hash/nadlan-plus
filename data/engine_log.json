@@ -215,5 +215,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-15",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: אין גישה לקריאת מקורות רשמיים עדכניים בסביבת הריצה (רוב הדומיינים חסומים), ולכן אין חומר מאומת לכתבה"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: אין גישה לקריאת מקורות רשמיים עדכניים בסביבת הריצה (רוב הדומיינים חסומים), ולכן אין חומר מאומת לכתבה"
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: אין גישה לקריאת מקורות רשמיים עדכניים בסביבת הריצה (רוב הדומיינים חסומים), ולכן אין חומר מאומת לכתבה"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: אין גישה לקריאת מקורות רשמיים עדכניים בסביבת הריצה (רוב הדומיינים חסומים), ולכן אין חומר מאומת לכתבה"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

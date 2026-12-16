@@ -34,7 +34,7 @@ function initPWA() {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker לא נרשם', e)));
   }
   const btn = '<button type="button" class="install-btn" data-install hidden><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>';
-  const nav = $('#nav'); if (nav) nav.insertAdjacentHTML('beforeend', btn);
+  const nav = $('#navMoreList') || $('#nav'); if (nav) nav.insertAdjacentHTML('beforeend', btn);   // בתפריט "עוד" (חבילה 3ג)
   const foot = $('.foot-bottom'); if (foot) foot.insertAdjacentHTML('afterbegin', btn);
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installButtons(true); });
   addEventListener('appinstalled', () => { installEvt = null; installButtons(false); toast('האפליקציה הותקנה'); });

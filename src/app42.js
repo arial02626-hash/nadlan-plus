@@ -30,7 +30,7 @@ async function openAgencyFromUrl() {
       ${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
       <h4>${homes.length + cars.length} מודעות</h4>
       <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
-        ${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">₪${nf.format(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
+        ${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">${fmtPrice(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
       ${!homes.length && !cars.length ? '<p class="tv-hint">כרגע אין מודעות פעילות.</p>' : ''}` });
   };
   if (LISTINGS.some(l => l.user) || !a.homes.length) show(); else addEventListener('np:listings', function h() { removeEventListener('np:listings', h); show(); });
@@ -42,8 +42,8 @@ setTimeout(openAgencyFromUrl, 0);
 const siteUrl = () => location.origin + location.pathname;
 function shareText(x, kind) {
   const url = `${siteUrl()}?${kind === 'car' ? 'car=uc' : 'l=u'}${x.id}&utm_source=social&utm_medium=post&utm_campaign=listing`;
-  const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ₪${nf.format(x.price)}\n📍 ${x.city}`
-    : `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ₪${nf.format(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
+  const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
+    : `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ${fmtPrice(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
   return { url, text: `${t}\n\nכל הפרטים והתמונות:\n${url}` };
 }
 async function shareImage(x, kind, story) {
@@ -57,7 +57,7 @@ async function shareImage(x, kind, story) {
     const s = Math.max(W / im.width, ph / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, (W - w) / 2, (ph - h) / 2, w, h); } catch (e) { /* בלי תמונה */ } }
   g.fillStyle = col('--white'); g.textAlign = 'right'; g.direction = 'rtl';
   const y0 = ph + (story ? 140 : 110), font = (s, w) => `${w || 700} ${s}px Heebo, Arial, sans-serif`;
-  g.font = font(story ? 110 : 90, 800); g.fillText('₪' + nf.format(x.price) + (x.mode === 'rent' ? ' לחודש' : ''), W - 60, y0);
+  g.font = font(story ? 110 : 90, 800); g.fillText(fmtPrice(x.price) + (x.mode === 'rent' ? ' לחודש' : ''), W - 60, y0);
   g.font = font(story ? 60 : 50, 600); g.fillText(kind === 'car' ? `${x.make} ${x.model} ${x.year}` : `${x.street}, ${x.city}`, W - 60, y0 + (story ? 110 : 85));
   g.font = font(story ? 48 : 40, 400); g.fillText(kind === 'car' ? `יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ · ${x.city}` : [x.rooms && `${x.rooms} חדרים`, x.sqm && `${x.sqm} מ״ר`, x.floor != null && `קומה ${x.floor}`].filter(Boolean).join(' · '), W - 60, y0 + (story ? 200 : 155));
   g.font = font(story ? 52 : 42, 800); g.textAlign = 'left'; g.fillText('NexIL', 60, H - 60);
@@ -88,7 +88,7 @@ const crmSave = m => localStorage.setItem(crmKey(), JSON.stringify(m));
 async function crmLeads() {
   const [cs, os] = await Promise.all([Backend.conversations ? Backend.conversations().catch(() => []) : [], Backend.offers ? Backend.offers().catch(() => []) : []]);
   return [...cs.filter(c => c.mine === 'seller').map(c => ({ key: 'c' + c.id, name: c.other_name, title: c.title, src: 'צ׳אט', at: c.last_at, chat: c.id })),
-    ...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ₪${nf.format(o.amount)}`, at: o.updated_at }))];
+    ...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ${fmtPrice(o.amount)}`, at: o.updated_at }))];
 }
 async function renderBizArea(root) {
   const u = Backend.user(); if (!u || !BIZ_ROLES.includes(u.role)) return;

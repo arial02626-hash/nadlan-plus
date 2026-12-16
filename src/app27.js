@@ -24,7 +24,7 @@ function fcTeaserCard(f) {
       <h3 class="fc-blur" aria-label="הכתובת למנויים בלבד">כתובת למנויים</h3><div class="where">${f.city}</div>
       <div class="facts"><span><i class="ti ti-bed"></i>${f.rooms} חד׳</span><span><i class="ti ti-ruler-2"></i>${f.sqm} מ״ר</span></div>
       <div class="fc-when"><i class="ti ti-lock"></i>מועדים, הנחה מהשומה ותיק הנכס — במנוי</div>
-      <button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>פתיחה · ₪${FC_PLAN.price} לחודש</button>
+      <button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>פתיחה · ${fmtPrice(FC_PLAN.price)} לחודש</button>
     </div></article>`;
 }
 function renderFcBanner() {
@@ -32,7 +32,7 @@ function renderFcBanner() {
   if (!FC_PAID) { host.innerHTML = ''; return; }
   const u = Backend.user();
   host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
-    : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
+    : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ${fmtPrice(FC_PLAN.price)} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
   if (!FC_PAID) return;
@@ -40,9 +40,9 @@ function openFcSubscribe() {
   if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
   openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>
     <ul class="sub-terms"><li><i class="ti ti-check"></i>כתובת מלאה ומחיר מינימלי מדויק לכל נכס</li><li><i class="ti ti-check"></i>מועדי הגשת הצעות והתמחרות</li><li><i class="ti ti-check"></i>תיק הנכס: תנאי מכר, נסח, שומה, פרטי הכונס</li><li><i class="ti ti-check"></i>התראה כשעולה נכס חדש</li></ul>
-    <div class="sub-sum"><span>מנוי חודשי</span><b class="num">₪${FC_PLAN.price}</b><small>לחודש · כולל מע״מ · מתחדש כל חודש · ביטול בכל עת ב"החשבון שלי"</small></div>
+    <div class="sub-sum"><span>מנוי חודשי</span><b class="num">${fmtPrice(FC_PLAN.price)}</b><small>לחודש · כולל מע״מ · מתחדש כל חודש · ביטול בכל עת ב"החשבון שלי"</small></div>
     ${FC_PLAN.trialDays && !(FCA.sub && FCA.sub.trial_used) ? `<button class="btn btn-line btn-lg" data-fc-trial><i class="ti ti-gift"></i>${FC_PLAN.trialDays} ימים בחינם, בלי התחייבות ובלי כרטיס</button>` : ''}
-    <form id="fcForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>אני מאשר/ת חיוב חודשי של ₪${FC_PLAN.price} עד שאבטל, ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+    <form id="fcForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>אני מאשר/ת חיוב חודשי של ${fmtPrice(FC_PLAN.price)} עד שאבטל, ואת <a href="?doc=terms" data-legal="terms">התקנון</a> *</span></label>
     <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-credit-card"></i>לתשלום</button></form>`,
     after() {
       const f = $('#fcForm');
@@ -54,9 +54,9 @@ async function renderMyFc(root) {
   const s = await Backend.myFc().catch(() => null), on = fcActive(s);
   const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'myFc';
   sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> מנוי כונס נכסים</h2>
-    ${on ? `<div class="sub-now"><b><i class="ti ti-circle-check"></i>פעיל</b><span>${s.status === 'trialing' ? `ניסיון עד ${heDate(s.current_period_end)}. בלי חיוב אוטומטי — כדי להמשיך בוחרים לשלם.` : s.cancel_at_period_end ? `בוטל — הגישה פתוחה עד ${heDate(s.current_period_end)} ולא תחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${FC_PLAN.price}.`}</span>
+    ${on ? `<div class="sub-now"><b><i class="ti ti-circle-check"></i>פעיל</b><span>${s.status === 'trialing' ? `ניסיון עד ${heDate(s.current_period_end)}. בלי חיוב אוטומטי — כדי להמשיך בוחרים לשלם.` : s.cancel_at_period_end ? `בוטל — הגישה פתוחה עד ${heDate(s.current_period_end)} ולא תחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ${fmtPrice(FC_PLAN.price)}.`}</span>
       <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-fc-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-fc-cancel>ביטול המנוי</button>'}<a class="btn btn-line" href="#foreclosure">לנכסים</a></div></div>`
-      : `<p class="tv-hint">כל האתר בחינם לקונים. רק פרטי הנכסים של כונס נכסים במנוי: ₪${FC_PLAN.price} לחודש, ביטול בכל עת.</p><button class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button>`}`;
+      : `<p class="tv-hint">כל האתר בחינם לקונים. רק פרטי הנכסים של כונס נכסים במנוי: ${fmtPrice(FC_PLAN.price)} לחודש, ביטול בכל עת.</p><button class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button>`}`;
   const after = $('#mySub', root) || $('.acc-grid', root);
   if (after) after.before(sec); else root.append(sec);
 }

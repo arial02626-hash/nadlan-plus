@@ -47,7 +47,7 @@ function offerDialog(btn) {
   let dlg = $('#offerDlg'); if (dlg) dlg.remove();
   dlg = document.createElement('dialog'); dlg.id = 'offerDlg'; dlg.className = 'offer-dlg'; dlg.setAttribute('aria-labelledby', 'offerH');
   dlg.innerHTML = `<form method="dialog" class="offer-form">
-    <h3 id="offerH"><i class="ti ti-gavel"></i> הצעת מחיר</h3><p class="sm">${escH(btn.dataset.offerTitle)}${price ? ` · מחיר מבוקש <span class="num">₪${nf.format(price)}</span>` : ''}</p>
+    <h3 id="offerH"><i class="ti ti-gavel"></i> הצעת מחיר</h3><p class="sm">${escH(btn.dataset.offerTitle)}${price ? ` · מחיר מבוקש <span class="num">${fmtPrice(price)}</span>` : ''}</p>
     <label><span>הסכום שאתם מציעים (₪)</span><input name="amount" type="number" min="1" step="any" required inputmode="numeric" value="${price ? Math.round(price * 0.97 / 1000) * 1000 : ''}"></label>
     <p class="sm offer-pct" aria-live="polite"></p>
     <label><span>מוכנות לתשלום</span><select name="readiness" required>${Object.entries(OFFER_READY).filter(([k]) => kind === 'car' ? k !== 'mortgage_ok' && k !== 'mortgage_pending' : k !== 'finance').map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
@@ -78,8 +78,8 @@ async function renderMyOffers(root) {
       : o.mine === 'buyer' && o.status === 'countered' ? `<button class="btn btn-primary sm" data-of-act="accept_counter" data-of="${o.id}">קבלת ההצעה הנגדית</button><button class="btn btn-ghost sm" data-of-act="withdraw" data-of="${o.id}">ביטול</button>`
       : o.mine === 'buyer' && o.status === 'pending' ? `<button class="btn btn-ghost sm" data-of-act="withdraw" data-of="${o.id}">ביטול ההצעה</button>` : '';
     return `<div class="of-row"><div class="of-main"><b>${escH(o.title)}</b><small>${o.mine === 'seller' ? 'על המודעה שלך · מאת ' : 'ההצעה שלך · למוכר/ת '}${escH(o.other_name)} · ${msgTime(o.updated_at)}</small>
-      <span><span class="num">₪${nf.format(o.amount)}</span>${pc} · ${escH(OFFER_READY[o.readiness] || '')}${o.move_date ? ' · ' + escH(o.move_date.split('-').reverse().join('.')) : ''}</span>
-      ${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">₪${nf.format(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note">"${escH(o.note)}"</span>` : ''}</div>
+      <span><span class="num">${fmtPrice(o.amount)}</span>${pc} · ${escH(OFFER_READY[o.readiness] || '')}${o.move_date ? ' · ' + escH(o.move_date.split('-').reverse().join('.')) : ''}</span>
+      ${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">${fmtPrice(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note">"${escH(o.note)}"</span>` : ''}</div>
       <div class="of-side"><span class="pc-chip ${lv}">${st}</span><div class="of-acts">${acts}</div></div></div>`;
   };
   sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> הצעות מחיר <small>${list.length}</small></h2>${list.length ? list.map(row).join('') : '<p class="tv-hint">עוד אין הצעות. הצעות שתגישו, או שיגישו על המודעות שלכם, יופיעו כאן.</p>'}

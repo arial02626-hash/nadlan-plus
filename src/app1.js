@@ -54,9 +54,12 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nf = new Intl.NumberFormat('he-IL');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function short(n) { return n >= 1e6 ? '₪' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '₪' + nf.format(n); }
+/* חבילה 3ג: פונקציה אחת למחיר בכל האתר — 2,850,000 ₪ / 2.85 מיליון ₪. עטוף בבידוד RTL (U+2067…U+2069) כדי שיוצג נכון גם בתוך .num */
+function fmtPrice(n) { return '\u2067' + nf.format(Math.round(+n || 0)) + '\u00a0₪\u2069'; }
+function short(n) { return n >= 1e6 ? '\u2067' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + ' מיליון\u00a0₪\u2069' : fmtPrice(n); }
+function pctTxt(v, signed) { const x = +v || 0; return '\u2066' + (signed && x > 0 ? '+' : '') + x + '%\u2069'; }   // 34% ולא %34
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
-function money(l) { return l.unit === 'month' ? '₪' + nf.format(l.price) : short(l.price); }
+function money(l) { return l.unit === 'month' ? fmtPrice(l.price) : short(l.price); }
 function toast(msg) { const t = $('#toast'), d = $$('dialog[open]').pop() || document.body; if (t.parentNode !== d) d.appendChild(t); t.textContent = msg;   /* above an open window */ t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 /* כלל תאריך חכם: 0-3 ימים "עלה היום/לפני X ימים", 4-14 "עודכן השבוע", 15+ "עודכן החודש" */
 function dateLabel(d) {
@@ -242,7 +245,7 @@ function dualRange(host, onChange) {
     val(lo, hi) { a.value = lo; b.value = hi; paint(); } };   // חיפוש חופשי (app33) קובע ערכים
 }
 let rPrice, rSize;
-function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? '₪' + nf.format(v) : nf.format(v)); }
+function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? fmtPrice(v) : nf.format(v)); }
 function syncRanges() {
   const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo';
   S.price = null; S.size = null;

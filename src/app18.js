@@ -32,7 +32,7 @@ function openAuth(o = {}, mode = 'login') {
       <label>אימייל *<input type="email" name="email" required autocomplete="email" dir="ltr" maxlength="120"></label>
       ${pwField('password', signup ? 'סיסמה (לפחות 8 תווים) *' : 'סיסמה *', signup ? 'new-password' : 'current-password')}
       ${signup ? `<fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="opt"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${r === 'owner' ? 'בעל נכס / מחפש דירה' : ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
-        <label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
+        <label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
       ${demo ? '<label class="opt demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד)</span></label>' : ''}
       <div class="form-err" role="alert" hidden></div>
       <button class="btn btn-primary btn-lg" type="submit"><i class="ti ${signup ? 'ti-user-plus' : 'ti-login-2'}"></i>${signup ? 'הרשמה' : 'כניסה'}</button></form>
@@ -134,7 +134,7 @@ async function renderAccount() {
 function accRowHTML(l) {
   const ph = (l.photos || [])[0];
   return `<article class="acc-row" data-lid="${l.id}"><div class="acc-ph">${ph ? `<img data-ph="${escH(ph)}" alt="">` : '<i class="ti ti-photo"></i>'}</div>
-    <div class="acc-main"><b>${escH(l.street)}, ${escH(l.city)}</b><span>${l.mode === 'rent' || l.sub === 'rent' ? '₪' + nf.format(l.price) + ' לחודש' : short(l.price)}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}</span>
+    <div class="acc-main"><b>${escH(l.street)}, ${escH(l.city)}</b><span>${l.mode === 'rent' || l.sub === 'rent' ? fmtPrice(l.price) + ' לחודש' : short(l.price)}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}</span>
       <span class="st st-${l.status}">${STATUS_LABEL[l.status]}</span>${l.status === 'rejected' && l.reject_reason ? `<small class="tv-err">סיבה: ${escH(l.reject_reason)}</small>` : ''}</div>
     <div class="acc-btns">${l.status === 'approved' ? `<button class="tl" data-view-listing="u${l.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${l.status !== 'removed' ? `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-pencil"></i>עריכה</button><button class="tl" data-remove-listing="${l.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-refresh"></i>פרסום מחדש</button>`}</div></article>`;
 }

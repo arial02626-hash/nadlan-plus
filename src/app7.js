@@ -57,9 +57,9 @@ function initAfford() {
     const byEquity = E / .25, byPay = E + loanByPay;
     maxPrice = Math.floor(Math.min(byEquity, byPay) / 10000) * 10000;
     const loan = Math.max(0, maxPrice - E), limit = byEquity < byPay ? 'ההון העצמי (מימון עד 75%)' : 'ההחזר החודשי';
-    $('#aEqO').textContent = short(E); $('#aIncO').textContent = '₪' + nf.format(I); $('#aShareO').textContent = share + '%';
+    $('#aEqO').textContent = short(E); $('#aIncO').textContent = fmtPrice(I); $('#aShareO').textContent = share + '%';
     $('#aOut').textContent = short(maxPrice);
-    $('#aKv').innerHTML = `<div><span>משכנתא</span><b class="num">${short(Math.round(loan / 1000) * 1000)}</b></div><div><span>החזר חודשי</span><b class="num">₪${nf.format(Math.round(Math.min(pm, loan * r / (1 - Math.pow(1 + r, -n)))))}</b></div><div><span>מה מגביל אתכם</span><b>${limit}</b></div>`;
+    $('#aKv').innerHTML = `<div><span>משכנתא</span><b class="num">${short(Math.round(loan / 1000) * 1000)}</b></div><div><span>החזר חודשי</span><b class="num">${fmtPrice(Math.round(Math.min(pm, loan * r / (1 - Math.pow(1 + r, -n)))))}</b></div><div><span>מה מגביל אתכם</span><b>${limit}</b></div>`;
   }
   [eq, inc, sh, rate, yrs].forEach(i => i.addEventListener('input', calc)); calc();
   $('#aGo').addEventListener('click', () => {
@@ -77,7 +77,7 @@ const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v
 function searchLabel(x) {
   const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
   const parts = [m]; if (x.q) parts.push(x.q);
-  if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : '₪' + nf.format(x.price[1])));
+  if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : fmtPrice(x.price[1])));
   if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
   if (x.commute) parts.push(`${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
   return parts.join(', ');

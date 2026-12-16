@@ -66,7 +66,7 @@ function advFormHTML() {
         <p class="sm">מודעה על הלוואה או משכנתא חייבת לכלול את האזהרות שהחוק דורש. הנוסח באחריות המפרסם ונבדק לפני אישור.</p></div>
       <p class="sm">תמונה או לוגו: נבקש אחרי שנחזור אליכם (אפשר גם קישור לתמונה בהודעה).</p></fieldset>
     <div class="adv-preview"><b>כך תיראה המודעה באתר</b><div id="advPreview"></div></div>
-    <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a>, ומבין/ה שהמודעה תעלה רק אחרי בדיקה ואישור *</span></label>
+    <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>, ומבין/ה שהמודעה תעלה רק אחרי בדיקה ואישור *</span></label>
     ${HONEY}<div class="form-err" role="alert" hidden></div>
     <button type="submit" class="btn btn-primary btn-lg"><i class="ti ti-send"></i>שליחת בקשה לפרסום</button></form>`;
 }

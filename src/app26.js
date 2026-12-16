@@ -30,7 +30,7 @@ const Billing = {
       const P = planInfo(plan);
       openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${P.name}</h3>
         <p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך NexIL). בגרסת ההדגמה לא נגבה כסף.</p>
-        <div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">₪${P.price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
+        <div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">${fmtPrice(P.price)}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
         <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
       return;
     }
@@ -42,8 +42,8 @@ const Billing = {
 function planCardHTML(k, trialOk, cur) {
   const p = PLANS[k];
   return `<article class="sub-plan${k === 'pro' ? ' best' : ''}"><h3>${p.name}${k === 'pro' ? ' <span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום</span>' : ''}</h3>
-    <div class="amt num">₪${p.price}<small>/חודש</small></div><ul>${p.perks.map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>
-    ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ₪${p.price}</button>`}</article>`;
+    <div class="amt num">${fmtPrice(p.price)}<small>/חודש</small></div><ul>${p.perks.map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>
+    ${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ${fmtPrice(p.price)}</button>`}</article>`;
 }
 async function renderMySubscription(root) {
   const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
@@ -54,10 +54,10 @@ async function renderMySubscription(root) {
     const n = daysLeft(s.trial_ends_at);
     head = `<div class="sub-now${n <= 3 ? ' warn' : ''}"><b><i class="ti ti-hourglass"></i>ניסיון במסלול ${PLANS[s.plan].name}: ${n === 0 ? 'מסתיים היום' : `נשארו ${n} ימים`}</b>
       <span>מסתיים ב-${heDate(s.trial_ends_at)}. אין חיוב אוטומטי: כדי להמשיך, בוחרים לשלם. בלי תשלום — המנוי פשוט מסתיים.</span>
-      <div class="tv-actions"><button class="btn btn-primary" data-sub-pay="${s.plan}"><i class="ti ti-credit-card"></i>להמשיך במנוי · ₪${PLANS[s.plan].price} לחודש</button><button class="btn btn-line" data-sub-cancel>ביטול הניסיון</button></div></div>`;
+      <div class="tv-actions"><button class="btn btn-primary" data-sub-pay="${s.plan}"><i class="ti ti-credit-card"></i>להמשיך במנוי · ${fmtPrice(PLANS[s.plan].price)} לחודש</button><button class="btn btn-line" data-sub-cancel>ביטול הניסיון</button></div></div>`;
   } else if (st === 'active' || st === 'past_due') {
     head = `<div class="sub-now${st === 'past_due' ? ' warn' : ''}"><b><i class="ti ti-circle-check"></i>מנוי ${PLANS[s.plan].name} · ${SUB_LABEL[st]}</b>
-      <span>${s.cancel_at_period_end ? `בוטל — המנוי פעיל עד ${heDate(s.current_period_end)} ולא יחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${PLANS[s.plan].price}.`}${st === 'past_due' ? ' התשלום האחרון נכשל — עדכנו אמצעי תשלום.' : ''}</span>
+      <span>${s.cancel_at_period_end ? `בוטל — המנוי פעיל עד ${heDate(s.current_period_end)} ולא יחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ${fmtPrice(PLANS[s.plan].price)}.`}${st === 'past_due' ? ' התשלום האחרון נכשל — עדכנו אמצעי תשלום.' : ''}</span>
       <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-sub-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-sub-cancel>ביטול המנוי</button>'}</div></div>`;
   } else if (st === 'trial_over' || st === 'expired' || st === 'canceled') {
     head = `<div class="sub-now"><b><i class="ti ti-info-circle"></i>${st === 'canceled' ? 'הניסיון בוטל' : st === 'trial_over' ? 'תקופת הניסיון הסתיימה' : 'המנוי הסתיים'}</b><span>אפשר לחזור בכל רגע. לא נגבה כסף בלי שבחרת לשלם.</span></div>`;
@@ -65,14 +65,14 @@ async function renderMySubscription(root) {
   const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'mySub';
   sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-crown"></i> המנוי שלי</h2>${head}
     ${['active', 'past_due'].includes(st) ? '' : `<div class="sub-plans">${Object.keys(PLANS).map(k => planCardHTML(k, trialOk, s && s.plan)).join('')}</div>`}
-    <p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="#" data-legal="terms">תקנון</a>.</p>`;
+    <p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="?doc=terms" data-legal="terms">תקנון</a>.</p>`;
   const grid = $('.acc-grid', root); if (grid) grid.before(sec); else root.append(sec);
   if (typeof renderMyFc === 'function') await renderMyFc(root);
 }
 function openTrialConsent(plan) {
   openDlg('html', { html: `<h3 id="dlgTitle">${TRIAL_DAYS} יום בחינם · מסלול ${PLANS[plan].name}</h3>
-    <ul class="sub-terms"><li><i class="ti ti-check"></i>בלי כרטיס אשראי ובלי חיוב אוטומטי.</li><li><i class="ti ti-check"></i>${TRIAL_DAYS - 3} ימים מההתחלה נזכיר שהניסיון מסתיים.</li><li><i class="ti ti-check"></i>בסוף הניסיון בוחרים אם להמשיך (₪${PLANS[plan].price} לחודש) או לא. בלי תשלום — המנוי מסתיים לבד.</li><li><i class="ti ti-check"></i>ניסיון אחד לכל חשבון.</li></ul>
-    <form id="trialForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>קראתי והבנתי את תנאי הניסיון ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+    <ul class="sub-terms"><li><i class="ti ti-check"></i>בלי כרטיס אשראי ובלי חיוב אוטומטי.</li><li><i class="ti ti-check"></i>${TRIAL_DAYS - 3} ימים מההתחלה נזכיר שהניסיון מסתיים.</li><li><i class="ti ti-check"></i>בסוף הניסיון בוחרים אם להמשיך (${fmtPrice(PLANS[plan].price)} לחודש) או לא. בלי תשלום — המנוי מסתיים לבד.</li><li><i class="ti ti-check"></i>ניסיון אחד לכל חשבון.</li></ul>
+    <form id="trialForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>קראתי והבנתי את תנאי הניסיון ואת <a href="?doc=terms" data-legal="terms">התקנון</a> *</span></label>
     <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-gift"></i>מתחילים</button></form>`,
     after() {
       const f = $('#trialForm');

@@ -153,14 +153,14 @@ function initInsights() {
   const line = $('.line', ch); line.style.setProperty('--len', Math.ceil(line.getTotalLength()) + 2);
   // עסקאות
   const tx = [['11/2026', 'שינקין 18', 3, 3050000, 62], ['09/2026', 'שינקין 7', 4, 4100000, 88], ['08/2026', 'שינקין 41', 2, 2480000, 48], ['06/2026', 'שינקין 26', 3, 3300000, 66], ['04/2026', 'שינקין 12', 3, 2990000, 61], ['02/2026', 'שינקין 33', 4, 3900000, 85]];
-  $('#txBody').innerHTML = tx.map(r => `<tr><td><span class="num">${r[0]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="num">${short(r[3])}</span></td><td><span class="num">₪${nf.format(Math.round(r[3] / r[4] / 1000) * 1000)}</span></td></tr>`).join('');
+  $('#txBody').innerHTML = tx.map(r => `<tr><td><span class="num">${r[0]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="num">${short(r[3])}</span></td><td><span class="num">${fmtPrice(Math.round(r[3] / r[4] / 1000) * 1000)}</span></td></tr>`).join('');
   // תשואה
   const yP = $('#yPrice'), yR = $('#yRent');
   function y() {
     const p = +yP.value, r = +yR.value, g = r * 12 / p * 100;
-    $('#yPriceO').textContent = short(p); $('#yRentO').textContent = '₪' + nf.format(r);
+    $('#yPriceO').textContent = short(p); $('#yRentO').textContent = fmtPrice(r);
     $('#yOut').textContent = g.toFixed(1) + '%'; $('#yGauge').style.insetInlineStart = clamp((g - 2) / 4 * 100, 0, 100) + '%';
-    $('#yKv').innerHTML = `<div><span>שכירות שנתית</span><b class="num">₪${nf.format(r * 12)}</b></div><div><span>שנות החזר (ברוטו)</span><b class="num">${(p / (r * 12)).toFixed(1)}</b></div><div><span>טווח שכירות באזור (דוגמה)</span><b class="num">₪7,200–8,900</b></div>`;
+    $('#yKv').innerHTML = `<div><span>שכירות שנתית</span><b class="num">${fmtPrice(r * 12)}</b></div><div><span>שנות החזר (ברוטו)</span><b class="num">${(p / (r * 12)).toFixed(1)}</b></div>${DEMO_MODE ? '<div><span>טווח שכירות באזור (דוגמה)</span><b class="num">₪7,200–8,900</b></div>' : ''}`;
   }
   yP.addEventListener('input', y); yR.addEventListener('input', y); y();
   // משכנתא
@@ -168,8 +168,8 @@ function initInsights() {
   function mm() {
     const A = +mA.value, rate = +mR.value, yrs = +mY.value, r = rate / 1200, n = yrs * 12, pm = A * r / (1 - Math.pow(1 + r, -n)), tot = pm * n;
     $('#mAmtO').textContent = short(A); $('#mRateO').textContent = rate.toFixed(2) + '%'; $('#mYrsO').textContent = yrs;
-    $('#mOut').textContent = '₪' + nf.format(Math.round(pm));
-    $('#mKv').innerHTML = `<div><span>סה״כ תשלום</span><b class="num">${short(Math.round(tot))}</b></div><div><span>מזה ריבית</span><b class="num">${short(Math.round(tot - A))}</b></div><div><span>ריבית בנק ישראל · פריים (דוגמה)</span><b class="num">3.75% · 5.25%</b></div>`;
+    $('#mOut').textContent = fmtPrice(Math.round(pm));
+    $('#mKv').innerHTML = `<div><span>סה״כ תשלום</span><b class="num">${short(Math.round(tot))}</b></div><div><span>מזה ריבית</span><b class="num">${short(Math.round(tot - A))}</b></div>${DEMO_MODE ? '<div><span>ריבית בנק ישראל · פריים (דוגמה)</span><b class="num"><bdi>3.75%</bdi> · <bdi>5.25%</bdi></b></div>' : ''}`;
   }
   [mA, mR, mY].forEach(i => i.addEventListener('input', mm)); mm();
 }

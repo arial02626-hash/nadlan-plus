@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+const SOCIAL_LINKS = {"facebook": "https://www.facebook.com/profile.php?id=61597513767816", "instagram": "", "tiktok": "", "youtube": "", "linkedin": "", "x": "", "whatsapp": ""};
 const UNS = id => 'https://images.unsplash.com/photo-' + id;   // תמונות חינמיות מ-Unsplash (רישיון Unsplash: שימוש חופשי, כולל מסחרי)
 const CONFIG = {
 demoMode: true,        // false = מסתיר את סרגל "גרסת הדגמה" (לכבות רק כשיש נכסים אמיתיים!)
@@ -46,9 +47,11 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nf = new Intl.NumberFormat('he-IL');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function short(n) { return n >= 1e6 ? '₪' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '₪' + nf.format(n); }
+function fmtPrice(n) { return '\u2067' + nf.format(Math.round(+n || 0)) + '\u00a0₪\u2069'; }
+function short(n) { return n >= 1e6 ? '\u2067' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + ' מיליון\u00a0₪\u2069' : fmtPrice(n); }
+function pctTxt(v, signed) { const x = +v || 0; return '\u2066' + (signed && x > 0 ? '+' : '') + x + '%\u2069'; }   // 34% ולא %34
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
-function money(l) { return l.unit === 'month' ? '₪' + nf.format(l.price) : short(l.price); }
+function money(l) { return l.unit === 'month' ? fmtPrice(l.price) : short(l.price); }
 function toast(msg) { const t = $('#toast'), d = $$('dialog[open]').pop() || document.body; if (t.parentNode !== d) d.appendChild(t); t.textContent = msg;   /* above an open window */ t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 function dateLabel(d) {
 if (d <= 0) return ['עלה היום', 1];
@@ -218,7 +221,7 @@ return { set(min, max, step) { for (const i of [a, b]) { i.min = min; i.max = ma
 val(lo, hi) { a.value = lo; b.value = hi; paint(); } };   // חיפוש חופשי (app33) קובע ערכים
 }
 let rPrice, rSize;
-function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? '₪' + nf.format(v) : nf.format(v)); }
+function outFmt(v, max, unit) { return v >= max ? 'ללא הגבלה' : (unit === 'm' ? short(v) : unit === 'mo' ? fmtPrice(v) : nf.format(v)); }
 function syncRanges() {
 const R = RANGES[rkey()], unit = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo';
 S.price = null; S.size = null;
@@ -442,21 +445,21 @@ const ch = $('#chart');
 ch.insertAdjacentHTML('beforeend', `<path class="area" d="${d}L${pts.at(-1)[0]} ${Hh}L${pts[0][0]} ${Hh}Z"/><path class="line" d="${d}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5"/>`);
 const line = $('.line', ch); line.style.setProperty('--len', Math.ceil(line.getTotalLength()) + 2);
 const tx = [['11/2026', 'שינקין 18', 3, 3050000, 62], ['09/2026', 'שינקין 7', 4, 4100000, 88], ['08/2026', 'שינקין 41', 2, 2480000, 48], ['06/2026', 'שינקין 26', 3, 3300000, 66], ['04/2026', 'שינקין 12', 3, 2990000, 61], ['02/2026', 'שינקין 33', 4, 3900000, 85]];
-$('#txBody').innerHTML = tx.map(r => `<tr><td><span class="num">${r[0]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="num">${short(r[3])}</span></td><td><span class="num">₪${nf.format(Math.round(r[3] / r[4] / 1000) * 1000)}</span></td></tr>`).join('');
+$('#txBody').innerHTML = tx.map(r => `<tr><td><span class="num">${r[0]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="num">${short(r[3])}</span></td><td><span class="num">${fmtPrice(Math.round(r[3] / r[4] / 1000) * 1000)}</span></td></tr>`).join('');
 const yP = $('#yPrice'), yR = $('#yRent');
 function y() {
 const p = +yP.value, r = +yR.value, g = r * 12 / p * 100;
-$('#yPriceO').textContent = short(p); $('#yRentO').textContent = '₪' + nf.format(r);
+$('#yPriceO').textContent = short(p); $('#yRentO').textContent = fmtPrice(r);
 $('#yOut').textContent = g.toFixed(1) + '%'; $('#yGauge').style.insetInlineStart = clamp((g - 2) / 4 * 100, 0, 100) + '%';
-$('#yKv').innerHTML = `<div><span>שכירות שנתית</span><b class="num">₪${nf.format(r * 12)}</b></div><div><span>שנות החזר (ברוטו)</span><b class="num">${(p / (r * 12)).toFixed(1)}</b></div><div><span>טווח שכירות באזור (דוגמה)</span><b class="num">₪7,200–8,900</b></div>`;
+$('#yKv').innerHTML = `<div><span>שכירות שנתית</span><b class="num">${fmtPrice(r * 12)}</b></div><div><span>שנות החזר (ברוטו)</span><b class="num">${(p / (r * 12)).toFixed(1)}</b></div>${DEMO_MODE ? '<div><span>טווח שכירות באזור (דוגמה)</span><b class="num">₪7,200–8,900</b></div>' : ''}`;
 }
 yP.addEventListener('input', y); yR.addEventListener('input', y); y();
 const mA = $('#mAmt'), mR = $('#mRate'), mY = $('#mYrs');
 function mm() {
 const A = +mA.value, rate = +mR.value, yrs = +mY.value, r = rate / 1200, n = yrs * 12, pm = A * r / (1 - Math.pow(1 + r, -n)), tot = pm * n;
 $('#mAmtO').textContent = short(A); $('#mRateO').textContent = rate.toFixed(2) + '%'; $('#mYrsO').textContent = yrs;
-$('#mOut').textContent = '₪' + nf.format(Math.round(pm));
-$('#mKv').innerHTML = `<div><span>סה״כ תשלום</span><b class="num">${short(Math.round(tot))}</b></div><div><span>מזה ריבית</span><b class="num">${short(Math.round(tot - A))}</b></div><div><span>ריבית בנק ישראל · פריים (דוגמה)</span><b class="num">3.75% · 5.25%</b></div>`;
+$('#mOut').textContent = fmtPrice(Math.round(pm));
+$('#mKv').innerHTML = `<div><span>סה״כ תשלום</span><b class="num">${short(Math.round(tot))}</b></div><div><span>מזה ריבית</span><b class="num">${short(Math.round(tot - A))}</b></div>${DEMO_MODE ? '<div><span>ריבית בנק ישראל · פריים (דוגמה)</span><b class="num"><bdi>3.75%</bdi> · <bdi>5.25%</bdi></b></div>' : ''}`;
 }
 [mA, mR, mY].forEach(i => i.addEventListener('input', mm)); mm();
 }
@@ -485,7 +488,7 @@ access: ['הצהרת נגישות', '<p>האתר נבנה בהתאם לתקן ה
 + '<h4>מה עשינו</h4><ul><li>ניווט מלא במקלדת, קישור "דלג לתוכן", ומסגרת בולטת שמסמנת איפה נמצאים. Esc סוגר חלונות.</li><li>שמות לכל הכפתורים והאייקונים, תוויות לכל שדה, והודעות שגיאה בעברית.</li><li>ניגודיות צבעים לפי התקן, ותמונות להמחשה מסומנות כדקורטיביות.</li><li>תפריט נגישות (הכפתור הצף): הגדלת טקסט, ניגודיות גבוהה, הדגשת קישורים, עצירת אנימציות. האתר מכבד גם את הגדרת "הפחתת תנועה" במכשיר.</li></ul>'
 + '<h4>מה עדיין לא נגיש במלואו</h4><ul><li><b>סיורים וירטואליים והדמיות תלת־ממד:</b> אפשר להסתובב במקלדת, אבל התוכן לא מתואר לקורא מסך. כל פרטי הנכס מופיעים בכתב בעמוד הנכס, ואפשר לבקש תיאור מילולי דרך "שאלה על הנכס".</li><li><b>סימון תוכנית דירה:</b> דורש עכבר או מגע. אפשר לשלוח לנו את התוכנית ונכין את ההדמיה.</li><li><b>המפה:</b> כל הנכסים שבה מופיעים גם ברשימה.</li><li><b>סיורים משירותים חיצוניים:</b> הנגישות באחריות השירות החיצוני.</li></ul>'
 + '<p>עדיין לא נעשו בדיקה עם קוראי מסך וסקר של מורשה נגישות. נעדכן את ההצהרה לאחר הסקר, ולפחות פעם בשנה.</p>'
-+ '<h4>נתקלתם בבעיה?</h4><p>כתבו לנו דרך <a href="#" data-open="contact">טופס יצירת הקשר</a> וציינו באיזה עמוד, מה ניסיתם לעשות ובאיזה מכשיר. פרטי רכז הנגישות (שם, טלפון, מייל וכתובת) יפורסמו כאן לפני פתיחת האתר לציבור.</p><p style="color:var(--muted);font-size:.85rem">עדכון אחרון: 2 בדצמבר 2026</p>']
++ '<h4>נתקלתם בבעיה?</h4><p>כתבו לנו דרך <a href="?open=contact" data-open="contact">טופס יצירת הקשר</a> וציינו באיזה עמוד, מה ניסיתם לעשות ובאיזה מכשיר. פרטי רכז הנגישות (שם, טלפון, מייל וכתובת) יפורסמו כאן לפני פתיחת האתר לציבור.</p><p style="color:var(--muted);font-size:.85rem">עדכון אחרון: 2 בדצמבר 2026</p>']
 };
 const FORM_MIN_MS = 1500;
 const TYPE_LABEL = { register: 'הצטרפות', publish: 'פרסום נכס', waitlist: 'רשימת המתנה — חו״ל', developers: 'פרויקטים חדשים', foreclosure: 'כונס נכסים', pro: 'הצטרפות ל-Pro', contact: 'צור קשר', visit: 'קביעת ביקור', alert: 'התראות', tour3d: 'ביקוש לסיור תלת־ממדי', advertise: 'בקשת פרסום', car: 'פנייה על רכב', carloan: 'הצעת מימון לרכב', unit: 'התעניינות בדירה בפרויקט' };
@@ -545,7 +548,7 @@ return `<label>${lab}<input type="${f.t}" name="${f.n}"${req}${ac}${f.t === 'tel
 function formHTML(type, intro) {
 const c = FORMS[type];
 return `<form id="leadForm" novalidate>${c.fields.map(fieldHTML).join('')}${HONEY}
-<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
 ${c.mk ? '<label class="chk"><input type="checkbox" name="marketing"><span>אשמח לקבל עדכונים והצעות במייל (אפשר לבטל בכל עת)</span></label>' : ''}
 <div class="form-err" role="alert" hidden></div>
 <button class="btn btn-primary btn-lg" type="submit">${c.submit}</button></form>`;
@@ -597,17 +600,17 @@ const [lab] = dateLabel(l.days), rent = l.mode === 'rent' || (l.mode === 'commer
 let insight;
 if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
 const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
+insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
 if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
 if (l.mode === 'buy' && typeof offerBtnHTML === 'function') insight += offerBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`, l.price);
 } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
 insight = `<div class="kv"><div><span>תחום העסק</span><b>${escH(kindOf(l))}</b></div><div><span>מחיר מבוקש</span><b class="num">${money(l)}</b></div><div><span>לפני קנייה</span><b>בודקים דוחות כספיים, חוזה שכירות ורישיון עסק</b></div></div>`;
 } else if (rent) {
 const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
-insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">₪${nf.format(lo)}–₪${nf.format(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
+insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">${fmtPrice(lo)}–${fmtPrice(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
 } else {
 const yl = 3.1 + (l.demand % 10) / 10, rentEst = Math.round(l.price * yl / 100 / 12 / 100) * 100;
-insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">₪${nf.format(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
+insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">${fmtPrice(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
 }
 const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
 return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
@@ -659,7 +662,7 @@ if (t.closest('[data-close]')) { closeDlg(); return; }
 if (t.closest('[data-back]')) { if (prevView) { const p = prevView; view = null; openDlg(p.type, p.data); } else closeDlg(); return; }
 const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); openDlg('legal', { k: lg.dataset.legal }); return; }
 const card = t.closest('.card[data-id]'); if (card) { openListing(card.dataset.id); return; }
-const op = t.closest('[data-open]'); if (op) { if (op.getAttribute('href') === '#') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
+const op = t.closest('[data-open]'); if (op) { if (op.tagName === 'A') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
 const md = t.closest('[data-mode]');
 if (md && !md.closest('#modeTabs')) { setMode(md.dataset.mode); closeNav(); if (md.tagName === 'BUTTON') goTo('listings'); return; }
 const sc = t.closest('[data-scroll]'); if (sc) { e.preventDefault(); goTo(sc.dataset.scroll); return; }
@@ -685,7 +688,7 @@ const io2 = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersect
 }
 }
 function init() {
-if (!CONFIG.demoMode) $('#demoBar').remove();
+applyDemoMode();   // חבילה 3ג: דגל אחד (app46)
 initTheme(); initCities(); initSearch(); renderAll(); initInsights(); initArticles(); initUI();
 if (typeof initExtras === 'function') initExtras();
 initV3(); initV4(); initV5();
@@ -776,7 +779,7 @@ const ls = S.cmp.map(id => LISTINGS.find(x => x.id === id)); if (ls.length < 2) 
 const rent = ls[0].unit === 'month', com = nonRes(ls[0].mode), ppm = l => Math.round(l.price / l.sqm);
 const rows = [
 ['מחיר', l => money(l) + (rent ? ' לחודש' : ''), l => l.price, -1],
-['מחיר למ״ר', l => '₪' + nf.format(ppm(l)), ppm, -1],
+['מחיר למ״ר', l => fmtPrice(ppm(l)), ppm, -1],
 ['שטח', l => l.sqm + ' מ״ר', l => l.sqm, 1],
 ...(com ? [['סוג', l => l.kind, null, 0]] : [['חדרים', l => l.rooms, l => l.rooms, 1]]),
 ['קומה', l => l.floor ? l.floor : 'קרקע', null, 0],
@@ -818,7 +821,7 @@ const HOODS = [
 ];
 function initHoods() {
 const host = $('#hoods'); if (!host) return;
-host.innerHTML = HOODS.map(h => `<div class="hood reveal"><div class="h-name"><b>${h.n}</b><span>${h.c}</span></div><div class="h-price"><b class="num">₪${nf.format(h.ppm)}</b><span>למ״ר</span></div><div class="h-yoy"><i class="ti ti-trending-up"></i><b class="num">+${h.yoy}%</b><span>בשנה האחרונה</span></div><div class="h-dem"><div class="bar"><i style="width:${h.dem}%"></i></div><span>ביקוש <b class="num">${h.dem}</b></span></div><button class="btn btn-line" data-hood="${h.n}">נכסים בשכונה</button></div>`).join('');
+host.innerHTML = HOODS.map(h => `<div class="hood reveal"><div class="h-name"><b>${h.n}</b><span>${h.c}</span></div><div class="h-price"><b class="num">${fmtPrice(h.ppm)}</b><span>למ״ר</span></div><div class="h-yoy"><i class="ti ti-trending-up"></i><b class="num">+${h.yoy}%</b><span>בשנה האחרונה</span></div><div class="h-dem"><div class="bar"><i style="width:${h.dem}%"></i></div><span>ביקוש <b class="num">${h.dem}</b></span></div><button class="btn btn-line" data-hood="${h.n}">נכסים בשכונה</button></div>`).join('');
 }
 function showHood(n) {
 if (S.mode !== 'buy') setMode('buy');
@@ -940,7 +943,7 @@ ${a.sample ? '<p class="a-flag"><i class="ti ti-info-circle"></i>כתבה לדו
 <p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div>
 <section class="a-verify"><h4><i class="ti ti-shield-check"></i>מה נבדק בכתבה</h4>${claims ? `<ul>${claims}</ul>` : '<p class="a-none">הכתבה לא כוללת נתונים מספריים שדורשים בדיקה.</p>'}</section>
 ${src.length ? `<section class="a-src"><h4><i class="ti ti-links"></i>מקורות</h4><ol>${src.map((s, n) => `<li id="a-src-${n + 1}"><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>${s.publisher ? `<span>${escH(s.publisher)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
-<p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="#" data-open="contact">כתבו לנו</a> ונתקן.</p>
+<p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="?open=contact" data-open="contact">כתבו לנו</a> ונתקן.</p>
 <div class="ld-tools"><button class="tl" data-share-art="${escH(a.id)}" data-k="wa"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-share-art="${escH(a.id)}" data-k="copy"><i class="ti ti-link"></i>העתקת קישור</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button></div>`;
 openDlg('html', { html, wide: true });
 }
@@ -984,8 +987,8 @@ if (law.checked) rows.push([`עורך דין (${lawP.value}% + מע״מ)`, price
 if (bro.checked) rows.push([`תיווך (${broP.value}% + מע״מ)`, price * (+broP.value || 0) / 100 * vat]);
 if (mor.checked) rows.push(['שמאי למשכנתא (הערכה)', TAX.appraiser * vat]);
 const tot = rows.reduce((s, r) => s + r[1], 0);
-$('#cPriceO').textContent = short(price); $('#cTotal').textContent = '₪' + nf.format(Math.round(tot / 100) * 100);
-$('#cKv').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b class="num">₪${nf.format(Math.round(r[1] / 10) * 10)}</b></div>`).join('') + `<div class="tot"><span>מחיר + עלויות</span><b class="num">${short(Math.round(price + tot))}</b></div><div><span>העלויות כאחוז מהמחיר</span><b class="num">${(tot / price * 100).toFixed(1)}%</b></div>`;
+$('#cPriceO').textContent = short(price); $('#cTotal').textContent = fmtPrice(Math.round(tot / 100) * 100);
+$('#cKv').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b class="num">${fmtPrice(Math.round(r[1] / 10) * 10)}</b></div>`).join('') + `<div class="tot"><span>מחיר + עלויות</span><b class="num">${short(Math.round(price + tot))}</b></div><div><span>העלויות כאחוז מהמחיר</span><b class="num">${(tot / price * 100).toFixed(1)}%</b></div>`;
 $('#cNote').textContent = `מס הרכישה מחושב לפי המדרגות שנכנסו לתוקף ב-${TAX.from}. ${type === 'extra' ? 'השיעורים לדירה נוספת (8% ו-10%) נקבעו כהוראת שעה, ויש לבדוק אם היא עדיין בתוקף בתאריך הרכישה. ' : ''}לפני החלטה בדקו בסימולטור של רשות המסים. אחוזי עורך הדין והתיווך אפשר לשנות. לא כולל שיפוץ, ריהוט והובלה.`;
 }
 [p, bro, broP, law, lawP, mor].forEach(i => i.addEventListener('input', calc));
@@ -1012,7 +1015,7 @@ const A11Y = [['big', 'ti-letter-case', 'הגדלת טקסט'], ['bigger', 'ti-z
 function initA11y() {
 let st = {}; try { st = JSON.parse(localStorage.getItem('nadlanplus_a11y') || '{}'); } catch (e) { /* ברירת מחדל */ }
 const root = document.documentElement, box = document.createElement('div'); box.className = 'a11y'; box.id = 'a11y';
-box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="#" data-legal="access">הצהרת נגישות</a></div>`;
+box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a></div>`;
 document.body.appendChild(box);
 function apply() {
 A11Y.forEach(([k]) => { root.classList.toggle('a11y-' + k, !!st[k]); const b = $(`[data-a11y="${k}"]`, box); if (b) b.setAttribute('aria-pressed', String(!!st[k])); });
@@ -1101,9 +1104,9 @@ const pm = I * share / 100, loanByPay = pm * (1 - Math.pow(1 + r, -n)) / r;
 const byEquity = E / .25, byPay = E + loanByPay;
 maxPrice = Math.floor(Math.min(byEquity, byPay) / 10000) * 10000;
 const loan = Math.max(0, maxPrice - E), limit = byEquity < byPay ? 'ההון העצמי (מימון עד 75%)' : 'ההחזר החודשי';
-$('#aEqO').textContent = short(E); $('#aIncO').textContent = '₪' + nf.format(I); $('#aShareO').textContent = share + '%';
+$('#aEqO').textContent = short(E); $('#aIncO').textContent = fmtPrice(I); $('#aShareO').textContent = share + '%';
 $('#aOut').textContent = short(maxPrice);
-$('#aKv').innerHTML = `<div><span>משכנתא</span><b class="num">${short(Math.round(loan / 1000) * 1000)}</b></div><div><span>החזר חודשי</span><b class="num">₪${nf.format(Math.round(Math.min(pm, loan * r / (1 - Math.pow(1 + r, -n)))))}</b></div><div><span>מה מגביל אתכם</span><b>${limit}</b></div>`;
+$('#aKv').innerHTML = `<div><span>משכנתא</span><b class="num">${short(Math.round(loan / 1000) * 1000)}</b></div><div><span>החזר חודשי</span><b class="num">${fmtPrice(Math.round(Math.min(pm, loan * r / (1 - Math.pow(1 + r, -n)))))}</b></div><div><span>מה מגביל אתכם</span><b>${limit}</b></div>`;
 }
 [eq, inc, sh, rate, yrs].forEach(i => i.addEventListener('input', calc)); calc();
 $('#aGo').addEventListener('click', () => {
@@ -1119,7 +1122,7 @@ const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v
 function searchLabel(x) {
 const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
 const parts = [m]; if (x.q) parts.push(x.q);
-if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : '₪' + nf.format(x.price[1])));
+if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : fmtPrice(x.price[1])));
 if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
 if (x.commute) parts.push(`${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
 return parts.join(', ');
@@ -1199,7 +1202,7 @@ const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && 
 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 });
 const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
-document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'NexIL' : VIEWS[v] + ' | NexIL';
+document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? HOME_TITLE : VIEWS[v] + ' | NexIL';
 curView = v;
 if (v === 'listings' && MAP.map) setTimeout(() => MAP.map.invalidateSize(), 60);
 $$(`[data-view="${v}"] .reveal`).forEach(r => r.classList.add('in'));
@@ -1288,7 +1291,7 @@ $('#yLegend').innerHTML = `<span><i style="background:var(--brand)"></i>מחיר
 function table() {
 const rows = Y_CITIES.map((c, i) => { const d = cityData(c); return { i, c, y: d.Y[10], p5: d.P[10] / d.P[5] - 1, r5: d.R[10] / d.R[5] - 1 }; }).sort((a, b) => b.y - a.y);
 $('#yTable').innerHTML = `<thead><tr><th>עיר</th><th>מחיר למ״ר</th><th>שכ״ד למ״ר לחודש</th><th>תשואה ברוטו</th><th>מחירים, 5 שנים</th><th>שכירות, 5 שנים</th></tr></thead><tbody>` +
-rows.map(r => `<tr data-i="${r.i}"${r.i === +sel.value ? ' class="on"' : ''}><td><button type="button" class="link-btn">${r.c.name}</button></td><td class="num">₪${nf.format(r.c.p)}</td><td class="num">₪${r.c.r}</td><td class="num"><b>${pct(r.y, 2)}</b></td><td class="num">+${pct(r.p5 * 100, 0)}</td><td class="num">+${pct(r.r5 * 100, 0)}</td></tr>`).join('') + '</tbody>';
+rows.map(r => `<tr data-i="${r.i}"${r.i === +sel.value ? ' class="on"' : ''}><td><button type="button" class="link-btn">${r.c.name}</button></td><td class="num">${fmtPrice(r.c.p)}</td><td class="num">₪${r.c.r}</td><td class="num"><b>${pct(r.y, 2)}</b></td><td class="num">+${pct(r.p5 * 100, 0)}</td><td class="num">+${pct(r.r5 * 100, 0)}</td></tr>`).join('') + '</tbody>';
 }
 $('#yTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) { sel.value = tr.dataset.i; onCity(); } });
 const ids = ['ydPrice', 'ydRent', 'ydBuy', 'ydMaint', 'ydIns', 'ydVac', 'ydMgmt', 'ydTax'], val = id => +$('#' + id).value || 0;
@@ -1301,7 +1304,7 @@ deal = { P, inv, net, R };
 $('#ydOut').innerHTML = `
 <div><span>תשואה ברוטו</span><b class="num">${P ? pct(R * 12 / P * 100, 2) : '—'}</b></div>
 <div class="hl"><span>תשואה נטו</span><b class="num">${inv ? pct(net / inv * 100, 2) : '—'}</b></div>
-<div><span>נשאר בכיס בחודש</span><b class="num">₪${nf.format(Math.round(net / 12))}</b></div>
+<div><span>נשאר בכיס בחודש</span><b class="num">${fmtPrice(Math.round(net / 12))}</b></div>
 <div><span>שנים להחזר ההשקעה משכירות</span><b class="num">${net > 0 ? (inv / net).toFixed(0) : '—'}</b></div>`;
 future();
 }
@@ -1430,7 +1433,7 @@ const gross = R * 12, net = gross * (1 - v('axExp') / 100) * (1 - v('axTax') / 1
 $('#axOut').innerHTML = `<div><span>תשואה ברוטו</span><b class="num">${P ? pct(gross / P * 100) : '—'}</b></div>
 <div class="hl"><span>תשואה נטו</span><b class="num">${inv ? pct(net / inv * 100) : '—'}</b></div>
 <div><span>בחודש, במטבע מקומי</span><b class="num">${sym}${nf.format(Math.round(net / 12))}</b></div>
-<div><span>בחודש, בשקלים</span><b class="num">₪${nf.format(Math.round(net / 12 * rate))}</b><small>אם המטבע יירד 10%: ₪${nf.format(Math.round(net / 12 * rate * .9))}</small></div>
+<div><span>בחודש, בשקלים</span><b class="num">${fmtPrice(Math.round(net / 12 * rate))}</b><small>אם המטבע יירד 10%: ${fmtPrice(Math.round(net / 12 * rate * .9))}</small></div>
 <div><span>השקעה כוללת בשקלים</span><b class="num">${short(Math.round(inv * rate / 1000) * 1000)}</b></div>`;
 };
 $$('.ab-calc input, .ab-calc select').forEach(i => i.addEventListener('input', calc));
@@ -2753,7 +2756,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker לא נרשם', e)));
 }
 const btn = '<button type="button" class="install-btn" data-install hidden><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>';
-const nav = $('#nav'); if (nav) nav.insertAdjacentHTML('beforeend', btn);
+const nav = $('#navMoreList') || $('#nav'); if (nav) nav.insertAdjacentHTML('beforeend', btn);   // בתפריט "עוד" (חבילה 3ג)
 const foot = $('.foot-bottom'); if (foot) foot.insertAdjacentHTML('afterbegin', btn);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installButtons(true); });
 addEventListener('appinstalled', () => { installEvt = null; installButtons(false); toast('האפליקציה הותקנה'); });
@@ -2872,7 +2875,7 @@ return `<form class="adv-form adv-req" id="advForm" novalidate>
 <p class="sm">מודעה על הלוואה או משכנתא חייבת לכלול את האזהרות שהחוק דורש. הנוסח באחריות המפרסם ונבדק לפני אישור.</p></div>
 <p class="sm">תמונה או לוגו: נבקש אחרי שנחזור אליכם (אפשר גם קישור לתמונה בהודעה).</p></fieldset>
 <div class="adv-preview"><b>כך תיראה המודעה באתר</b><div id="advPreview"></div></div>
-<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a>, ומבין/ה שהמודעה תעלה רק אחרי בדיקה ואישור *</span></label>
+<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>, ומבין/ה שהמודעה תעלה רק אחרי בדיקה ואישור *</span></label>
 ${HONEY}<div class="form-err" role="alert" hidden></div>
 <button type="submit" class="btn btn-primary btn-lg"><i class="ti ti-send"></i>שליחת בקשה לפרסום</button></form>`;
 }
@@ -3334,7 +3337,7 @@ ${signup ? '<label>שם מלא *<input type="text" name="full_name" required aut
 <label>אימייל *<input type="email" name="email" required autocomplete="email" dir="ltr" maxlength="120"></label>
 ${pwField('password', signup ? 'סיסמה (לפחות 8 תווים) *' : 'סיסמה *', signup ? 'new-password' : 'current-password')}
 ${signup ? `<fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="opt"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${r === 'owner' ? 'בעל נכס / מחפש דירה' : ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
-<label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
+<label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
 ${demo ? '<label class="opt demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד)</span></label>' : ''}
 <div class="form-err" role="alert" hidden></div>
 <button class="btn btn-primary btn-lg" type="submit"><i class="ti ${signup ? 'ti-user-plus' : 'ti-login-2'}"></i>${signup ? 'הרשמה' : 'כניסה'}</button></form>
@@ -3431,7 +3434,7 @@ bindProfileForm(); hydrateThumbs(root);
 function accRowHTML(l) {
 const ph = (l.photos || [])[0];
 return `<article class="acc-row" data-lid="${l.id}"><div class="acc-ph">${ph ? `<img data-ph="${escH(ph)}" alt="">` : '<i class="ti ti-photo"></i>'}</div>
-<div class="acc-main"><b>${escH(l.street)}, ${escH(l.city)}</b><span>${l.mode === 'rent' || l.sub === 'rent' ? '₪' + nf.format(l.price) + ' לחודש' : short(l.price)}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}</span>
+<div class="acc-main"><b>${escH(l.street)}, ${escH(l.city)}</b><span>${l.mode === 'rent' || l.sub === 'rent' ? fmtPrice(l.price) + ' לחודש' : short(l.price)}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}</span>
 <span class="st st-${l.status}">${STATUS_LABEL[l.status]}</span>${l.status === 'rejected' && l.reject_reason ? `<small class="tv-err">סיבה: ${escH(l.reject_reason)}</small>` : ''}</div>
 <div class="acc-btns">${l.status === 'approved' ? `<button class="tl" data-view-listing="u${l.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${l.status !== 'removed' ? `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-pencil"></i>עריכה</button><button class="tl" data-remove-listing="${l.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : `<button class="tl" data-edit-listing="${l.id}"><i class="ti ti-refresh"></i>פרסום מחדש</button>`}</div></article>`;
 }
@@ -3611,7 +3614,7 @@ const body = $('#admBody');
 try { body.innerHTML = await ADM_RENDER[ADM_TAB](); await hydrateThumbs(body); } catch (e) { console.warn(e); body.innerHTML = '<p class="tv-err">הטעינה נכשלה. בדקו חיבור והרשאות.</p>'; }
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString('he-IL') : '';
-const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? '₪' + nf.format(l.price) + ' לחודש' : short(l.price);
+const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? fmtPrice(l.price) + ' לחודש' : short(l.price);
 function admListingHTML(l, actions) {
 const o = l.owner || {};
 return `<article class="adm-item" data-lid="${l.id}">
@@ -3755,11 +3758,11 @@ ${c.body === 'ev' ? '<path d="M178 104 l-8 14 h8 l-4 12 l12 -16 h-8 l4 -10 z" st
 }
 function carCardHTML(c) {
 const [lab, hot] = dateLabel(c.days);
-return `<article class="card car-card${c.premium ? ' prem' : ''}" data-car="${c.id}" tabindex="0" role="button" aria-label="${escH(c.make)} ${escH(c.model)} ${c.year} — ₪${nf.format(c.price)}">
+return `<article class="card car-card${c.premium ? ' prem' : ''}" data-car="${c.id}" tabindex="0" role="button" aria-label="${escH(c.make)} ${escH(c.model)} ${c.year} — ${fmtPrice(c.price)}">
 <div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? `<img src="${escH(c.photos[0])}" alt="" loading="lazy">` : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
 <div class="car-body"><h3>${escH(c.make)} ${escH(c.model)}</h3>
 <div class="car-facts"><span>${c.year}</span><span>${handTxt(c.hand)}</span><span>${kmF(c.km)}</span></div>
-<div class="car-foot"><b class="num">₪${nf.format(c.price)}</b><small>${escH(c.city)} · ${escH(c.fuel)}</small></div></div></article>`;
+<div class="car-foot"><b class="num">${fmtPrice(c.price)}</b><small>${escH(c.city)} · ${escH(c.fuel)}</small></div></div></article>`;
 }
 function carList() {
 const q = CAR.q.trim();
@@ -3781,7 +3784,7 @@ function openCar(id) {
 const c = CAR_LISTINGS.find(x => x.id === id); if (!c) return;
 openDlg('html', { wide: true, ovX: true, html: `<div class="car-dlg">${carGallery(c)}
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
-<div class="car-price num">₪${nf.format(c.price)}</div>
+<div class="car-price num">${fmtPrice(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
 ${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof car360HTML === 'function' ? car360HTML(c) : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}${c.user && typeof offerBtnHTML === 'function' ? offerBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`, c.price) : ''}
@@ -3805,7 +3808,7 @@ openDlg('html', { html: `<h3 id="dlgTitle">${escH(t)}</h3>
 <label>שם *<input name="name" required maxlength="80" autocomplete="name"></label>
 <label>טלפון *<input name="phone" type="tel" required inputmode="tel" dir="ltr" maxlength="30" autocomplete="tel"></label>
 <label>הודעה<textarea name="msg" rows="3" maxlength="1000"></textarea></label>${HONEY}
-<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
 <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שליחה</button></form>`,
 after() {
 const f = $('#carLeadForm'), valid = bindValidation(f), opened = Date.now();
@@ -3829,10 +3832,10 @@ const { price, down, months, rate, balloon } = finValues(), out = $('#finOut'); 
 const loan = Math.max(0, price - down), bal = loan * balloon / 100, r = rate / 1200;
 const pmt = loan <= 0 || months <= 0 ? 0 : r === 0 ? (loan - bal) / months : (loan - bal / Math.pow(1 + r, months)) * r / (1 - Math.pow(1 + r, -months));
 const total = pmt * months + bal, interest = Math.max(0, total - loan);
-$('#finPriceO').textContent = '₪' + nf.format(price); $('#finDownO').textContent = '₪' + nf.format(down) + (price ? ` (${Math.round(down / price * 100)}%)` : '');
+$('#finPriceO').textContent = fmtPrice(price); $('#finDownO').textContent = fmtPrice(down) + (price ? ` (${Math.round(down / price * 100)}%)` : '');
 $('#finMonthsO').textContent = months + ' חודשים'; $('#finBalloonO').textContent = balloon ? balloon + '%' : 'בלי בלון'; $('#finRateO').textContent = rate.toFixed(1) + '%';
-out.innerHTML = `<div class="fin-big"><span>החזר חודשי משוער</span><b class="num">₪${nf.format(Math.round(pmt))}</b></div>
-<div class="fin-kv"><div><span>סכום ההלוואה</span><b class="num">₪${nf.format(Math.round(loan))}</b></div><div><span>סך הריבית</span><b class="num">₪${nf.format(Math.round(interest))}</b></div><div><span>סך כל התשלומים</span><b class="num">₪${nf.format(Math.round(total))}</b></div>${bal ? `<div><span>תשלום בלון בסוף</span><b class="num">₪${nf.format(Math.round(bal))}</b></div>` : ''}</div>`;
+out.innerHTML = `<div class="fin-big"><span>החזר חודשי משוער</span><b class="num">${fmtPrice(Math.round(pmt))}</b></div>
+<div class="fin-kv"><div><span>סכום ההלוואה</span><b class="num">${fmtPrice(Math.round(loan))}</b></div><div><span>סך הריבית</span><b class="num">${fmtPrice(Math.round(interest))}</b></div><div><span>סך כל התשלומים</span><b class="num">${fmtPrice(Math.round(total))}</b></div>${bal ? `<div><span>תשלום בלון בסוף</span><b class="num">${fmtPrice(Math.round(bal))}</b></div>` : ''}</div>`;
 }
 function renderPrices() {
 const t = $('#cpBody'); if (!t) return;
@@ -3845,8 +3848,8 @@ const v = id => +($('#' + id)?.value || 0), price = v('cvNew'), age = v('cvAge')
 let val = price * Math.pow(0.86, age); const avgKm = 15000 * Math.max(age, 0.5);
 val *= 1 - Math.max(-0.06, Math.min(0.15, (km - avgKm) / 100000 * 0.08)); val *= 1 - Math.max(0, hand - 1) * 0.04;
 const lo = Math.round(val * 0.92 / 1000) * 1000, hi = Math.round(val * 1.06 / 1000) * 1000;
-$('#cvNewO').textContent = '₪' + nf.format(price); $('#cvAgeO').textContent = age + ' שנים'; $('#cvKmO').textContent = kmF(km); $('#cvHandO').textContent = handTxt(hand);
-out.innerHTML = `<div class="fin-big"><span>טווח משוער (הערכה גסה)</span><b class="num">₪${nf.format(lo)}–${nf.format(hi)}</b></div>`;
+$('#cvNewO').textContent = fmtPrice(price); $('#cvAgeO').textContent = age + ' שנים'; $('#cvKmO').textContent = kmF(km); $('#cvHandO').textContent = handTxt(hand);
+out.innerHTML = `<div class="fin-big"><span>טווח משוער (הערכה גסה)</span><b class="num">${fmtPrice(lo)}–${nf.format(hi)}</b></div>`;
 }
 const MOT_RES = '053cea08-09bc-40ec-8f7a-156f0677aff3';   // "כלי רכב פרטיים ומסחריים" — משרד התחבורה, data.gov.il
 const MOT_LABEL = { tozeret_nm: 'יצרן', kinuy_mishari: 'דגם', shnat_yitzur: 'שנת ייצור', tzeva_rechev: 'צבע', sug_delek_nm: 'סוג דלק', ramat_gimur: 'רמת גימור', baalut: 'בעלות', moed_aliya_lakvish: 'עלה לכביש', tokef_dt: 'טסט בתוקף עד', mivchan_acharon_dt: 'טסט אחרון', degem_nm: 'קוד דגם' };
@@ -3925,7 +3928,7 @@ function rlFilterHTML() {
 const f = RL.f[RL.cat], opt = (v, t, cur) => `<option value="${escH(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${escH(t)}</option>`, uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'he'));
 const box = (name, label, ph, list) => `<label><span>${label}</span><input name="${name}" list="rl-${name}" inputmode="decimal" autocomplete="off" value="${escH(f[name])}" placeholder="${ph}"><datalist id="rl-${name}">${list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</datalist></label>`;
 if (RL.cat === 'car') {
-const pr = [30000, 50000, 80000, 100000, 150000, 200000, 300000, 500000].map(v => [v, '₪' + nf.format(v)]);
+const pr = [30000, 50000, 80000, 100000, 150000, 200000, 300000, 500000].map(v => [v, fmtPrice(v)]);
 const km = [10000, 30000, 50000, 80000, 100000, 150000, 200000].map(v => [v, nf.format(v) + ' ק״מ']);
 const hd = [1, 2, 3, 4, 5].map(v => [v, 'יד ' + v]);
 return `<label class="rl-wide"><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
@@ -3934,7 +3937,7 @@ ${box('kmin', 'ק״מ מ-', 'מינימום', km)}${box('kmax', 'ק״מ עד', '
 ${box('hmin', 'יד מ-', 'כל יד', hd)}${box('hmax', 'יד עד', 'כל יד', hd)}
 <label class="rl-wide"><span>משנת</span><input name="year" inputmode="numeric" list="rl-year" autocomplete="off" value="${escH(f.year)}" placeholder="כל שנה"><datalist id="rl-year">${[2024, 2022, 2020, 2018, 2015].map(y => `<option value="${y}">`).join('')}</datalist></label>`;
 }
-const rent = f.mode === 'rent', pr = (rent ? [2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000] : [500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000]).map(v => [v, '₪' + nf.format(v) + (rent ? ' לחודש' : '')]);
+const rent = f.mode === 'rent', pr = (rent ? [2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000] : [500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000]).map(v => [v, fmtPrice(v) + (rent ? ' לחודש' : '')]);
 return `<label><span>סוג</span><select name="mode">${opt('', 'הכול', f.mode)}${Object.keys(MODE_LABEL).map(m => opt(m, MODE_LABEL[m], f.mode)).join('')}</select></label>
 <label><span>עיר</span><select name="city">${opt('', 'כל הערים', f.city)}${uniq(LISTINGS.map(l => l.city)).map(c => opt(c, c, f.city)).join('')}</select></label>
 ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
@@ -3958,7 +3961,7 @@ ${ph.length > 1 ? `<div class="reel-dots" aria-hidden="true">${ph.map((_, k) => 
 function reelInfo(it) {
 if (it.kind === 'car') {
 const c = it.c;
-return { id: c.id, sample: !c.user, illus: !(c.photos && c.photos.length) && !c.video, prem: c.premium, title: `${c.make} ${c.model}`, sub: `${c.year} · ${handTxt(c.hand)} · ${kmF(c.km)}`, where: c.city, price: '₪' + nf.format(c.price), tag: CAR_BODY[c.body] };
+return { id: c.id, sample: !c.user, illus: !(c.photos && c.photos.length) && !c.video, prem: c.premium, title: `${c.make} ${c.model}`, sub: `${c.year} · ${handTxt(c.hand)} · ${kmF(c.km)}`, where: c.city, price: fmtPrice(c.price), tag: CAR_BODY[c.body] };
 }
 const l = it.l;
 return { id: l.id, sample: !l.user, prem: l.premium, title: l.street, sub: factsText(l), where: `${l.hood}, ${l.city}`, price: money(l) + (l.unit === 'month' ? ' לחודש' : ''), tag: MODE_LABEL[l.mode] };
@@ -4072,7 +4075,7 @@ addEventListener('np:cars', () => { if (location.hash === '#reels' && REELS_OK()
 const CAR_MAKES = ['טויוטה', 'יונדאי', 'קיה', 'מאזדה', 'סקודה', 'מיצובישי', 'סוזוקי', 'שברולט', 'פולקסווגן', 'ניסאן', 'רנו', 'פיג׳ו', 'סיטרואן', 'הונדה', 'סובארו', 'פורד', 'BYD', 'טסלה', 'ג׳ילי', 'MG', 'שקודה', 'מרצדס', 'BMW', 'אאודי', 'וולוו', 'לקסוס', 'דאצ׳יה', 'סיאט', 'אופל', 'ג׳יפ'];
 const CAR_FUELS = ['בנזין', 'היברידי', 'פלאג-אין', 'חשמלי', 'דיזל', 'גז'];
 const CAR_GEARS = ['אוטומט', 'ידני', 'רובוטי'];
-const carPrice = c => '₪' + nf.format(c.price);
+const carPrice = c => fmtPrice(c.price);
 function carRowHTML(c) {
 const ph = (c.photos || [])[0];
 return `<article class="acc-row" data-cid="${c.id}"><div class="acc-ph">${ph ? `<img data-ph="${escH(ph)}" alt="">` : '<i class="ti ti-car"></i>'}</div>
@@ -4332,7 +4335,7 @@ const p = prjById(PRJ.cur);
 openDlg('html', { html: `<h3 id="dlgTitle">התעניינות: ${unitTitle(u)}</h3><p class="tv-sub">${escH(p.name)}. הפרטים יועברו ליזם${p.sample ? ' (בפרויקט לדוגמה — לא נשלח לאף יזם)' : ''}.</p>
 <form id="unitLeadForm" class="adv-form" novalidate><label>שם *<input name="name" required maxlength="80" autocomplete="name"></label>
 <label>טלפון *<input name="phone" type="tel" required inputmode="tel" dir="ltr" maxlength="30" autocomplete="tel"></label><label>הודעה<textarea name="msg" rows="3" maxlength="1000"></textarea></label>${HONEY}
-<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+<label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
 <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שליחה</button></form>`,
 after() {
 const f = $('#unitLeadForm'), valid = bindValidation(f), opened = Date.now();
@@ -4674,7 +4677,7 @@ if (!backendLive()) {   // הדגמה: מדמים את דף התשלום של ח
 const P = planInfo(plan);
 openDlg('html', { html: `<h3 id="dlgTitle">תשלום לדוגמה — מסלול ${P.name}</h3>
 <p class="tv-sub">באתר האמיתי תועבר/י כאן לדף תשלום מאובטח של חברת הסליקה (הכרטיס לא עובר דרך NexIL). בגרסת ההדגמה לא נגבה כסף.</p>
-<div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">₪${P.price}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
+<div class="sub-sum"><span>מסלול ${P.name}</span><b class="num">${fmtPrice(P.price)}</b><small>לחודש · כולל מע״מ · ביטול בכל עת</small></div>
 <button class="btn btn-primary btn-lg" data-demo-pay="${plan}"><i class="ti ti-lock"></i>אישור תשלום לדוגמה</button>` });
 return;
 }
@@ -4685,8 +4688,8 @@ toast('התשלום באתר יתחבר בקרוב. בינתיים תקופת ה
 function planCardHTML(k, trialOk, cur) {
 const p = PLANS[k];
 return `<article class="sub-plan${k === 'pro' ? ' best' : ''}"><h3>${p.name}${k === 'pro' ? ' <span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום</span>' : ''}</h3>
-<div class="amt num">₪${p.price}<small>/חודש</small></div><ul>${p.perks.map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>
-${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ₪${p.price}</button>`}</article>`;
+<div class="amt num">${fmtPrice(p.price)}<small>/חודש</small></div><ul>${p.perks.map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>
+${trialOk ? `<button class="btn btn-primary" data-sub-trial="${k}"><i class="ti ti-gift"></i>${TRIAL_DAYS} יום בחינם</button>` : `<button class="btn ${cur === k ? 'btn-line' : 'btn-primary'}" data-sub-pay="${k}"><i class="ti ti-credit-card"></i>${cur === k ? 'חידוש' : 'מעבר למסלול'} · ${fmtPrice(p.price)}</button>`}</article>`;
 }
 async function renderMySubscription(root) {
 const u = Backend.user(); if (!pricingOn() || !u || u.role === 'admin' || !Backend.mySubscription) return;
@@ -4697,10 +4700,10 @@ if (st === 'trialing') {
 const n = daysLeft(s.trial_ends_at);
 head = `<div class="sub-now${n <= 3 ? ' warn' : ''}"><b><i class="ti ti-hourglass"></i>ניסיון במסלול ${PLANS[s.plan].name}: ${n === 0 ? 'מסתיים היום' : `נשארו ${n} ימים`}</b>
 <span>מסתיים ב-${heDate(s.trial_ends_at)}. אין חיוב אוטומטי: כדי להמשיך, בוחרים לשלם. בלי תשלום — המנוי פשוט מסתיים.</span>
-<div class="tv-actions"><button class="btn btn-primary" data-sub-pay="${s.plan}"><i class="ti ti-credit-card"></i>להמשיך במנוי · ₪${PLANS[s.plan].price} לחודש</button><button class="btn btn-line" data-sub-cancel>ביטול הניסיון</button></div></div>`;
+<div class="tv-actions"><button class="btn btn-primary" data-sub-pay="${s.plan}"><i class="ti ti-credit-card"></i>להמשיך במנוי · ${fmtPrice(PLANS[s.plan].price)} לחודש</button><button class="btn btn-line" data-sub-cancel>ביטול הניסיון</button></div></div>`;
 } else if (st === 'active' || st === 'past_due') {
 head = `<div class="sub-now${st === 'past_due' ? ' warn' : ''}"><b><i class="ti ti-circle-check"></i>מנוי ${PLANS[s.plan].name} · ${SUB_LABEL[st]}</b>
-<span>${s.cancel_at_period_end ? `בוטל — המנוי פעיל עד ${heDate(s.current_period_end)} ולא יחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${PLANS[s.plan].price}.`}${st === 'past_due' ? ' התשלום האחרון נכשל — עדכנו אמצעי תשלום.' : ''}</span>
+<span>${s.cancel_at_period_end ? `בוטל — המנוי פעיל עד ${heDate(s.current_period_end)} ולא יחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ${fmtPrice(PLANS[s.plan].price)}.`}${st === 'past_due' ? ' התשלום האחרון נכשל — עדכנו אמצעי תשלום.' : ''}</span>
 <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-sub-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-sub-cancel>ביטול המנוי</button>'}</div></div>`;
 } else if (st === 'trial_over' || st === 'expired' || st === 'canceled') {
 head = `<div class="sub-now"><b><i class="ti ti-info-circle"></i>${st === 'canceled' ? 'הניסיון בוטל' : st === 'trial_over' ? 'תקופת הניסיון הסתיימה' : 'המנוי הסתיים'}</b><span>אפשר לחזור בכל רגע. לא נגבה כסף בלי שבחרת לשלם.</span></div>`;
@@ -4708,14 +4711,14 @@ head = `<div class="sub-now"><b><i class="ti ti-info-circle"></i>${st === 'cance
 const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'mySub';
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-crown"></i> המנוי שלי</h2>${head}
 ${['active', 'past_due'].includes(st) ? '' : `<div class="sub-plans">${Object.keys(PLANS).map(k => planCardHTML(k, trialOk, s && s.plan)).join('')}</div>`}
-<p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="#" data-legal="terms">תקנון</a>.</p>`;
+<p class="sm">${!backendLive() ? 'גרסת הדגמה: לא נגבה כסף. ' : ''}מחירים לחודש כולל מע״מ. ביטול בלחיצה, בכל עת, מכאן. פרטים ב<a href="?doc=terms" data-legal="terms">תקנון</a>.</p>`;
 const grid = $('.acc-grid', root); if (grid) grid.before(sec); else root.append(sec);
 if (typeof renderMyFc === 'function') await renderMyFc(root);
 }
 function openTrialConsent(plan) {
 openDlg('html', { html: `<h3 id="dlgTitle">${TRIAL_DAYS} יום בחינם · מסלול ${PLANS[plan].name}</h3>
-<ul class="sub-terms"><li><i class="ti ti-check"></i>בלי כרטיס אשראי ובלי חיוב אוטומטי.</li><li><i class="ti ti-check"></i>${TRIAL_DAYS - 3} ימים מההתחלה נזכיר שהניסיון מסתיים.</li><li><i class="ti ti-check"></i>בסוף הניסיון בוחרים אם להמשיך (₪${PLANS[plan].price} לחודש) או לא. בלי תשלום — המנוי מסתיים לבד.</li><li><i class="ti ti-check"></i>ניסיון אחד לכל חשבון.</li></ul>
-<form id="trialForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>קראתי והבנתי את תנאי הניסיון ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+<ul class="sub-terms"><li><i class="ti ti-check"></i>בלי כרטיס אשראי ובלי חיוב אוטומטי.</li><li><i class="ti ti-check"></i>${TRIAL_DAYS - 3} ימים מההתחלה נזכיר שהניסיון מסתיים.</li><li><i class="ti ti-check"></i>בסוף הניסיון בוחרים אם להמשיך (${fmtPrice(PLANS[plan].price)} לחודש) או לא. בלי תשלום — המנוי מסתיים לבד.</li><li><i class="ti ti-check"></i>ניסיון אחד לכל חשבון.</li></ul>
+<form id="trialForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>קראתי והבנתי את תנאי הניסיון ואת <a href="?doc=terms" data-legal="terms">התקנון</a> *</span></label>
 <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-gift"></i>מתחילים</button></form>`,
 after() {
 const f = $('#trialForm');
@@ -4770,7 +4773,7 @@ return `<article class="fc fc-lock st-${f.status}">
 <h3 class="fc-blur" aria-label="הכתובת למנויים בלבד">כתובת למנויים</h3><div class="where">${f.city}</div>
 <div class="facts"><span><i class="ti ti-bed"></i>${f.rooms} חד׳</span><span><i class="ti ti-ruler-2"></i>${f.sqm} מ״ר</span></div>
 <div class="fc-when"><i class="ti ti-lock"></i>מועדים, הנחה מהשומה ותיק הנכס — במנוי</div>
-<button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>פתיחה · ₪${FC_PLAN.price} לחודש</button>
+<button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>פתיחה · ${fmtPrice(FC_PLAN.price)} לחודש</button>
 </div></article>`;
 }
 function renderFcBanner() {
@@ -4778,7 +4781,7 @@ const host = $('#fcGate'); if (!host) return;
 if (!FC_PAID) { host.innerHTML = ''; return; }
 const u = Backend.user();
 host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
-: `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ₪${FC_PLAN.price} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
+: `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ${fmtPrice(FC_PLAN.price)} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
 if (!FC_PAID) return;
@@ -4786,9 +4789,9 @@ const u = Backend.user();
 if (!u) { openAuth({ title: 'מנוי כונס נכסים — קודם נכנסים (חינם)', next: 'fc' }); return; }
 openDlg('html', { html: `<h3 id="dlgTitle">מנוי כונס נכסים</h3>
 <ul class="sub-terms"><li><i class="ti ti-check"></i>כתובת מלאה ומחיר מינימלי מדויק לכל נכס</li><li><i class="ti ti-check"></i>מועדי הגשת הצעות והתמחרות</li><li><i class="ti ti-check"></i>תיק הנכס: תנאי מכר, נסח, שומה, פרטי הכונס</li><li><i class="ti ti-check"></i>התראה כשעולה נכס חדש</li></ul>
-<div class="sub-sum"><span>מנוי חודשי</span><b class="num">₪${FC_PLAN.price}</b><small>לחודש · כולל מע״מ · מתחדש כל חודש · ביטול בכל עת ב"החשבון שלי"</small></div>
+<div class="sub-sum"><span>מנוי חודשי</span><b class="num">${fmtPrice(FC_PLAN.price)}</b><small>לחודש · כולל מע״מ · מתחדש כל חודש · ביטול בכל עת ב"החשבון שלי"</small></div>
 ${FC_PLAN.trialDays && !(FCA.sub && FCA.sub.trial_used) ? `<button class="btn btn-line btn-lg" data-fc-trial><i class="ti ti-gift"></i>${FC_PLAN.trialDays} ימים בחינם, בלי התחייבות ובלי כרטיס</button>` : ''}
-<form id="fcForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>אני מאשר/ת חיוב חודשי של ₪${FC_PLAN.price} עד שאבטל, ואת <a href="#" data-legal="terms">התקנון</a> *</span></label>
+<form id="fcForm" novalidate><label class="chk"><input type="checkbox" name="ok" required><span>אני מאשר/ת חיוב חודשי של ${fmtPrice(FC_PLAN.price)} עד שאבטל, ואת <a href="?doc=terms" data-legal="terms">התקנון</a> *</span></label>
 <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-credit-card"></i>לתשלום</button></form>`,
 after() {
 const f = $('#fcForm');
@@ -4800,9 +4803,9 @@ if (!FC_PAID || !Backend.myFc) return;
 const s = await Backend.myFc().catch(() => null), on = fcActive(s);
 const sec = document.createElement('section'); sec.className = 'panel sub-acc'; sec.id = 'myFc';
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> מנוי כונס נכסים</h2>
-${on ? `<div class="sub-now"><b><i class="ti ti-circle-check"></i>פעיל</b><span>${s.status === 'trialing' ? `ניסיון עד ${heDate(s.current_period_end)}. בלי חיוב אוטומטי — כדי להמשיך בוחרים לשלם.` : s.cancel_at_period_end ? `בוטל — הגישה פתוחה עד ${heDate(s.current_period_end)} ולא תחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ₪${FC_PLAN.price}.`}</span>
+${on ? `<div class="sub-now"><b><i class="ti ti-circle-check"></i>פעיל</b><span>${s.status === 'trialing' ? `ניסיון עד ${heDate(s.current_period_end)}. בלי חיוב אוטומטי — כדי להמשיך בוחרים לשלם.` : s.cancel_at_period_end ? `בוטל — הגישה פתוחה עד ${heDate(s.current_period_end)} ולא תחודש.` : `החיוב הבא: ${heDate(s.current_period_end)} · ${fmtPrice(FC_PLAN.price)}.`}</span>
 <div class="tv-actions">${s.cancel_at_period_end ? '<button class="btn btn-primary" data-fc-resume>ביטול הביטול</button>' : '<button class="btn btn-line" data-fc-cancel>ביטול המנוי</button>'}<a class="btn btn-line" href="#foreclosure">לנכסים</a></div></div>`
-: `<p class="tv-hint">כל האתר בחינם לקונים. רק פרטי הנכסים של כונס נכסים במנוי: ₪${FC_PLAN.price} לחודש, ביטול בכל עת.</p><button class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button>`}`;
+: `<p class="tv-hint">כל האתר בחינם לקונים. רק פרטי הנכסים של כונס נכסים במנוי: ${fmtPrice(FC_PLAN.price)} לחודש, ביטול בכל עת.</p><button class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button>`}`;
 const after = $('#mySub', root) || $('.acc-grid', root);
 if (after) after.before(sec); else root.append(sec);
 }
@@ -4862,13 +4865,13 @@ host.innerHTML = `<div class="ab-hero">
 <div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') + `</h2></div>
 ${n ? `<a class="btn btn-primary" href="#abProjects"><i class="ti ti-building"></i>${n} פרויקטים</a>` : `<button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי על פרויקטים</button>`}</div>
 <div class="abh-kpis">
-<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
-<div><b class="num">${c.yld}</b><span>תשואה ברוטו משכירות</span><small>המחשה</small></div>
+${DEMO_MODE ? `<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
+<div><b class="num">${c.yld}</b><span>תשואה ברוטו משכירות</span><small>המחשה</small></div>` : ''}
 <div><b>${c.fly}</b><span>זמן טיסה מתל אביב</span><small>טיסה ישירה, בערך</small></div>
 <div><b class="num">0%</b><span>מס רכישה בישראל</span><small>מס רכישה הישראלי לא חל על דירה בחו״ל. במדינה עצמה יש מסים ועלויות משלה.</small></div>
 <div><b class="num">${r ? '₪' + r.toFixed(2) : '—'}</b><span>1 ${x.curc} בשקלים</span><small>${ABX.rates ? 'שער יציג היום' : 'לא נטען'}</small></div>
 </div>
-<p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)} · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד. מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
+<p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
 }
 function abCardHTML(p) {
 const av = p.units.filter(u => u.status !== 'sold' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
@@ -4886,7 +4889,7 @@ const host = $('#abProjects'); if (!host) return;
 const all = abProjects(ABX.country), cities = [...new Set(all.map(p => p.city))], cur = (AB_EXTRA[ABX.country] || {}).curc || 'EUR';
 const list = all.filter(p => (!ABX.city || p.city === ABX.city) && (!ABX.max || p.units.some(u => u.status !== 'sold' && u.price && u.price <= ABX.max)) && (!ABX.rooms || p.units.some(u => +u.rooms >= ABX.rooms)));
 const c = AB.find(x => x.code === ABX.country);
-host.innerHTML = `<div class="sec-head"><div><h2>פרויקטים ב${c.name}</h2><p class="lead">יזמים מפרסמים, אנחנו בודקים לפני שעולה. מחירים במטבע המקומי, ובשקלים להמחשה.</p></div></div>
+host.innerHTML = `<div class="sec-head"><div><h2>פרויקטים ב${c.name}</h2><p class="lead">יזמים מפרסמים, אנחנו בודקים לפני שעולה. מחירים במטבע המקומי, ובשקלים לפי השער היציג.</p></div></div>
 ${all.length ? `<div class="car-bar">
 <label class="y-sel"><span>עיר</span><select id="abxCity"><option value="">הכול</option>${cities.map(x => `<option${ABX.city === x ? ' selected' : ''}>${escH(x)}</option>`).join('')}</select></label>
 <label class="y-sel"><span>עד מחיר</span><select id="abxMax"><option value="0">ללא הגבלה</option>${[100000, 150000, 200000, 300000, 500000].map(v => `<option value="${v}"${ABX.max === v ? ' selected' : ''}>${moneyIn(cur, v)}</option>`).join('')}</select></label>
@@ -4905,7 +4908,7 @@ $$('[data-abcmp]').forEach(b => { const on = ABX.cmp.includes(b.dataset.abcmp); 
 }
 function openAbCompare() {
 const cs = ABX.cmp.map(k => AB.find(c => c.code === k));
-const rows = [['אזורים', c => c.where], ['תקציב כניסה (המחשה)', c => `${c.cur}${c.budget[0]}K–${c.budget[1]}K`], ['תשואה ברוטו (המחשה)', c => c.yld], ['טיסה', c => c.fly], ['שפה', c => (AB_EXTRA[c.code] || {}).lang || '—'],
+const rows = [['אזורים', c => c.where], ...(DEMO_MODE ? [['תקציב כניסה (המחשה)', c => `${c.cur}${c.budget[0]}K–${c.budget[1]}K`], ['תשואה ברוטו (המחשה)', c => c.yld]] : []), ['טיסה', c => c.fly], ['שפה', c => (AB_EXTRA[c.code] || {}).lang || '—'],
 ['מטבע', c => (AB_EXTRA[c.code] || {}).curc || '—'], ['מורכבות', c => '●'.repeat(c.cx) + '○'.repeat(3 - c.cx)], ['מתאים ל', c => c.goals.map(g => ({ yield: 'תשואה', holiday: 'נופש', move: 'מעבר' })[g]).join(', ')],
 ['יתרונות', c => c.pros.join(' · ')], ['חסרונות', c => c.cons.join(' · ')], ['פרויקטים באתר', c => abProjects(c.code).length || 'בקרוב']];
 openDlg('html', { wide: true, html: `<h3 id="dlgTitle">השוואת מדינות</h3><div class="cp-wrap"><table class="ucmp-table ab-cmp"><thead><tr><th></th>${cs.map(c => `<th>${c.name}</th>`).join('')}</tr></thead>
@@ -5014,11 +5017,11 @@ renderMarket();
 document.addEventListener('click', e => { const b = e.target.closest('[data-mkt]'); if (b) { MKT.sel = b.dataset.mkt; renderMarket(); } });
 }
 function shareItem(kind, id) {
-const base = location.origin + location.pathname, key = { l: 'l', c: 'car', p: 'prj' }[kind];
+const base = location.origin + location.pathname, key = { l: 'listing', c: 'car', p: 'prj' }[kind];   // חבילה 3ג: ?listing=
 if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
 return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
 if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
-return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ₪${nf.format(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
+return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
 if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
 return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${p.city}${p.sample ? ' (פרויקט לדוגמה)' : ''}` }; }
 return null;
@@ -5061,8 +5064,8 @@ const url = net[3](s); if (k === 'mail') location.href = url; else window.open(u
 }
 const shrBtn = (kind, id, cls = 'shr') => `<button type="button" class="${cls}" aria-label="שיתוף המודעה" title="שיתוף" data-shr="${kind}:${escH(id)}"><i class="ti ti-share-3"></i></button>`;
 function openSharedFromUrl() {
-const q = new URLSearchParams(location.search), l = q.get('l'), c = q.get('car'), p = q.get('prj'); if (!l && !c && !p) return;
-const clean = () => { q.delete('l'); q.delete('car'); q.delete('prj'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); };
+const q = new URLSearchParams(location.search), l = q.get('listing') || q.get('l'), c = q.get('car'), p = q.get('prj'); if (!l && !c && !p) return;
+const clean = () => { if (l || c) return; q.delete('l'); q.delete('listing'); q.delete('car'); q.delete('prj'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); };
 const tryOpen = () => {
 if (l) { const x = LISTINGS.find(y => String(y.id) === l); if (!x) return false; goTo('listings'); openListing(x.id); }
 else if (c) { const x = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(y => String(y.id) === c); if (!x) return false; goTo('cars'); openCar(x.id); }
@@ -5072,7 +5075,7 @@ clean(); return true;
 if (tryOpen()) return;
 const ev = l ? 'np:listings' : c ? 'np:cars' : 'np:projects';
 addEventListener(ev, function h() { if (tryOpen()) removeEventListener(ev, h); });
-setTimeout(() => { if (new URLSearchParams(location.search).has(l ? 'l' : c ? 'car' : 'prj')) { clean(); toast('המודעה כבר לא באתר'); } }, 12000);
+setTimeout(() => { const q2 = new URLSearchParams(location.search); if ((l ? (q2.has('listing') || q2.has('l')) : q2.has(c ? 'car' : 'prj')) && !dlg.open) { history.replaceState(null, '', urlWith(null)); toast('המודעה כבר לא באתר'); } }, 12000);
 }
 const SK = { els: [], undo: [], tool: 'wall', label: 'סלון', drag: null, W: 800, H: 560, M: 40 /* פיקסלים למטר */, done: null };
 const SK_LABELS = ['סלון', 'מטבח', 'פינת אוכל', 'חדר שינה', 'חדר הורים', 'ממ״ד', 'חדר רחצה', 'שירותים', 'מרפסת', 'מחסן', 'כניסה', 'חדר עבודה'];
@@ -5710,8 +5713,8 @@ return `<span class="pc-chip ${r.lvl}" title="לעומת ממוצע העסקאו
 }
 function priceCheckHTML(l) {
 const r = dealsFor(l); if (!r) return '';
-const pct = Math.round(Math.abs(r.diff) * 100), v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
-const say = r.lvl === 'mid' ? 'קרוב לממוצע' : `${pct}% ${r.diff < 0 ? 'מתחת' : 'מעל'} לממוצע`;
+const pc = Math.round(Math.abs(r.diff) * 100), v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
+const say = r.lvl === 'mid' ? 'קרוב לממוצע' : `${pctTxt(pc)} ${r.diff < 0 ? 'מתחת' : 'מעל'} לממוצע`;
 return `<div class="pc-box ${r.lvl}"><b><i class="ti ti-scale"></i> בדיקת מחיר: ${say}</b>
 <p class="sm">ממוצע מחירי העסקאות בשנה האחרונה ב${escH(r.where)}, ${r.rl}: <b class="num">${short(r.avg)}</b>. מחיר המודעה: <b class="num">${short(l.price)}</b>.</p>
 <p class="sm pc-src">מקור: <a href="https://www.nadlan.gov.il/" target="_blank" rel="noopener">מאגר מידע נדל״ן של רשות המסים</a>${v}. זו השוואה לממוצע ולא הערכת שמאי — גודל, קומה, מצב ונוף משנים את המחיר.</p></div>`;
@@ -5751,10 +5754,10 @@ const price = +box.dataset.tcPrice, com = box.dataset.tcCom === '1', v = k => Ma
 const tax = com ? Math.round(price * 0.06) : purchaseTax(price, TC.who);
 const law = Math.round(price * v('law') / 100 * (1 + VAT)), broker = Math.round(price * v('broker') / 100 * (1 + VAT));
 const fees = Math.round(v('fees')), extra = Math.round(v('extra')), total = price + tax + law + broker + fees + extra;
-const row = (t, n) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(n)}</dd></div>`;
+const row = (t, n) => `<div><dt>${t}</dt><dd class="num">${fmtPrice(n)}</dd></div>`;
 $('.tc-out', box).innerHTML = row('מחיר הנכס', price) + row('מס רכישה', tax) + row('עורך דין', law) + (broker ? row('תיווך', broker) : '') + row('שמאות ומשכנתא', fees) + (extra ? row('הוצאות נוספות', extra) : '')
-+ `<div class="tc-total"><dt>סה״כ תקציב נדרש בפועל</dt><dd class="num">₪${nf.format(total)}</dd></div>`;
-$('.tc-total-s', box).textContent = '₪' + nf.format(total);
++ `<div class="tc-total"><dt>סה״כ תקציב נדרש בפועל</dt><dd class="num">${fmtPrice(total)}</dd></div>`;
+$('.tc-total-s', box).textContent = fmtPrice(total);
 }
 function carCostHTML(c) {
 if (!c || !c.price) return '';
@@ -5775,9 +5778,9 @@ const v = k => +($(`[data-cc="${k}"]`, box).value || 0), ev = $('.tc-note', box)
 const fuel = v('unit') ? Math.round(ev ? v('km') / 100 * v('use') * v('unit') : v('km') / Math.max(v('use'), 1) * v('unit')) : 0;
 const parts = [['דלק / חשמל', fuel], ['אגרת רישוי', v('lic')], ['ביטוח', v('ins')], ['טיפולים', v('svc')]].filter(p => p[1] > 0);
 const total = parts.reduce((s, p) => s + p[1], 0);
-$('.tc-out', box).innerHTML = parts.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(Math.round(n))}</dd></div>`).join('')
-+ (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ₪${nf.format(Math.round(total / 12))} לחודש)</dt><dd class="num">₪${nf.format(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
-$('.tc-total-s', box).textContent = total ? '₪' + nf.format(Math.round(total)) : '';
+$('.tc-out', box).innerHTML = parts.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">${fmtPrice(Math.round(n))}</dd></div>`).join('')
++ (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ${fmtPrice(Math.round(total / 12))} לחודש)</dt><dd class="num">${fmtPrice(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
+$('.tc-total-s', box).textContent = total ? fmtPrice(Math.round(total)) : '';
 }
 document.addEventListener('input', e => { const b = e.target.closest('.tc-box'); if (!b || b.classList.contains('inv-box')) return; b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); });
 document.addEventListener('click', e => {
@@ -5808,11 +5811,11 @@ const r = invRent(l); if (!r) return '';
 const d = typeof dealsFor === 'function' ? dealsFor(l) : null, rl = r.rk === 'all' ? 'כל הדירות' : r.rk === '5' ? '5 חדרים ומעלה' : r.rk + ' חדרים';
 const v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
 return `<details class="tc-box inv-box" data-inv-price="${l.price}" data-inv-rent="${r.rent}" data-inv-city="${escH(l.city)}" data-inv-street="${escH(l.street || '')}">
-<summary><i class="ti ti-chart-line"></i> כרטיס השקעה <b class="num">${r.yLo.toFixed(1)}%–${r.yHi.toFixed(1)}%</b></summary>
+<summary><i class="ti ti-chart-line"></i> כרטיס השקעה <b class="num">${pctTxt(r.yLo.toFixed(1))}–${pctTxt(r.yHi.toFixed(1))}</b></summary>
 <dl class="tc-out">
-<div><dt>שכר דירה ממוצע (${escH(r.where)}, ${rl})</dt><dd class="num">₪${nf.format(r.rent)} לחודש</dd></div>
-<div><dt>תשואה ברוטו משוערת (±10% בשכירות)</dt><dd class="num">${r.yLo.toFixed(1)}%–${r.yHi.toFixed(1)}%</dd></div>
-${d ? `<div><dt>פער מחיר מול עסקאות (${escH(d.where)})</dt><dd class="num">${d.diff > 0 ? '+' : ''}${Math.round(d.diff * 100)}%</dd></div>` : ''}
+<div><dt>שכר דירה ממוצע (${escH(r.where)}, ${rl})</dt><dd class="num">${fmtPrice(r.rent)} לחודש</dd></div>
+<div><dt>תשואה ברוטו משוערת (±10% בשכירות)</dt><dd class="num">${pctTxt(r.yLo.toFixed(1))}–${pctTxt(r.yHi.toFixed(1))}</dd></div>
+${d ? `<div><dt>פער מחיר מול עסקאות (${escH(d.where)})</dt><dd class="num">${pctTxt(Math.round(d.diff * 100), true)}</dd></div>` : ''}
 </dl>
 <div class="inv-ur"><button type="button" class="btn ghost sm" data-inv-ur><i class="ti ti-building-community"></i> בדיקת התחדשות עירונית באזור</button><div class="inv-ur-out" aria-live="polite"></div></div>
 <h4 class="inv-h">מה אם? עליית ערך בעוד <input type="number" min="1" max="30" value="10" data-inv="yrs" class="inv-yrs" inputmode="numeric" aria-label="מספר שנים"> שנים</h4>
@@ -5838,7 +5841,7 @@ function invCalc(b) {
 const price = +b.dataset.invPrice, rent = +b.dataset.invRent, q = k => $(`[data-inv="${k}"]`, b), n = Math.min(30, Math.max(1, +q('yrs').value || 10));
 const rows = [['פסימי', +q('g0').value || 0], ['בסיס', +q('g1').value || 0], ['אופטימי', +q('g2').value || 0]].map(([t, g]) => {
 const val = price * (1 + g / 100) ** n, rents = rent * 12 * n, gain = val - price + rents;
-return `<div class="inv-row"><b>${t}</b><span>שווי <span class="num">₪${nf.format(Math.round(val / 1000) * 1000)}</span></span><span>שכירות מצטברת <span class="num">₪${nf.format(Math.round(rents / 1000) * 1000)}</span></span><span>רווח ברוטו <span class="num">${Math.round(gain / price * 100)}%</span></span></div>`;
+return `<div class="inv-row"><b>${t}</b><span>שווי <span class="num">${fmtPrice(Math.round(val / 1000) * 1000)}</span></span><span>שכירות מצטברת <span class="num">${fmtPrice(Math.round(rents / 1000) * 1000)}</span></span><span>רווח ברוטו <span class="num">${Math.round(gain / price * 100)}%</span></span></div>`;
 });
 $('.inv-sc', b).innerHTML = rows.join('');
 }
@@ -5899,7 +5902,7 @@ return { score: Math.round(cl(s, 1, 100)), d };
 function invChipHTML(l) {
 if (!INVM.on) return ''; const o = oppScore(l); if (!o) return '';
 const lv = o.score >= 70 ? 'low' : o.score >= 45 ? 'mid' : 'high';
-return `<span class="pc-chip ${lv} opp-chip" title="ציון מחושב: פער מול עסקאות, תשואה משוערת${l.drop ? ', ירידת מחיר' : ''}. לא המלצה."><i class="ti ti-target-arrow"></i>הזדמנות ${o.score} · ${o.d.diff > 0 ? '+' : ''}${Math.round(o.d.diff * 100)}%${l.drop ? ` · ירד ${l.drop}%` : ''}</span>`;
+return `<span class="pc-chip ${lv} opp-chip" title="ציון מחושב: פער מול עסקאות, תשואה משוערת${l.drop ? ', ירידת מחיר' : ''}. לא המלצה."><i class="ti ti-target-arrow"></i>הזדמנות ${o.score} · ${pctTxt(Math.round(o.d.diff * 100), true)}${l.drop ? ` · ירד ${pctTxt(l.drop)}` : ''}</span>`;
 }
 SORTS.opp = (a, b) => ((oppScore(b) || {}).score || 0) - ((oppScore(a) || {}).score || 0);
 function invModeUI() {
@@ -5994,7 +5997,7 @@ const [kind, id] = btn.dataset.offer.split(':'), price = +btn.dataset.offerPrice
 let dlg = $('#offerDlg'); if (dlg) dlg.remove();
 dlg = document.createElement('dialog'); dlg.id = 'offerDlg'; dlg.className = 'offer-dlg'; dlg.setAttribute('aria-labelledby', 'offerH');
 dlg.innerHTML = `<form method="dialog" class="offer-form">
-<h3 id="offerH"><i class="ti ti-gavel"></i> הצעת מחיר</h3><p class="sm">${escH(btn.dataset.offerTitle)}${price ? ` · מחיר מבוקש <span class="num">₪${nf.format(price)}</span>` : ''}</p>
+<h3 id="offerH"><i class="ti ti-gavel"></i> הצעת מחיר</h3><p class="sm">${escH(btn.dataset.offerTitle)}${price ? ` · מחיר מבוקש <span class="num">${fmtPrice(price)}</span>` : ''}</p>
 <label><span>הסכום שאתם מציעים (₪)</span><input name="amount" type="number" min="1" step="any" required inputmode="numeric" value="${price ? Math.round(price * 0.97 / 1000) * 1000 : ''}"></label>
 <p class="sm offer-pct" aria-live="polite"></p>
 <label><span>מוכנות לתשלום</span><select name="readiness" required>${Object.entries(OFFER_READY).filter(([k]) => kind === 'car' ? k !== 'mortgage_ok' && k !== 'mortgage_pending' : k !== 'finance').map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
@@ -6025,8 +6028,8 @@ const acts = o.mine === 'seller' && o.status === 'pending' ? `<button class="btn
 : o.mine === 'buyer' && o.status === 'countered' ? `<button class="btn btn-primary sm" data-of-act="accept_counter" data-of="${o.id}">קבלת ההצעה הנגדית</button><button class="btn btn-ghost sm" data-of-act="withdraw" data-of="${o.id}">ביטול</button>`
 : o.mine === 'buyer' && o.status === 'pending' ? `<button class="btn btn-ghost sm" data-of-act="withdraw" data-of="${o.id}">ביטול ההצעה</button>` : '';
 return `<div class="of-row"><div class="of-main"><b>${escH(o.title)}</b><small>${o.mine === 'seller' ? 'על המודעה שלך · מאת ' : 'ההצעה שלך · למוכר/ת '}${escH(o.other_name)} · ${msgTime(o.updated_at)}</small>
-<span><span class="num">₪${nf.format(o.amount)}</span>${pc} · ${escH(OFFER_READY[o.readiness] || '')}${o.move_date ? ' · ' + escH(o.move_date.split('-').reverse().join('.')) : ''}</span>
-${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">₪${nf.format(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note">"${escH(o.note)}"</span>` : ''}</div>
+<span><span class="num">${fmtPrice(o.amount)}</span>${pc} · ${escH(OFFER_READY[o.readiness] || '')}${o.move_date ? ' · ' + escH(o.move_date.split('-').reverse().join('.')) : ''}</span>
+${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">${fmtPrice(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note">"${escH(o.note)}"</span>` : ''}</div>
 <div class="of-side"><span class="pc-chip ${lv}">${st}</span><div class="of-acts">${acts}</div></div></div>`;
 };
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> הצעות מחיר <small>${list.length}</small></h2>${list.length ? list.map(row).join('') : '<p class="tv-hint">עוד אין הצעות. הצעות שתגישו, או שיגישו על המודעות שלכם, יופיעו כאן.</p>'}
@@ -6067,7 +6070,7 @@ openDlg('html', { wide: true, kind: 'agency', html: `<div class="ag-head"><span 
 ${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
 <h4>${homes.length + cars.length} מודעות</h4>
 <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
-${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">₪${nf.format(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
+${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">${fmtPrice(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
 ${!homes.length && !cars.length ? '<p class="tv-hint">כרגע אין מודעות פעילות.</p>' : ''}` });
 };
 if (LISTINGS.some(l => l.user) || !a.homes.length) show(); else addEventListener('np:listings', function h() { removeEventListener('np:listings', h); show(); });
@@ -6077,8 +6080,8 @@ setTimeout(openAgencyFromUrl, 0);
 const siteUrl = () => location.origin + location.pathname;
 function shareText(x, kind) {
 const url = `${siteUrl()}?${kind === 'car' ? 'car=uc' : 'l=u'}${x.id}&utm_source=social&utm_medium=post&utm_campaign=listing`;
-const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ₪${nf.format(x.price)}\n📍 ${x.city}`
-: `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ₪${nf.format(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
+const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
+: `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ${fmtPrice(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
 return { url, text: `${t}\n\nכל הפרטים והתמונות:\n${url}` };
 }
 async function shareImage(x, kind, story) {
@@ -6092,7 +6095,7 @@ if (src) { try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = 
 const s = Math.max(W / im.width, ph / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, (W - w) / 2, (ph - h) / 2, w, h); } catch (e) { /* בלי תמונה */ } }
 g.fillStyle = col('--white'); g.textAlign = 'right'; g.direction = 'rtl';
 const y0 = ph + (story ? 140 : 110), font = (s, w) => `${w || 700} ${s}px Heebo, Arial, sans-serif`;
-g.font = font(story ? 110 : 90, 800); g.fillText('₪' + nf.format(x.price) + (x.mode === 'rent' ? ' לחודש' : ''), W - 60, y0);
+g.font = font(story ? 110 : 90, 800); g.fillText(fmtPrice(x.price) + (x.mode === 'rent' ? ' לחודש' : ''), W - 60, y0);
 g.font = font(story ? 60 : 50, 600); g.fillText(kind === 'car' ? `${x.make} ${x.model} ${x.year}` : `${x.street}, ${x.city}`, W - 60, y0 + (story ? 110 : 85));
 g.font = font(story ? 48 : 40, 400); g.fillText(kind === 'car' ? `יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ · ${x.city}` : [x.rooms && `${x.rooms} חדרים`, x.sqm && `${x.sqm} מ״ר`, x.floor != null && `קומה ${x.floor}`].filter(Boolean).join(' · '), W - 60, y0 + (story ? 200 : 155));
 g.font = font(story ? 52 : 42, 800); g.textAlign = 'left'; g.fillText('NexIL', 60, H - 60);
@@ -6121,7 +6124,7 @@ const crmSave = m => localStorage.setItem(crmKey(), JSON.stringify(m));
 async function crmLeads() {
 const [cs, os] = await Promise.all([Backend.conversations ? Backend.conversations().catch(() => []) : [], Backend.offers ? Backend.offers().catch(() => []) : []]);
 return [...cs.filter(c => c.mine === 'seller').map(c => ({ key: 'c' + c.id, name: c.other_name, title: c.title, src: 'צ׳אט', at: c.last_at, chat: c.id })),
-...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ₪${nf.format(o.amount)}`, at: o.updated_at }))];
+...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ${fmtPrice(o.amount)}`, at: o.updated_at }))];
 }
 async function renderBizArea(root) {
 const u = Backend.user(); if (!u || !BIZ_ROLES.includes(u.role)) return;
@@ -6287,6 +6290,14 @@ window.addEventListener('scroll', () => { if (!ticking) { ticking = true; reques
 window.addEventListener('hashchange', () => set(false));
 document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.mbar')) set(false); });
 })();
+(() => {
+const box = $('#navMore'); if (!box) return; const btn = $('.nav-more-btn', box);
+const set = o => { box.classList.toggle('open', o); btn.setAttribute('aria-expanded', String(o)); };
+btn.addEventListener('click', e => { e.stopPropagation(); set(!box.classList.contains('open')); });
+document.addEventListener('click', e => { if (!box.contains(e.target) || e.target.closest('.nav-more-list a, .nav-more-list button')) set(false); });
+box.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) { set(false); btn.focus(); } });
+box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) set(false); });
+})();
 const PUB = { dirty: false, step: 0, max: 0, form: null, draftKey: null, kind: 'home' };
 const pubDlg = (() => {
 const d = document.createElement('dialog'); d.id = 'pubDlg'; d.className = 'pub-dlg'; d.setAttribute('aria-labelledby', 'pubTitle');
@@ -6377,7 +6388,7 @@ meta = [f.rooms.value && !$('.f-rooms', f).hidden ? f.rooms.value + ' חד׳' : 
 tags = $$('[name=tags]:checked', f).map(i => i.value);
 box.dataset.rent = rent ? '1' : '';
 }
-const pTxt = !price ? '—' : box.dataset.rent ? `₪${nf.format(price)} לחודש` : short(price);
+const pTxt = !price ? '—' : box.dataset.rent ? `${fmtPrice(price)} לחודש` : short(price);
 box.innerHTML = `<span class="pub-pv-lab">כך תיראה המודעה</span><div class="pub-pv">${ph ? `<img src="${escH(ph)}" alt="">` : `<div class="pub-pv-noph"><i class="ti ${PUB.kind === 'car' ? 'ti-car' : 'ti-photo'}"></i></div>`}
 <div><b class="pub-pv-price">${pTxt}</b><b>${escH(title)}</b><span>${escH(sub || '')}</span><small>${meta.map(escH).join(' · ')}</small>
 ${tags.length ? `<div class="pub-pv-tags">${tags.slice(0, 5).map(tagHTML).join('')}</div>` : ''}</div></div>`;
@@ -6385,7 +6396,7 @@ ${tags.length ? `<div class="pub-pv-tags">${tags.slice(0, 5).map(tagHTML).join('
 function pubPpm(f) {
 const out = $('.pub-ppm', f); if (!out) return;
 const upd = () => { const p = +f.price.value, s = +f.sqm.value, m = (f.querySelector('[name=mode]:checked') || {}).value, rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent');
-out.textContent = p > 0 && s > 0 ? `₪${nf.format(Math.round(p / s))} ${rent ? 'למ״ר לחודש' : 'למ״ר'} (לפי ${nf.format(s)} מ״ר)` : s > 0 ? '' : 'אם תמלאו שטח בשלב "פרטים", נחשב כאן מחיר למ״ר.'; };
+out.textContent = p > 0 && s > 0 ? `${fmtPrice(Math.round(p / s))} ${rent ? 'למ״ר לחודש' : 'למ״ר'} (לפי ${nf.format(s)} מ״ר)` : s > 0 ? '' : 'אם תמלאו שטח בשלב "פרטים", נחשב כאן מחיר למ״ר.'; };
 f.addEventListener('input', e => { if (['price', 'sqm'].includes(e.target.name)) upd(); }); f.addEventListener('change', upd); upd();
 }
 function pubRooms(f) {
@@ -6449,5 +6460,61 @@ const KIND_IC = [['דירת גן', 'ti-plant-2'], ['גג', 'ti-building-skyscrap
 ['עבודה משותף', 'ti-users'], ['מסעדה', 'ti-tools-kitchen-2'], ['מזון', 'ti-tools-kitchen-2'], ['מלון', 'ti-bed'], ['חקלאית', 'ti-plant'], ['יופי', 'ti-sparkles'], ['כושר', 'ti-barbell'],
 ['שירותים', 'ti-briefcase'], ['הסעות', 'ti-bus'], ['חינוך', 'ti-school'], ['אונליין', 'ti-world'], ['זכיינות', 'ti-building-store'], ['דירה', 'ti-building']];
 function kindIcon(k) { const m = KIND_IC.find(([x]) => String(k).includes(x)); return m ? m[1] : 'ti-category'; }
+const DEMO_MODE = CONFIG.demoMode !== false && !(location.hostname === 'localhost' && /[?&]nodemo\b/.test(location.search));   // ?nodemo = בדיקה מקומית בלבד
+function applyDemoMode() {
+document.documentElement.classList.toggle('no-demo', !DEMO_MODE);
+renderSocials(); setTimeout(openFromAddress, 0);
+if (DEMO_MODE) return;
+$('#demoBar')?.remove();
+for (const a of [LISTINGS, CAR_LISTINGS, SAMPLE_PROJECTS, SAMPLE_ABROAD, FC, CAR_PRICES]) a.length = 0;
+for (let i = SAMPLE_ARTICLES.length - 1; i >= 0; i--) SAMPLE_ARTICLES.splice(i, 1);
+}
+const SOCIAL_ORDER = [['facebook', 'פייסבוק'], ['instagram', 'אינסטגרם'], ['tiktok', 'טיקטוק'], ['youtube', 'יוטיוב'], ['linkedin', 'לינקדאין'], ['x', 'X'], ['whatsapp', 'וואטסאפ']];
+function renderSocials() {
+const box = $('#socials'); if (!box) return;
+const items = SOCIAL_ORDER.filter(([k]) => /^https:\/\//.test(SOCIAL_LINKS[k] || ''));
+box.hidden = !items.length;
+box.innerHTML = items.map(([k, t]) => `<a href="${escH(SOCIAL_LINKS[k])}" target="_blank" rel="noopener" aria-label="${t} (נפתח בחלון חדש)"><i class="ti ti-brand-${k}" aria-hidden="true"></i></a>`).join('');
+}
+const HOME_TITLE = 'NexIL | דירות למכירה ולהשכרה בכל הארץ';
+const DOC_KEYS = ['terms', 'privacy', 'security', 'access'];
+function openFromAddress() {   // ?doc=privacy פותח את המסמך, ?open=contact את טופס יצירת הקשר
+const q = new URLSearchParams(location.search), doc = q.get('doc'), op = q.get('open');
+if (DOC_KEYS.includes(doc)) openDlg('legal', { k: doc });
+else if (['contact', 'publish', 'alert'].includes(op)) setTimeout(() => (op === 'publish' ? startPublish() : openDlg(op)), 300);
+}
+const URLD = { pushed: false, fromPop: false };
+const urlKeyOf = kind => kind === 'car' ? 'car' : 'listing';
+function urlWith(key, id) {
+const q = new URLSearchParams(location.search); ['l', 'listing', 'car', 'prj', 'doc', 'open'].forEach(k => q.delete(k));
+if (key) q.set(key, id); const s = q.toString(); return location.pathname + (s ? '?' + s : '') + location.hash;
+}
+function urlOpened(kind, id) {
+const key = urlKeyOf(kind), q = new URLSearchParams(location.search);
+if (q.get(key) === String(id)) { history.replaceState({ np: key, id }, '', urlWith(key, id)); return; }   // נפתח מקישור ישיר
+if (history.state && history.state.np) history.replaceState({ np: key, id }, '', urlWith(key, id));   // מודעה אחרת מתוך מודעה
+else { history.pushState({ np: key, id }, '', urlWith(key, id)); URLD.pushed = true; }
+}
+{
+const _ol = openListing; openListing = function (id) { _ol(id); if (dlg.open && view && view.type === 'listing') urlOpened('l', id); };
+const _oc = openCar; openCar = function (id) { _oc(id); if (dlg.open) urlOpened('car', id); };
+}
+function urlClosed() {   // נקרא מכל סגירה (X, רקע, Esc, קוד) — פעם אחת
+if (URLD.fromPop) { URLD.fromPop = false; return; }
+if (URLD.closing || !(history.state && history.state.np)) return;
+if (URLD.pushed) { URLD.pushed = false; URLD.closing = true; history.back(); } else history.replaceState(null, '', urlWith(null));
+}
+{ const _close = dlg.close.bind(dlg); dlg.close = function (v) { const was = dlg.open; _close(v); if (was) urlClosed(); }; }
+dlg.addEventListener('close', urlClosed);   // Esc / סגירה של הדפדפן
+addEventListener('popstate', e => {
+if (URLD.closing) { URLD.closing = false; return; }   // ה"אחורה" שעשינו בסגירה
+const st = e.state;
+if (dlg.open && !(st && st.np)) { URLD.fromPop = true; URLD.pushed = false; closeDlg(); return; }
+if (st && st.np && !dlg.open) {   // "קדימה" חזרה למודעה
+URLD.pushed = true;
+if (st.np === 'car') { if (CAR_LISTINGS.some(x => String(x.id) === String(st.id))) { goTo('cars'); openCar(st.id); } }
+else { const l = LISTINGS.find(x => String(x.id) === String(st.id)); if (l) openListing(l.id); }
+}
+});
 init();
 })();

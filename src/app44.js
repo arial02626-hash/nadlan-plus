@@ -13,3 +13,13 @@
   window.addEventListener('hashchange', () => set(false));
   document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.mbar')) set(false); });
 })();
+
+/* ===== חבילה 3ג: תפריט "עוד" בראש האתר ===== */
+(() => {
+  const box = $('#navMore'); if (!box) return; const btn = $('.nav-more-btn', box);
+  const set = o => { box.classList.toggle('open', o); btn.setAttribute('aria-expanded', String(o)); };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(!box.classList.contains('open')); });
+  document.addEventListener('click', e => { if (!box.contains(e.target) || e.target.closest('.nav-more-list a, .nav-more-list button')) set(false); });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) { set(false); btn.focus(); } });
+  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) set(false); });
+})();

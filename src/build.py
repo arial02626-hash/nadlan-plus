@@ -16,14 +16,14 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js']
+JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent
 css = (d / 'style.css').read_text(encoding='utf8')
 body = (d / 'body.html').read_text(encoding='utf8')
 src = {f: (d / f).read_text(encoding='utf8') for f in JS_FILES}
-js = "(() => {\n'use strict';\n" + '\n'.join(src.values()) + "\ninit();\n})();\n"
+js = "(() => {\n'use strict';\nconst SOCIAL_LINKS = " + json.dumps({k: v for k, v in json.loads((d / 'social.json').read_text(encoding='utf8')).items() if not k.startswith('_')}, ensure_ascii=False) + ";\n" + '\n'.join(src.values()) + "\ninit();\n})();\n"
 
 def slim_js(code):
     """הקטנה בטוחה בלי כלים חיצוניים: מוחק שורות שכולן הערה (// או בלוק /* */ שמתחיל בתחילת שורה), שורות ריקות ורווחים בתחילת שורה.
@@ -104,6 +104,8 @@ if not og.exists():
 # ===== תבנית דף =====
 fav = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Crect x='3' y='23' width='9' height='15' rx='3' fill='%23E2B47C'/%3E%3Crect x='15' y='14' width='9' height='24' rx='3' fill='%239B5470' opacity='.72'/%3E%3Crect x='27' y='5' width='9' height='33' rx='3' fill='%239B5470'/%3E%3C/svg%3E"
 ORG = {"@type": "Organization", "name": "NexIL", "description": "פלטפורמת נדל״ן: חיפוש חכם, ניתוח מחיר וכל המידע על נכסים במקום אחד."}
+SOCIAL = {k: v for k, v in json.loads((d / 'social.json').read_text(encoding='utf8')).items() if not k.startswith('_') and v}   # חבילה 3ג
+if SOCIAL: ORG['sameAs'] = list(SOCIAL.values())
 
 def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
     url = SITE_URL + ('' if path == 'index.html' else path) if SITE_URL else ''
@@ -149,7 +151,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
 </html>
 '''
 
-pages = {'index.html': page('index.html', 'NexIL — הבית הבא שלך מתחיל כאן', 'NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
+pages = {'index.html': page('index.html', 'NexIL | דירות למכירה ולהשכרה בכל הארץ', 'NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
 city_links = [{'name': c, 'href': CITY_SLUGS[c] + '.html'} for c in cities]
 for c in cities:
     slug = CITY_SLUGS[c] + '.html'

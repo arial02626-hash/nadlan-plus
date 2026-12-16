@@ -9,11 +9,11 @@
 
 /* ---------------- A. שיתוף ---------------- */
 function shareItem(kind, id) {
-  const base = location.origin + location.pathname, key = { l: 'l', c: 'car', p: 'prj' }[kind];
+  const base = location.origin + location.pathname, key = { l: 'listing', c: 'car', p: 'prj' }[kind];   // חבילה 3ג: ?listing=
   if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
     return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
   if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
-    return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ₪${nf.format(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
+    return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
   if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
     return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${p.city}${p.sample ? ' (פרויקט לדוגמה)' : ''}` }; }
   return null;
@@ -58,8 +58,8 @@ const shrBtn = (kind, id, cls = 'shr') => `<button type="button" class="${cls}" 
 
 /* קישור ישיר למודעה: פותחים אחרי שהנתונים נטענו */
 function openSharedFromUrl() {
-  const q = new URLSearchParams(location.search), l = q.get('l'), c = q.get('car'), p = q.get('prj'); if (!l && !c && !p) return;
-  const clean = () => { q.delete('l'); q.delete('car'); q.delete('prj'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); };
+  const q = new URLSearchParams(location.search), l = q.get('listing') || q.get('l'), c = q.get('car'), p = q.get('prj'); if (!l && !c && !p) return;
+  const clean = () => { if (l || c) return; q.delete('l'); q.delete('listing'); q.delete('car'); q.delete('prj'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); };
   const tryOpen = () => {
     if (l) { const x = LISTINGS.find(y => String(y.id) === l); if (!x) return false; goTo('listings'); openListing(x.id); }
     else if (c) { const x = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(y => String(y.id) === c); if (!x) return false; goTo('cars'); openCar(x.id); }
@@ -69,7 +69,7 @@ function openSharedFromUrl() {
   if (tryOpen()) return;
   const ev = l ? 'np:listings' : c ? 'np:cars' : 'np:projects';
   addEventListener(ev, function h() { if (tryOpen()) removeEventListener(ev, h); });
-  setTimeout(() => { if (new URLSearchParams(location.search).has(l ? 'l' : c ? 'car' : 'prj')) { clean(); toast('המודעה כבר לא באתר'); } }, 12000);
+  setTimeout(() => { const q2 = new URLSearchParams(location.search); if ((l ? (q2.has('listing') || q2.has('l')) : q2.has(c ? 'car' : 'prj')) && !dlg.open) { history.replaceState(null, '', urlWith(null)); toast('המודעה כבר לא באתר'); } }, 12000);
 }
 
 /* ---------------- B. שרטוט תוכנית דירה ---------------- */

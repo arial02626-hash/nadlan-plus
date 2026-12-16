@@ -48,7 +48,7 @@ function openCompare() {
   const rent = ls[0].unit === 'month', com = nonRes(ls[0].mode), ppm = l => Math.round(l.price / l.sqm);
   const rows = [
     ['מחיר', l => money(l) + (rent ? ' לחודש' : ''), l => l.price, -1],
-    ['מחיר למ״ר', l => '₪' + nf.format(ppm(l)), ppm, -1],
+    ['מחיר למ״ר', l => fmtPrice(ppm(l)), ppm, -1],
     ['שטח', l => l.sqm + ' מ״ר', l => l.sqm, 1],
     ...(com ? [['סוג', l => l.kind, null, 0]] : [['חדרים', l => l.rooms, l => l.rooms, 1]]),
     ['קומה', l => l.floor ? l.floor : 'קרקע', null, 0],
@@ -94,7 +94,7 @@ const HOODS = [
 ];
 function initHoods() {
   const host = $('#hoods'); if (!host) return;
-  host.innerHTML = HOODS.map(h => `<div class="hood reveal"><div class="h-name"><b>${h.n}</b><span>${h.c}</span></div><div class="h-price"><b class="num">₪${nf.format(h.ppm)}</b><span>למ״ר</span></div><div class="h-yoy"><i class="ti ti-trending-up"></i><b class="num">+${h.yoy}%</b><span>בשנה האחרונה</span></div><div class="h-dem"><div class="bar"><i style="width:${h.dem}%"></i></div><span>ביקוש <b class="num">${h.dem}</b></span></div><button class="btn btn-line" data-hood="${h.n}">נכסים בשכונה</button></div>`).join('');
+  host.innerHTML = HOODS.map(h => `<div class="hood reveal"><div class="h-name"><b>${h.n}</b><span>${h.c}</span></div><div class="h-price"><b class="num">${fmtPrice(h.ppm)}</b><span>למ״ר</span></div><div class="h-yoy"><i class="ti ti-trending-up"></i><b class="num">+${h.yoy}%</b><span>בשנה האחרונה</span></div><div class="h-dem"><div class="bar"><i style="width:${h.dem}%"></i></div><span>ביקוש <b class="num">${h.dem}</b></span></div><button class="btn btn-line" data-hood="${h.n}">נכסים בשכונה</button></div>`).join('');
 }
 function showHood(n) {
   if (S.mode !== 'buy') setMode('buy');

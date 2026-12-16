@@ -20,7 +20,7 @@ async function renderAdmin() {
   try { body.innerHTML = await ADM_RENDER[ADM_TAB](); await hydrateThumbs(body); } catch (e) { console.warn(e); body.innerHTML = '<p class="tv-err">הטעינה נכשלה. בדקו חיבור והרשאות.</p>'; }
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString('he-IL') : '';
-const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? '₪' + nf.format(l.price) + ' לחודש' : short(l.price);
+const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? fmtPrice(l.price) + ' לחודש' : short(l.price);
 function admListingHTML(l, actions) {
   const o = l.owner || {};
   return `<article class="adm-item" data-lid="${l.id}">

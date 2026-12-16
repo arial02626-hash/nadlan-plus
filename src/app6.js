@@ -93,7 +93,7 @@ function openArticle(id) {
     <p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div>
     <section class="a-verify"><h4><i class="ti ti-shield-check"></i>מה נבדק בכתבה</h4>${claims ? `<ul>${claims}</ul>` : '<p class="a-none">הכתבה לא כוללת נתונים מספריים שדורשים בדיקה.</p>'}</section>
     ${src.length ? `<section class="a-src"><h4><i class="ti ti-links"></i>מקורות</h4><ol>${src.map((s, n) => `<li id="a-src-${n + 1}"><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>${s.publisher ? `<span>${escH(s.publisher)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
-    <p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="#" data-open="contact">כתבו לנו</a> ונתקן.</p>
+    <p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="?open=contact" data-open="contact">כתבו לנו</a> ונתקן.</p>
     <div class="ld-tools"><button class="tl" data-share-art="${escH(a.id)}" data-k="wa"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-share-art="${escH(a.id)}" data-k="copy"><i class="ti ti-link"></i>העתקת קישור</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button></div>`;
   openDlg('html', { html, wide: true });
 }
@@ -139,8 +139,8 @@ function initCost() {
     if (bro.checked) rows.push([`תיווך (${broP.value}% + מע״מ)`, price * (+broP.value || 0) / 100 * vat]);
     if (mor.checked) rows.push(['שמאי למשכנתא (הערכה)', TAX.appraiser * vat]);
     const tot = rows.reduce((s, r) => s + r[1], 0);
-    $('#cPriceO').textContent = short(price); $('#cTotal').textContent = '₪' + nf.format(Math.round(tot / 100) * 100);
-    $('#cKv').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b class="num">₪${nf.format(Math.round(r[1] / 10) * 10)}</b></div>`).join('') + `<div class="tot"><span>מחיר + עלויות</span><b class="num">${short(Math.round(price + tot))}</b></div><div><span>העלויות כאחוז מהמחיר</span><b class="num">${(tot / price * 100).toFixed(1)}%</b></div>`;
+    $('#cPriceO').textContent = short(price); $('#cTotal').textContent = fmtPrice(Math.round(tot / 100) * 100);
+    $('#cKv').innerHTML = rows.map(r => `<div><span>${r[0]}</span><b class="num">${fmtPrice(Math.round(r[1] / 10) * 10)}</b></div>`).join('') + `<div class="tot"><span>מחיר + עלויות</span><b class="num">${short(Math.round(price + tot))}</b></div><div><span>העלויות כאחוז מהמחיר</span><b class="num">${(tot / price * 100).toFixed(1)}%</b></div>`;
     $('#cNote').textContent = `מס הרכישה מחושב לפי המדרגות שנכנסו לתוקף ב-${TAX.from}. ${type === 'extra' ? 'השיעורים לדירה נוספת (8% ו-10%) נקבעו כהוראת שעה, ויש לבדוק אם היא עדיין בתוקף בתאריך הרכישה. ' : ''}לפני החלטה בדקו בסימולטור של רשות המסים. אחוזי עורך הדין והתיווך אפשר לשנות. לא כולל שיפוץ, ריהוט והובלה.`;
   }
   [p, bro, broP, law, lawP, mor].forEach(i => i.addEventListener('input', calc));
@@ -171,7 +171,7 @@ const A11Y = [['big', 'ti-letter-case', 'הגדלת טקסט'], ['bigger', 'ti-z
 function initA11y() {
   let st = {}; try { st = JSON.parse(localStorage.getItem('nadlanplus_a11y') || '{}'); } catch (e) { /* ברירת מחדל */ }
   const root = document.documentElement, box = document.createElement('div'); box.className = 'a11y'; box.id = 'a11y';
-  box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="#" data-legal="access">הצהרת נגישות</a></div>`;
+  box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a></div>`;
   document.body.appendChild(box);
   function apply() {
     A11Y.forEach(([k]) => { root.classList.toggle('a11y-' + k, !!st[k]); const b = $(`[data-a11y="${k}"]`, box); if (b) b.setAttribute('aria-pressed', String(!!st[k])); });

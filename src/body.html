@@ -23,10 +23,15 @@
       <a href="#projects">פרויקטים חדשים</a>
       <a href="#cars">רכב</a>
       <a href="#listings" data-mode="business">עסקים למכירה</a>
-      <a href="#yield">תשואה</a>
-      <a href="#insights">מחשבונים</a>
-      <a href="#blog">בלוג</a>
-      <a href="#pro">מתווכים ויזמים</a>
+      <div class="nav-more" id="navMore">
+        <button type="button" class="nav-more-btn" aria-expanded="false" aria-controls="navMoreList">עוד<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+        <div class="nav-more-list" id="navMoreList">
+          <a href="#yield">תשואה</a>
+          <a href="#insights">מחשבונים</a>
+          <a href="#blog">בלוג</a>
+          <a href="#pro">מתווכים ויזמים</a>
+        </div>
+      </div>
     </nav>
     <div class="hdr-actions">
       <button class="btn btn-ghost hdr-fav" id="favBtn" aria-label="המועדפים שלי"><i class="ti ti-heart"></i><span class="fav-count" data-favcount hidden>0</span></button>
@@ -215,7 +220,8 @@
   <div class="wrap">
     <div class="sec-head reveal"><div><h2>המספרים מאחורי כל כתובת</h2><p class="lead">עסקאות אחרונות ברחוב, תשואה, משכנתא ועלות הרכישה האמיתית — הכול ליד הנכס.</p></div><button class="btn btn-line" type="button" id="openChecklist"><i class="ti ti-checklist"></i>צ׳קליסט ביקור בדירה</button></div>
     <div class="ins-grid">
-      <article class="panel reveal">
+      <article class="panel reveal" data-nodemo><h3><i class="ti ti-road"></i>עסקאות אחרונות</h3><p class="no-data"><i class="ti ti-database-off"></i>אין עדיין מספיק נתונים. בדיקת המחיר מול עסקאות אמיתיות מופיעה בדף של כל נכס למכירה.</p></article>
+      <article class="panel reveal" data-demo-only>
         <h3><i class="ti ti-road"></i>עסקאות אחרונות ברחוב שינקין, תל אביב</h3>
         <p class="sm">מחיר למ״ר ב-12 החודשים האחרונים <span class="sample">נתוני דוגמה</span></p>
         <svg class="chart" id="chart" viewBox="0 0 400 120" preserveAspectRatio="none" role="img" aria-label="גרף מחיר למטר רבוע">
@@ -235,7 +241,7 @@
       <article class="panel reveal d2" id="calc">
         <h3><i class="ti ti-calculator"></i>מחשבון משכנתא</h3>
         <div class="seg m-seg" id="mMode" role="group" aria-label="סוג חישוב"><button type="button" data-m="pay" aria-pressed="true">תשלום חודשי</button><button type="button" data-m="aff" aria-pressed="false">כמה אפשר לקנות</button></div>
-        <p class="sm">ריבית ברירת המחדל לדוגמה — בגרסה החיה תתעדכן מבנק ישראל</p>
+        <p class="sm" data-demo-only>ריבית ברירת המחדל לדוגמה — בגרסה החיה תתעדכן מבנק ישראל</p><p class="sm" data-nodemo>כדי לקבל תוצאה מדויקת, הזינו את הריבית שהבנק הציע לכם.</p>
         <div class="m-pay"><div class="fld"><div class="lbl"><span>סכום ההלוואה</span><output id="mAmtO"></output></div><input type="range" id="mAmt" min="300000" max="4000000" step="50000" value="1800000"></div></div>
         <div class="m-aff" hidden>
           <div class="fld"><div class="lbl"><span>הון עצמי</span><output id="aEqO"></output></div><input type="range" id="aEq" min="100000" max="3000000" step="25000" value="1000000"></div>
@@ -351,9 +357,9 @@
       <h1>תשואה: מה היה, ומה עשוי לקרות</h1>
       <p class="lead">עשר שנים של מחירים ושכירות לפי עיר, חישוב תשואה נטו לעסקה שלכם, ותרחישים קדימה. כך רואים את כל התמונה ולא רק אחוז אחד.</p>
     </div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>מדד מחירי הדירות למעלה — נתונים רשמיים של הלמ״ס. הגרפים והתחזיות שמתחתיו הם עדיין נתוני הדגמה שמשקפים סדרי גודל.</div>
+    <div data-demo-only class="demo-note"><i class="ti ti-info-circle"></i>מדד מחירי הדירות למעלה — נתונים רשמיים של הלמ״ס. הגרפים והתחזיות שמתחתיו הם עדיין נתוני הדגמה שמשקפים סדרי גודל.</div>
 
-    <div class="y-bar">
+    <div data-demo-only class="y-bar">
       <label class="y-sel"><span>עיר</span><select id="yCity"></select></label>
       <div class="seg" id="yMetric" role="group" aria-label="מה להציג בגרף">
         <button type="button" data-m="yield" aria-pressed="true">תשואה ברוטו</button>
@@ -361,7 +367,7 @@
       </div>
     </div>
 
-    <div class="y-grid">
+    <div data-demo-only class="y-grid">
       <article class="panel y-past">
         <h3><i class="ti ti-history"></i>עשור אחורה</h3>
         <div class="y-kpis" id="yKpis"></div>
@@ -377,7 +383,7 @@
       </aside>
     </div>
 
-    <article class="panel">
+    <article data-demo-only class="panel">
       <h3><i class="ti ti-table"></i>השוואת ערים</h3>
       <div class="tbl-scroll"><table class="y-table" id="yTable"></table></div>
     </article>
@@ -399,7 +405,7 @@
         <p class="sm">תקרת הפטור על שכר דירה מתעדכנת מדי שנה ויש לה כללים נוספים. בדקו מול רשות המסים או רואה חשבון. החישוב בלי משכנתא: את המימון בודקים ב<a href="#calc">מחשבון המשכנתא</a>.</p>
       </article>
 
-      <article class="panel y-future">
+      <article class="panel y-future" data-demo-only>
         <h3><i class="ti ti-chart-arrows-vertical"></i>קדימה: שלושה תרחישים</h3>
         <div class="y-fut-ctl">
           <div class="seg" id="yHor" role="group" aria-label="טווח שנים">
@@ -433,7 +439,7 @@
       <h1>נכסים מכונס נכסים</h1>
       <p class="lead">דירות שנמכרות בהליך משפטי, לרוב מתחת למחיר השוק. יש כאן הזדמנויות, אבל גם כללים אחרים: הנכס נמכר כמו שהוא, יש מועד אחרון להצעות, ולפעמים התמחרות בין המציעים.</p>
     </div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>הנכסים, הכתובות והמחירים כאן הם דוגמאות. בגרסה החיה הם יגיעו מכונסים ומעורכי דין שמפרסמים אצלנו.</div>
+    <div data-demo-only class="demo-note"><i class="ti ti-info-circle"></i>הנכסים, הכתובות והמחירים כאן הם דוגמאות. בגרסה החיה הם יגיעו מכונסים ומעורכי דין שמפרסמים אצלנו.</div>
     <div id="fcGate"></div>
 
     <div class="fc-bar">
@@ -482,7 +488,7 @@
       <h1>קונים דירה בחו״ל, מכאן</h1>
       <p class="lead">השוואה בין מדינות שישראלים קונים בהן, חישוב תשואה במטבע המקומי ובשקלים, ומה לבדוק כשקונים מרחוק. הכול בעברית.</p>
     </div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>הטווחים בכרטיסים הם המחשה כללית ולא נתוני שוק מאומתים. מחירים ותשואות משתנים מעיר לעיר ומשכונה לשכונה. הפרויקטים לדוגמה בדויים.</div>
+    <div data-demo-only class="demo-note"><i class="ti ti-info-circle"></i>הטווחים בכרטיסים הם המחשה כללית ולא נתוני שוק מאומתים. מחירים ותשואות משתנים מעיר לעיר ומשכונה לשכונה. הפרויקטים לדוגמה בדויים.</div>
     <div class="ab-tabs" id="abTabs" role="tablist" aria-label="מדינות"></div>
     <div id="abHero"></div>
     <section id="abProjects" class="ab-projects"></section>
@@ -510,7 +516,7 @@
           <label><span>מס מקומי על השכירות (%)</span><input type="number" id="axTax" min="0" max="50" step="1" value="15"></label>
         </div>
         <div class="y-out" id="axOut"></div>
-        <p class="sm">השער לדוגמה בלבד. שינוי של 10% בשער משנה את ההכנסה בשקלים באותו שיעור. מיסוי בישראל על ההכנסה מחו״ל לא נכלל: בדקו מול רואה חשבון.</p>
+        <p class="sm">השער הוא נקודת פתיחה, ואפשר לשנות אותו. שינוי של 10% בשער משנה את ההכנסה בשקלים באותו שיעור. מיסוי בישראל על ההכנסה מחו״ל לא נכלל: בדקו מול רואה חשבון.</p>
       </article>
       <article class="panel ab-check">
         <h3><i class="ti ti-shield-check"></i>קונים מרחוק? לבדוק לפני שמעבירים כסף</h3>
@@ -595,7 +601,7 @@
       <p class="lead">רכבים למכירה, בדיקת רכב לפי מספר רישוי, הערכת מחיר, מחשבון מימון וכתבות — במקום אחד.</p>
       <button type="button" class="btn btn-primary btn-lg" data-car-publish><i class="ti ti-car"></i>פרסום רכב למכירה</button>
     </div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>הרכבים, המחירים והטבלאות כאן הם דוגמאות להמחשה. בדיקת מספר רישוי מחוברת למאגר האמיתי של משרד התחבורה.</div>
+    <div data-demo-only class="demo-note"><i class="ti ti-info-circle"></i>הרכבים, המחירים והטבלאות כאן הם דוגמאות להמחשה. בדיקת מספר רישוי מחוברת למאגר האמיתי של משרד התחבורה.</div>
 
     <div class="car-tabs" id="carTabs" role="tablist" aria-label="מדור רכב">
       <button type="button" role="tab" data-ct="buy" aria-selected="true"><i class="ti ti-car"></i>רכבים למכירה</button>
@@ -639,7 +645,7 @@
           <p class="sm">למחיר שמבוסס על עסקאות אמיתיות: <a href="https://www.gov.il/apps/mot/carlistprice" target="_blank" rel="noopener">המחירון השיתופי של משרד התחבורה</a> (חינם).</p>
         </article>
       </div>
-      <article class="panel cp-panel">
+      <article class="panel cp-panel" data-demo-only>
         <h3><i class="ti ti-table"></i>מחירון לדוגמה <span class="sample">דוגמה</span></h3>
         <p class="sm">טווחי מחירים משוערים לרכב משומש לפי שנה. הטבלה להמחשה בלבד, לא מחירון אמיתי.</p>
         <div class="cp-wrap"><table class="cp-table"><thead id="cpHead"></thead><tbody id="cpBody"></tbody></table></div>
@@ -685,13 +691,13 @@
 <!-- ================= שאלות נפוצות ================= -->
 <section class="sec faq" id="faq" style="padding-bottom:30px" data-view="home">
   <div class="wrap faq-grid">
-    <div class="reveal"><h2>שאלות נפוצות</h2><p class="lead">לא מצאתם תשובה? <a href="#" data-open="contact">כתבו לנו</a> ונחזור אליכם.</p></div>
+    <div class="reveal"><h2>שאלות נפוצות</h2><p class="lead">לא מצאתם תשובה? <a href="?open=contact" data-open="contact">כתבו לנו</a> ונחזור אליכם.</p></div>
     <div class="faq-list reveal">
       <details><summary>האם הנכסים והמחירים באתר אמיתיים?</summary><p>בגרסת ההדגמה לא. הנכסים, המחירים והאחוזים הם דוגמאות להמחשה. בגרסה החיה יוצגו נכסים אמיתיים של מפרסמים.</p></details>
       <details><summary>איך מחושב אחוז ההתאמה?</summary><p>לפי הקרבה של הנכס לתקציב, לשטח, לחדרים ולאזור שהגדרתם. בגרסת ההדגמה האחוזים קבועים לכל נכס.</p></details>
-      <details><summary>איך אקבל עדכון כשנכס מתאים עולה?</summary><p>משאירים כתובת מייל בתחתית העמוד או <a href="#" data-open="alert">מגדירים התראה</a>. בגרסת ההדגמה עדיין לא נשלחים מיילים.</p></details>
-      <details><summary>איך מפרסמים נכס?</summary><p>לוחצים על <a href="#" data-open="publish">פרסום נכס</a>, ממלאים את הפרטים ונחזור אליכם. בגרסת ההדגמה הטופס אינו שולח את הפרטים לשום מקום.</p></details>
-      <details><summary>מה קורה עם הפרטים שלי?</summary><p>בגרסת ההדגמה הפרטים נשמרים רק בדפדפן שלכם. את הנוסח המלא אפשר לקרוא ב<a href="#" data-legal="privacy">מדיניות הפרטיות</a>.</p></details>
+      <details><summary>איך אקבל עדכון כשנכס מתאים עולה?</summary><p>משאירים כתובת מייל בתחתית העמוד או <a href="?open=alert" data-open="alert">מגדירים התראה</a>. בגרסת ההדגמה עדיין לא נשלחים מיילים.</p></details>
+      <details><summary>איך מפרסמים נכס?</summary><p>לוחצים על <a href="?open=publish" data-open="publish">פרסום נכס</a>, ממלאים את הפרטים ונחזור אליכם. בגרסת ההדגמה הטופס אינו שולח את הפרטים לשום מקום.</p></details>
+      <details><summary>מה קורה עם הפרטים שלי?</summary><p>בגרסת ההדגמה הפרטים נשמרים רק בדפדפן שלכם. את הנוסח המלא אפשר לקרוא ב<a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>.</p></details>
       <details><summary>כמה זה עולה?</summary><p>בגרסת ההדגמה הכול פתוח. תוכניות Pro למתווכים ויזמים מוצגות <a href="#pro" data-scroll="pro">כאן</a>.</p></details>
     </div>
   </div>
@@ -703,7 +709,7 @@
       <div><h2>נכס חדש מתאים לך? נודיע לך ראשונים.</h2><p>מגדירים תקציב, אזור וגודל — ומקבלים התראה כשנכס מתאים עולה.</p></div>
       <div>
         <form id="ctaForm"><input type="email" required placeholder="האימייל שלך" aria-label="אימייל" autocomplete="email"><button class="btn btn-primary" type="submit" style="background:var(--night)">עדכנו אותי</button></form>
-        <p class="fine">בשליחה את/ה מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ו<a href="#" data-legal="privacy">מדיניות הפרטיות</a>.</p>
+        <p class="fine">בשליחה את/ה מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ו<a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>.</p>
       </div>
     </div>
   </div>
@@ -717,15 +723,7 @@
       <div>
         <a class="logo" href="#top"><svg viewBox="0 0 44 40" width="40" height="36" aria-hidden="true"><rect x="3" y="23" width="9" height="15" rx="3" style="fill:var(--brand-3)"/><rect x="15" y="14" width="9" height="24" rx="3" style="fill:var(--brand-2)"/><rect x="27" y="5" width="9" height="33" rx="3" style="fill:var(--glow)"/><circle cx="40" cy="6" r="3.2" style="fill:var(--glow)"/></svg><span>Nex<b>IL</b></span></a>
         <p class="about">הבית הבא שלך מתחיל כאן. חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד.</p>
-        <div class="socials" aria-label="רשתות חברתיות">
-          <a href="#" aria-label="פייסבוק"><i class="ti ti-brand-facebook"></i></a>
-          <a href="#" aria-label="אינסטגרם"><i class="ti ti-brand-instagram"></i></a>
-          <a href="#" aria-label="X"><i class="ti ti-brand-x"></i></a>
-          <a href="#" aria-label="יוטיוב"><i class="ti ti-brand-youtube"></i></a>
-          <a href="#" aria-label="טיקטוק"><i class="ti ti-brand-tiktok"></i></a>
-          <a href="#" aria-label="לינקדאין"><i class="ti ti-brand-linkedin"></i></a>
-          <a href="#" aria-label="וואטסאפ"><i class="ti ti-brand-whatsapp"></i></a>
-        </div>
+        <div class="socials" id="socials" aria-label="רשתות חברתיות"></div>
         <div class="stores">
           <span class="store"><i class="ti ti-device-mobile"></i><span>אפליקציה לאייפון ולאנדרואיד<b>מתקינים ישירות מהדפדפן</b></span></span>
           <button type="button" class="install-btn" data-install hidden><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>
@@ -733,8 +731,8 @@
       </div>
       <div><h4>חיפוש</h4><ul><li><a href="#listings" data-mode="buy">דירות למכירה</a></li><li><a href="#listings" data-mode="rent">דירות להשכרה</a></li><li><a href="#listings" data-mode="commercial">נדלן מסחרי</a></li><li><a href="#foreclosure">כונס נכסים</a></li><li><a href="#abroad">נדל״ן בחו״ל</a></li><li><a href="#projects">פרויקטים חדשים</a></li><li><a href="#cars">רכב</a></li></ul></div>
       <div><h4>מידע</h4><ul><li><a href="#yield">תשואה עבר ועתיד</a></li><li><a href="#insights">מחשבונים ומידע</a></li><li><a href="#pro">מתווכים</a></li><li><a href="#pro">יזמים</a></li><li><a href="#calc">יועצי משכנתא</a></li><li><a href="#blog">בלוג</a></li></ul></div>
-      <div><h4>עסקים</h4><ul><li><a href="#pro">NexIL Pro</a></li><li><a href="#" data-open="publish">פרסום נכס</a></li><li><a href="#advertise">פרסום באתר</a></li><li><a href="#" data-open="contact">צור קשר</a></li></ul></div>
-      <div><h4>משפטי</h4><ul><li><a href="#" data-legal="terms">תקנון</a></li><li><a href="#" data-legal="privacy">מדיניות פרטיות</a></li><li><a href="#" data-legal="security">נוהל אבטחת מידע</a></li><li><a href="#" data-legal="access">הצהרת נגישות</a></li></ul></div>
+      <div><h4>עסקים</h4><ul><li><a href="#pro">NexIL Pro</a></li><li><a href="?open=publish" data-open="publish">פרסום נכס</a></li><li><a href="#advertise">פרסום באתר</a></li><li><a href="?open=contact" data-open="contact">צור קשר</a></li></ul></div>
+      <div><h4>משפטי</h4><ul><li><a href="?doc=terms" data-legal="terms">תקנון</a></li><li><a href="?doc=privacy" data-legal="privacy">מדיניות פרטיות</a></li><li><a href="?doc=security" data-legal="security">נוהל אבטחת מידע</a></li><li><a href="?doc=access" data-legal="access">הצהרת נגישות</a></li></ul></div>
     </div>
     <div class="foot-bottom"><span>© 2026 NexIL. כל הזכויות שמורות</span><span>מפות: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © תורמי OpenStreetMap (ODbL). תמונות: <a href="https://unsplash.com/?utm_source=nadlan_plus&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a> וצלמיהן</span></div>
   </div>

@@ -56,13 +56,13 @@ function renderAbHero() {
     <div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') + `</h2></div>
       ${n ? `<a class="btn btn-primary" href="#abProjects"><i class="ti ti-building"></i>${n} פרויקטים</a>` : `<button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי על פרויקטים</button>`}</div>
     <div class="abh-kpis">
-      <div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
-      <div><b class="num">${c.yld}</b><span>תשואה ברוטו משכירות</span><small>המחשה</small></div>
+      ${DEMO_MODE ? `<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
+      <div><b class="num">${c.yld}</b><span>תשואה ברוטו משכירות</span><small>המחשה</small></div>` : ''}
       <div><b>${c.fly}</b><span>זמן טיסה מתל אביב</span><small>טיסה ישירה, בערך</small></div>
       <div><b class="num">0%</b><span>מס רכישה בישראל</span><small>מס רכישה הישראלי לא חל על דירה בחו״ל. במדינה עצמה יש מסים ועלויות משלה.</small></div>
       <div><b class="num">${r ? '₪' + r.toFixed(2) : '—'}</b><span>1 ${x.curc} בשקלים</span><small>${ABX.rates ? 'שער יציג היום' : 'לא נטען'}</small></div>
     </div>
-    <p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)} · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד. מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
+    <p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
 }
 
 /* ----- פרויקטים בחו״ל ----- */
@@ -82,7 +82,7 @@ function renderAbProjects() {
   const all = abProjects(ABX.country), cities = [...new Set(all.map(p => p.city))], cur = (AB_EXTRA[ABX.country] || {}).curc || 'EUR';
   const list = all.filter(p => (!ABX.city || p.city === ABX.city) && (!ABX.max || p.units.some(u => u.status !== 'sold' && u.price && u.price <= ABX.max)) && (!ABX.rooms || p.units.some(u => +u.rooms >= ABX.rooms)));
   const c = AB.find(x => x.code === ABX.country);
-  host.innerHTML = `<div class="sec-head"><div><h2>פרויקטים ב${c.name}</h2><p class="lead">יזמים מפרסמים, אנחנו בודקים לפני שעולה. מחירים במטבע המקומי, ובשקלים להמחשה.</p></div></div>
+  host.innerHTML = `<div class="sec-head"><div><h2>פרויקטים ב${c.name}</h2><p class="lead">יזמים מפרסמים, אנחנו בודקים לפני שעולה. מחירים במטבע המקומי, ובשקלים לפי השער היציג.</p></div></div>
     ${all.length ? `<div class="car-bar">
       <label class="y-sel"><span>עיר</span><select id="abxCity"><option value="">הכול</option>${cities.map(x => `<option${ABX.city === x ? ' selected' : ''}>${escH(x)}</option>`).join('')}</select></label>
       <label class="y-sel"><span>עד מחיר</span><select id="abxMax"><option value="0">ללא הגבלה</option>${[100000, 150000, 200000, 300000, 500000].map(v => `<option value="${v}"${ABX.max === v ? ' selected' : ''}>${moneyIn(cur, v)}</option>`).join('')}</select></label>
@@ -103,7 +103,7 @@ function renderAbCmpBar() {
 }
 function openAbCompare() {
   const cs = ABX.cmp.map(k => AB.find(c => c.code === k));
-  const rows = [['אזורים', c => c.where], ['תקציב כניסה (המחשה)', c => `${c.cur}${c.budget[0]}K–${c.budget[1]}K`], ['תשואה ברוטו (המחשה)', c => c.yld], ['טיסה', c => c.fly], ['שפה', c => (AB_EXTRA[c.code] || {}).lang || '—'],
+  const rows = [['אזורים', c => c.where], ...(DEMO_MODE ? [['תקציב כניסה (המחשה)', c => `${c.cur}${c.budget[0]}K–${c.budget[1]}K`], ['תשואה ברוטו (המחשה)', c => c.yld]] : []), ['טיסה', c => c.fly], ['שפה', c => (AB_EXTRA[c.code] || {}).lang || '—'],
     ['מטבע', c => (AB_EXTRA[c.code] || {}).curc || '—'], ['מורכבות', c => '●'.repeat(c.cx) + '○'.repeat(3 - c.cx)], ['מתאים ל', c => c.goals.map(g => ({ yield: 'תשואה', holiday: 'נופש', move: 'מעבר' })[g]).join(', ')],
     ['יתרונות', c => c.pros.join(' · ')], ['חסרונות', c => c.cons.join(' · ')], ['פרויקטים באתר', c => abProjects(c.code).length || 'בקרוב']];
   openDlg('html', { wide: true, html: `<h3 id="dlgTitle">השוואת מדינות</h3><div class="cp-wrap"><table class="ucmp-table ab-cmp"><thead><tr><th></th>${cs.map(c => `<th>${c.name}</th>`).join('')}</tr></thead>

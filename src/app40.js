@@ -39,7 +39,7 @@ function oppScore(l) {
 function invChipHTML(l) {
   if (!INVM.on) return ''; const o = oppScore(l); if (!o) return '';
   const lv = o.score >= 70 ? 'low' : o.score >= 45 ? 'mid' : 'high';
-  return `<span class="pc-chip ${lv} opp-chip" title="ציון מחושב: פער מול עסקאות, תשואה משוערת${l.drop ? ', ירידת מחיר' : ''}. לא המלצה."><i class="ti ti-target-arrow"></i>הזדמנות ${o.score} · ${o.d.diff > 0 ? '+' : ''}${Math.round(o.d.diff * 100)}%${l.drop ? ` · ירד ${l.drop}%` : ''}</span>`;
+  return `<span class="pc-chip ${lv} opp-chip" title="ציון מחושב: פער מול עסקאות, תשואה משוערת${l.drop ? ', ירידת מחיר' : ''}. לא המלצה."><i class="ti ti-target-arrow"></i>הזדמנות ${o.score} · ${pctTxt(Math.round(o.d.diff * 100), true)}${l.drop ? ` · ירד ${pctTxt(l.drop)}` : ''}</span>`;
 }
 SORTS.opp = (a, b) => ((oppScore(b) || {}).score || 0) - ((oppScore(a) || {}).score || 0);
 function invModeUI() {

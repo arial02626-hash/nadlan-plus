@@ -23,8 +23,8 @@ function priceChipHTML(l) {
 }
 function priceCheckHTML(l) {
   const r = dealsFor(l); if (!r) return '';
-  const pct = Math.round(Math.abs(r.diff) * 100), v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
-  const say = r.lvl === 'mid' ? 'קרוב לממוצע' : `${pct}% ${r.diff < 0 ? 'מתחת' : 'מעל'} לממוצע`;
+  const pc = Math.round(Math.abs(r.diff) * 100), v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
+  const say = r.lvl === 'mid' ? 'קרוב לממוצע' : `${pctTxt(pc)} ${r.diff < 0 ? 'מתחת' : 'מעל'} לממוצע`;
   return `<div class="pc-box ${r.lvl}"><b><i class="ti ti-scale"></i> בדיקת מחיר: ${say}</b>
     <p class="sm">ממוצע מחירי העסקאות בשנה האחרונה ב${escH(r.where)}, ${r.rl}: <b class="num">${short(r.avg)}</b>. מחיר המודעה: <b class="num">${short(l.price)}</b>.</p>
     <p class="sm pc-src">מקור: <a href="https://www.nadlan.gov.il/" target="_blank" rel="noopener">מאגר מידע נדל״ן של רשות המסים</a>${v}. זו השוואה לממוצע ולא הערכת שמאי — גודל, קומה, מצב ונוף משנים את המחיר.</p></div>`;

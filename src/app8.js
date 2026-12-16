@@ -17,7 +17,7 @@ function route(id, smooth) {
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
-    document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? 'NexIL' : VIEWS[v] + ' | NexIL';
+    document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? HOME_TITLE : VIEWS[v] + ' | NexIL';
     curView = v;
     if (v === 'listings' && MAP.map) setTimeout(() => MAP.map.invalidateSize(), 60);
     $$(`[data-view="${v}"] .reveal`).forEach(r => r.classList.add('in'));
@@ -114,7 +114,7 @@ function initYield() {
   function table() {
     const rows = Y_CITIES.map((c, i) => { const d = cityData(c); return { i, c, y: d.Y[10], p5: d.P[10] / d.P[5] - 1, r5: d.R[10] / d.R[5] - 1 }; }).sort((a, b) => b.y - a.y);
     $('#yTable').innerHTML = `<thead><tr><th>עיר</th><th>מחיר למ״ר</th><th>שכ״ד למ״ר לחודש</th><th>תשואה ברוטו</th><th>מחירים, 5 שנים</th><th>שכירות, 5 שנים</th></tr></thead><tbody>` +
-      rows.map(r => `<tr data-i="${r.i}"${r.i === +sel.value ? ' class="on"' : ''}><td><button type="button" class="link-btn">${r.c.name}</button></td><td class="num">₪${nf.format(r.c.p)}</td><td class="num">₪${r.c.r}</td><td class="num"><b>${pct(r.y, 2)}</b></td><td class="num">+${pct(r.p5 * 100, 0)}</td><td class="num">+${pct(r.r5 * 100, 0)}</td></tr>`).join('') + '</tbody>';
+      rows.map(r => `<tr data-i="${r.i}"${r.i === +sel.value ? ' class="on"' : ''}><td><button type="button" class="link-btn">${r.c.name}</button></td><td class="num">${fmtPrice(r.c.p)}</td><td class="num">₪${r.c.r}</td><td class="num"><b>${pct(r.y, 2)}</b></td><td class="num">+${pct(r.p5 * 100, 0)}</td><td class="num">+${pct(r.r5 * 100, 0)}</td></tr>`).join('') + '</tbody>';
   }
   $('#yTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) { sel.value = tr.dataset.i; onCity(); } });
   // העסקה שלכם
@@ -128,7 +128,7 @@ function initYield() {
     $('#ydOut').innerHTML = `
       <div><span>תשואה ברוטו</span><b class="num">${P ? pct(R * 12 / P * 100, 2) : '—'}</b></div>
       <div class="hl"><span>תשואה נטו</span><b class="num">${inv ? pct(net / inv * 100, 2) : '—'}</b></div>
-      <div><span>נשאר בכיס בחודש</span><b class="num">₪${nf.format(Math.round(net / 12))}</b></div>
+      <div><span>נשאר בכיס בחודש</span><b class="num">${fmtPrice(Math.round(net / 12))}</b></div>
       <div><span>שנים להחזר ההשקעה משכירות</span><b class="num">${net > 0 ? (inv / net).toFixed(0) : '—'}</b></div>`;
     future();
   }
@@ -262,7 +262,7 @@ function initAbroad() {
     $('#axOut').innerHTML = `<div><span>תשואה ברוטו</span><b class="num">${P ? pct(gross / P * 100) : '—'}</b></div>
       <div class="hl"><span>תשואה נטו</span><b class="num">${inv ? pct(net / inv * 100) : '—'}</b></div>
       <div><span>בחודש, במטבע מקומי</span><b class="num">${sym}${nf.format(Math.round(net / 12))}</b></div>
-      <div><span>בחודש, בשקלים</span><b class="num">₪${nf.format(Math.round(net / 12 * rate))}</b><small>אם המטבע יירד 10%: ₪${nf.format(Math.round(net / 12 * rate * .9))}</small></div>
+      <div><span>בחודש, בשקלים</span><b class="num">${fmtPrice(Math.round(net / 12 * rate))}</b><small>אם המטבע יירד 10%: ${fmtPrice(Math.round(net / 12 * rate * .9))}</small></div>
       <div><span>השקעה כוללת בשקלים</span><b class="num">${short(Math.round(inv * rate / 1000) * 1000)}</b></div>`;
   };
   $$('.ab-calc input, .ab-calc select').forEach(i => i.addEventListener('input', calc));

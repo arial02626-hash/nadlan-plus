@@ -27,11 +27,11 @@ function investCardHTML(l) {
   const d = typeof dealsFor === 'function' ? dealsFor(l) : null, rl = r.rk === 'all' ? 'כל הדירות' : r.rk === '5' ? '5 חדרים ומעלה' : r.rk + ' חדרים';
   const v = DEALS.data.version ? ' (נכון ל-' + escH(DEALS.data.version.replace(/-/g, '.')) + ')' : '';
   return `<details class="tc-box inv-box" data-inv-price="${l.price}" data-inv-rent="${r.rent}" data-inv-city="${escH(l.city)}" data-inv-street="${escH(l.street || '')}">
-    <summary><i class="ti ti-chart-line"></i> כרטיס השקעה <b class="num">${r.yLo.toFixed(1)}%–${r.yHi.toFixed(1)}%</b></summary>
+    <summary><i class="ti ti-chart-line"></i> כרטיס השקעה <b class="num">${pctTxt(r.yLo.toFixed(1))}–${pctTxt(r.yHi.toFixed(1))}</b></summary>
     <dl class="tc-out">
-      <div><dt>שכר דירה ממוצע (${escH(r.where)}, ${rl})</dt><dd class="num">₪${nf.format(r.rent)} לחודש</dd></div>
-      <div><dt>תשואה ברוטו משוערת (±10% בשכירות)</dt><dd class="num">${r.yLo.toFixed(1)}%–${r.yHi.toFixed(1)}%</dd></div>
-      ${d ? `<div><dt>פער מחיר מול עסקאות (${escH(d.where)})</dt><dd class="num">${d.diff > 0 ? '+' : ''}${Math.round(d.diff * 100)}%</dd></div>` : ''}
+      <div><dt>שכר דירה ממוצע (${escH(r.where)}, ${rl})</dt><dd class="num">${fmtPrice(r.rent)} לחודש</dd></div>
+      <div><dt>תשואה ברוטו משוערת (±10% בשכירות)</dt><dd class="num">${pctTxt(r.yLo.toFixed(1))}–${pctTxt(r.yHi.toFixed(1))}</dd></div>
+      ${d ? `<div><dt>פער מחיר מול עסקאות (${escH(d.where)})</dt><dd class="num">${pctTxt(Math.round(d.diff * 100), true)}</dd></div>` : ''}
     </dl>
     <div class="inv-ur"><button type="button" class="btn ghost sm" data-inv-ur><i class="ti ti-building-community"></i> בדיקת התחדשות עירונית באזור</button><div class="inv-ur-out" aria-live="polite"></div></div>
     <h4 class="inv-h">מה אם? עליית ערך בעוד <input type="number" min="1" max="30" value="10" data-inv="yrs" class="inv-yrs" inputmode="numeric" aria-label="מספר שנים"> שנים</h4>
@@ -57,7 +57,7 @@ function invCalc(b) {
   const price = +b.dataset.invPrice, rent = +b.dataset.invRent, q = k => $(`[data-inv="${k}"]`, b), n = Math.min(30, Math.max(1, +q('yrs').value || 10));
   const rows = [['פסימי', +q('g0').value || 0], ['בסיס', +q('g1').value || 0], ['אופטימי', +q('g2').value || 0]].map(([t, g]) => {
     const val = price * (1 + g / 100) ** n, rents = rent * 12 * n, gain = val - price + rents;
-    return `<div class="inv-row"><b>${t}</b><span>שווי <span class="num">₪${nf.format(Math.round(val / 1000) * 1000)}</span></span><span>שכירות מצטברת <span class="num">₪${nf.format(Math.round(rents / 1000) * 1000)}</span></span><span>רווח ברוטו <span class="num">${Math.round(gain / price * 100)}%</span></span></div>`;
+    return `<div class="inv-row"><b>${t}</b><span>שווי <span class="num">${fmtPrice(Math.round(val / 1000) * 1000)}</span></span><span>שכירות מצטברת <span class="num">${fmtPrice(Math.round(rents / 1000) * 1000)}</span></span><span>רווח ברוטו <span class="num">${Math.round(gain / price * 100)}%</span></span></div>`;
   });
   $('.inv-sc', b).innerHTML = rows.join('');
 }

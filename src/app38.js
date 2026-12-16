@@ -34,10 +34,10 @@ function tcCalc(box) {
   const tax = com ? Math.round(price * 0.06) : purchaseTax(price, TC.who);
   const law = Math.round(price * v('law') / 100 * (1 + VAT)), broker = Math.round(price * v('broker') / 100 * (1 + VAT));
   const fees = Math.round(v('fees')), extra = Math.round(v('extra')), total = price + tax + law + broker + fees + extra;
-  const row = (t, n) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(n)}</dd></div>`;
+  const row = (t, n) => `<div><dt>${t}</dt><dd class="num">${fmtPrice(n)}</dd></div>`;
   $('.tc-out', box).innerHTML = row('מחיר הנכס', price) + row('מס רכישה', tax) + row('עורך דין', law) + (broker ? row('תיווך', broker) : '') + row('שמאות ומשכנתא', fees) + (extra ? row('הוצאות נוספות', extra) : '')
-    + `<div class="tc-total"><dt>סה״כ תקציב נדרש בפועל</dt><dd class="num">₪${nf.format(total)}</dd></div>`;
-  $('.tc-total-s', box).textContent = '₪' + nf.format(total);
+    + `<div class="tc-total"><dt>סה״כ תקציב נדרש בפועל</dt><dd class="num">${fmtPrice(total)}</dd></div>`;
+  $('.tc-total-s', box).textContent = fmtPrice(total);
 }
 
 // רכב: עלות אחזקה שנתית
@@ -60,9 +60,9 @@ function ccCalc(box) {
   const fuel = v('unit') ? Math.round(ev ? v('km') / 100 * v('use') * v('unit') : v('km') / Math.max(v('use'), 1) * v('unit')) : 0;
   const parts = [['דלק / חשמל', fuel], ['אגרת רישוי', v('lic')], ['ביטוח', v('ins')], ['טיפולים', v('svc')]].filter(p => p[1] > 0);
   const total = parts.reduce((s, p) => s + p[1], 0);
-  $('.tc-out', box).innerHTML = parts.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">₪${nf.format(Math.round(n))}</dd></div>`).join('')
-    + (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ₪${nf.format(Math.round(total / 12))} לחודש)</dt><dd class="num">₪${nf.format(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
-  $('.tc-total-s', box).textContent = total ? '₪' + nf.format(Math.round(total)) : '';
+  $('.tc-out', box).innerHTML = parts.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">${fmtPrice(Math.round(n))}</dd></div>`).join('')
+    + (total ? `<div class="tc-total"><dt>סה״כ בשנה (בערך ${fmtPrice(Math.round(total / 12))} לחודש)</dt><dd class="num">${fmtPrice(Math.round(total))}</dd></div>` : '<p class="sm">ממלאים מחיר לליטר (או לקוט״ש) ושאר הסכומים כדי לראות סה״כ.</p>');
+  $('.tc-total-s', box).textContent = total ? fmtPrice(Math.round(total)) : '';
 }
 document.addEventListener('input', e => { const b = e.target.closest('.tc-box'); if (!b || b.classList.contains('inv-box')) return; b.classList.contains('car-tc') ? ccCalc(b) : tcCalc(b); });
 document.addEventListener('click', e => {

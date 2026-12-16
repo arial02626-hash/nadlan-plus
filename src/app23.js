@@ -156,7 +156,7 @@ function openUnitLead(u) {
   openDlg('html', { html: `<h3 id="dlgTitle">התעניינות: ${unitTitle(u)}</h3><p class="tv-sub">${escH(p.name)}. הפרטים יועברו ליזם${p.sample ? ' (בפרויקט לדוגמה — לא נשלח לאף יזם)' : ''}.</p>
     <form id="unitLeadForm" class="adv-form" novalidate><label>שם *<input name="name" required maxlength="80" autocomplete="name"></label>
       <label>טלפון *<input name="phone" type="tel" required inputmode="tel" dir="ltr" maxlength="30" autocomplete="tel"></label><label>הודעה<textarea name="msg" rows="3" maxlength="1000"></textarea></label>${HONEY}
-      <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+      <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
       <div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שליחה</button></form>`,
     after() {
       const f = $('#unitLeadForm'), valid = bindValidation(f), opened = Date.now();

@@ -24,7 +24,7 @@ const LEGAL = {
     + '<h4>מה עשינו</h4><ul><li>ניווט מלא במקלדת, קישור "דלג לתוכן", ומסגרת בולטת שמסמנת איפה נמצאים. Esc סוגר חלונות.</li><li>שמות לכל הכפתורים והאייקונים, תוויות לכל שדה, והודעות שגיאה בעברית.</li><li>ניגודיות צבעים לפי התקן, ותמונות להמחשה מסומנות כדקורטיביות.</li><li>תפריט נגישות (הכפתור הצף): הגדלת טקסט, ניגודיות גבוהה, הדגשת קישורים, עצירת אנימציות. האתר מכבד גם את הגדרת "הפחתת תנועה" במכשיר.</li></ul>'
     + '<h4>מה עדיין לא נגיש במלואו</h4><ul><li><b>סיורים וירטואליים והדמיות תלת־ממד:</b> אפשר להסתובב במקלדת, אבל התוכן לא מתואר לקורא מסך. כל פרטי הנכס מופיעים בכתב בעמוד הנכס, ואפשר לבקש תיאור מילולי דרך "שאלה על הנכס".</li><li><b>סימון תוכנית דירה:</b> דורש עכבר או מגע. אפשר לשלוח לנו את התוכנית ונכין את ההדמיה.</li><li><b>המפה:</b> כל הנכסים שבה מופיעים גם ברשימה.</li><li><b>סיורים משירותים חיצוניים:</b> הנגישות באחריות השירות החיצוני.</li></ul>'
     + '<p>עדיין לא נעשו בדיקה עם קוראי מסך וסקר של מורשה נגישות. נעדכן את ההצהרה לאחר הסקר, ולפחות פעם בשנה.</p>'
-    + '<h4>נתקלתם בבעיה?</h4><p>כתבו לנו דרך <a href="#" data-open="contact">טופס יצירת הקשר</a> וציינו באיזה עמוד, מה ניסיתם לעשות ובאיזה מכשיר. פרטי רכז הנגישות (שם, טלפון, מייל וכתובת) יפורסמו כאן לפני פתיחת האתר לציבור.</p><p style="color:var(--muted);font-size:.85rem">עדכון אחרון: 2 בדצמבר 2026</p>']
+    + '<h4>נתקלתם בבעיה?</h4><p>כתבו לנו דרך <a href="?open=contact" data-open="contact">טופס יצירת הקשר</a> וציינו באיזה עמוד, מה ניסיתם לעשות ובאיזה מכשיר. פרטי רכז הנגישות (שם, טלפון, מייל וכתובת) יפורסמו כאן לפני פתיחת האתר לציבור.</p><p style="color:var(--muted);font-size:.85rem">עדכון אחרון: 2 בדצמבר 2026</p>']
 };
 /* ----- שליחת טפסים -----
    CONFIG.formEndpoint ריק = מצב הדגמה (נשמר רק בדפדפן). אחרת: כתובת Formspree (https://formspree.io/f/xxxx) או רק המזהה.
@@ -89,7 +89,7 @@ function fieldHTML(f) {
 function formHTML(type, intro) {
   const c = FORMS[type];
   return `<form id="leadForm" novalidate>${c.fields.map(fieldHTML).join('')}${HONEY}
-    <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="#" data-legal="terms">התקנון</a> ואת <a href="#" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
+    <label class="chk"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>
     ${c.mk ? '<label class="chk"><input type="checkbox" name="marketing"><span>אשמח לקבל עדכונים והצעות במייל (אפשר לבטל בכל עת)</span></label>' : ''}
     <div class="form-err" role="alert" hidden></div>
     <button class="btn btn-primary btn-lg" type="submit">${c.submit}</button></form>`;
@@ -143,17 +143,17 @@ function listingHTML(l) {
   let insight;
   if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
     const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
+    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
     if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
     if (l.mode === 'buy' && typeof offerBtnHTML === 'function') insight += offerBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`, l.price);
   } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
     insight = `<div class="kv"><div><span>תחום העסק</span><b>${escH(kindOf(l))}</b></div><div><span>מחיר מבוקש</span><b class="num">${money(l)}</b></div><div><span>לפני קנייה</span><b>בודקים דוחות כספיים, חוזה שכירות ורישיון עסק</b></div></div>`;
   } else if (rent) {
     const same = LISTINGS.filter(x => x.mode === l.mode && x.sub === l.sub && x.id !== l.id && x.city === l.city), lo = Math.round(l.price * .9 / 100) * 100, hi = Math.round(l.price * 1.12 / 100) * 100;
-    insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">₪${nf.format(lo)}–₪${nf.format(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
+    insight = `<div class="kv"><div><span>שכירות דומה באזור (דוגמה)</span><b class="num">${fmtPrice(lo)}–${fmtPrice(hi)}</b></div><div><span>מחיר למ״ר</span><b class="num">₪${Math.round(l.price / l.sqm)}</b></div>${same.length ? `<div><span>עוד נכסים להשכרה בעיר</span><b>${same.length}</b></div>` : ''}</div>`;
   } else {
     const yl = 3.1 + (l.demand % 10) / 10, rentEst = Math.round(l.price * yl / 100 / 12 / 100) * 100;
-    insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">₪${nf.format(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
+    insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">${fmtPrice(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
   }
   const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
   return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
@@ -209,7 +209,7 @@ function initUI() {
     if (t.closest('[data-back]')) { if (prevView) { const p = prevView; view = null; openDlg(p.type, p.data); } else closeDlg(); return; }
     const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); openDlg('legal', { k: lg.dataset.legal }); return; }
     const card = t.closest('.card[data-id]'); if (card) { openListing(card.dataset.id); return; }
-    const op = t.closest('[data-open]'); if (op) { if (op.getAttribute('href') === '#') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
+    const op = t.closest('[data-open]'); if (op) { if (op.tagName === 'A') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
     const md = t.closest('[data-mode]');
     if (md && !md.closest('#modeTabs')) { setMode(md.dataset.mode); closeNav(); if (md.tagName === 'BUTTON') goTo('listings'); return; }
     const sc = t.closest('[data-scroll]'); if (sc) { e.preventDefault(); goTo(sc.dataset.scroll); return; }
@@ -238,7 +238,7 @@ function initUI() {
 
 /* ---------- הפעלה ---------- */
 function init() {
-  if (!CONFIG.demoMode) $('#demoBar').remove();
+  applyDemoMode();   // חבילה 3ג: דגל אחד (app46)
   initTheme(); initCities(); initSearch(); renderAll(); initInsights(); initArticles(); initUI();
   if (typeof initExtras === 'function') initExtras();
   initV3(); initV4(); initV5();

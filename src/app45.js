@@ -101,7 +101,7 @@ async function pubPreview(f) {
     tags = $$('[name=tags]:checked', f).map(i => i.value);
     box.dataset.rent = rent ? '1' : '';
   }
-  const pTxt = !price ? '—' : box.dataset.rent ? `₪${nf.format(price)} לחודש` : short(price);
+  const pTxt = !price ? '—' : box.dataset.rent ? `${fmtPrice(price)} לחודש` : short(price);
   box.innerHTML = `<span class="pub-pv-lab">כך תיראה המודעה</span><div class="pub-pv">${ph ? `<img src="${escH(ph)}" alt="">` : `<div class="pub-pv-noph"><i class="ti ${PUB.kind === 'car' ? 'ti-car' : 'ti-photo'}"></i></div>`}
     <div><b class="pub-pv-price">${pTxt}</b><b>${escH(title)}</b><span>${escH(sub || '')}</span><small>${meta.map(escH).join(' · ')}</small>
     ${tags.length ? `<div class="pub-pv-tags">${tags.slice(0, 5).map(tagHTML).join('')}</div>` : ''}</div></div>`;
@@ -111,7 +111,7 @@ async function pubPreview(f) {
 function pubPpm(f) {
   const out = $('.pub-ppm', f); if (!out) return;
   const upd = () => { const p = +f.price.value, s = +f.sqm.value, m = (f.querySelector('[name=mode]:checked') || {}).value, rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent');
-    out.textContent = p > 0 && s > 0 ? `₪${nf.format(Math.round(p / s))} ${rent ? 'למ״ר לחודש' : 'למ״ר'} (לפי ${nf.format(s)} מ״ר)` : s > 0 ? '' : 'אם תמלאו שטח בשלב "פרטים", נחשב כאן מחיר למ״ר.'; };
+    out.textContent = p > 0 && s > 0 ? `${fmtPrice(Math.round(p / s))} ${rent ? 'למ״ר לחודש' : 'למ״ר'} (לפי ${nf.format(s)} מ״ר)` : s > 0 ? '' : 'אם תמלאו שטח בשלב "פרטים", נחשב כאן מחיר למ״ר.'; };
   f.addEventListener('input', e => { if (['price', 'sqm'].includes(e.target.name)) upd(); }); f.addEventListener('change', upd); upd();
 }
 

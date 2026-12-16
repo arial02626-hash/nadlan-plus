@@ -234,10 +234,12 @@ const Live = {
   async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async uploadPhotos(files) {
     const out = [];
-    for (const f of files) {
-      const ext = f.type === 'image/webp' ? 'webp' : 'jpg', path = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
-      const { error } = await this.sb.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: false }); if (error) throw error;
-      out.push(this.sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
+    for (const f of files) {   // חבילה 4: שלושה גדלים (1600 / 800 / 400). הראשי נשמר במודעה, הקטנים לפי השם (_h-800 / _h-400)
+      const ext = f.type === 'image/webp' ? 'webp' : 'jpg', base = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}_h`;
+      const put = async (p, b) => { const { error } = await this.sb.storage.from('listing-photos').upload(p, b, { contentType: b.type || f.type, upsert: false }); if (error) throw error; };
+      await put(`${base}.${ext}`, f);
+      try { const bm = await toBitmap(f); for (const w of [800, 400]) { const b = await encode(bm, w); await put(`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b); } if (bm.close) bm.close(); } catch (e) { console.warn('גדלים קטנים', e); }
+      out.push(this.sb.storage.from('listing-photos').getPublicUrl(`${base}.${ext}`).data.publicUrl);
     }
     return out;
   },
@@ -250,7 +252,7 @@ const Live = {
   _files(r) { return r ? [...(r.photos || []), r.video, r.plan].filter(Boolean) : []; },
   async _rmFiles(urls) {
     const by = {};
-    urls.forEach(u => { const m = /\/storage\/v1\/object\/public\/(listing-photos|listing-videos)\/([^?#]+)/.exec(String(u)); if (m) (by[m[1]] = by[m[1]] || []).push(decodeURIComponent(m[2])); });
+    urls.flatMap(phAll).forEach(u => { const m = /\/storage\/v1\/object\/public\/(listing-photos|listing-videos)\/([^?#]+)/.exec(String(u)); if (m) (by[m[1]] = by[m[1]] || []).push(decodeURIComponent(m[2])); });
     for (const [b, paths] of Object.entries(by)) { try { const { error } = await this.sb.storage.from(b).remove(paths); if (error) console.warn('ניקוי אחסון', error); } catch (e) { console.warn('ניקוי אחסון', e); } }
   },
   async _oldRow(table, id) { if (!id) return null; const { data } = await this.sb.from(table).select('*').eq('id', id).maybeSingle(); return data || null; },

@@ -66,7 +66,7 @@ function carArt(c, big) {
 function carCardHTML(c) {
   const [lab, hot] = dateLabel(c.days);
   return `<article class="card car-card${c.premium ? ' prem' : ''}" data-car="${c.id}" tabindex="0" role="button" aria-label="${escH(c.make)} ${escH(c.model)} ${c.year} — ${fmtPrice(c.price)}">
-    <div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? `<img src="${escH(c.photos[0])}" alt="" loading="lazy">` : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
+    <div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? phImg(c.photos[0], 'card') : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
     <div class="car-body"><h3>${escH(c.make)} ${escH(c.model)}</h3>
       <div class="car-facts"><span>${c.year}</span><span>${handTxt(c.hand)}</span><span>${kmF(c.km)}</span></div>
       <div class="car-foot"><b class="num">${fmtPrice(c.price)}</b><small>${escH(c.city)} · ${escH(c.fuel)}</small></div></div></article>`;
@@ -84,8 +84,8 @@ function renderCars() {
 }
 function carGallery(c) {   // תמונות אמיתיות של מודעת משתמש, או איור לרכב לדוגמה
   if (!(c.photos && c.photos.length)) return `<div class="car-dlg-art">${carArt(c, true)}<span class="car-ill">${c.user ? 'איור להמחשה — המפרסם לא הוסיף תמונות' : 'איור להמחשה · רכב לדוגמה'}</span></div>`;
-  return `<div class="car-gal"><img class="car-gal-main" src="${escH(c.photos[0])}" alt="${escH(c.make)} ${escH(c.model)}">
-    ${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<button type="button" data-car-ph="${i}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''}><img src="${escH(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="car-gal"><img class="car-gal-main" src="${escH(c.photos[0])}" alt="${escH(c.make)} ${escH(c.model)}" decoding="async" fetchpriority="high">
+    ${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<button type="button" data-car-ph="${i}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''} data-full="${escH(p)}"><img src="${escH(phUrl(p, 400))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}${vidHTML(c)}</div>`;
 }
 function openCar(id) {
   const c = CAR_LISTINGS.find(x => x.id === id); if (!c) return;
@@ -220,7 +220,7 @@ function initCars() {
   // כפתורים בחלון של רכב (החלון מחוץ ל-#cars)
   document.addEventListener('click', e => {
     const pl = e.target.closest('[data-car-plate]'); if (pl) { pl.disabled = true; plateLookup(pl.dataset.carPlate, $('#carPlateOut'), CAR_LISTINGS.find(c => c.plate === pl.dataset.carPlate)); return; }
-    const cp = e.target.closest('[data-car-ph]'); if (cp) { const g = cp.closest('.car-gal'); $('.car-gal-main', g).src = $('img', cp).src; $$('[data-car-ph]', g).forEach(b => b.toggleAttribute('aria-current', b === cp)); return; }
+    const cp = e.target.closest('[data-car-ph]'); if (cp) { const g = cp.closest('.car-gal'); $('.car-gal-main', g).src = cp.dataset.full || $('img', cp).src; $$('[data-car-ph]', g).forEach(b => b.toggleAttribute('aria-current', b === cp)); return; }
     const l = e.target.closest('[data-car-lead]'); if (l) { openCarLead(CAR_LISTINGS.find(c => c.id === l.dataset.carLead), 'car'); return; }
     const f = e.target.closest('[data-car-fin]'); if (f) {
       const c = CAR_LISTINGS.find(x => x.id === f.dataset.carFin); $('[data-close]')?.click();

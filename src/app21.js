@@ -53,7 +53,7 @@ function reelMedia(it, i) {
   if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}" muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : 'סרטון של הנכס'}"></video>`;
   if (car && !(l.photos && l.photos.length)) return `<div class="reel-car">${carArt(l, true)}</div>`;
   const ph = (l.photos && l.photos.length ? l.photos : [listingPhoto(l)]).slice(0, 6);
-  return `<div class="reel-phs">${ph.map((p, k) => `<img src="${k === 0 && i < 2 ? escH(p) : ''}" data-src="${escH(p)}" alt="" class="${k === 0 ? 'on' : ''}" ${k ? 'aria-hidden="true"' : ''}>`).join('')}</div>
+  return `<div class="reel-phs">${ph.map((p, k) => `<img src="${k === 0 && i < 2 ? escH(phUrl(p, 800)) : ''}" data-src="${escH(phUrl(p, 800))}" alt="" class="${k === 0 ? 'on' : ''}" ${k ? 'aria-hidden="true"' : ''}>`).join('')}</div>
     ${ph.length > 1 ? `<div class="reel-dots" aria-hidden="true">${ph.map((_, k) => `<i class="${k === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}`;
 }
 function reelInfo(it) {

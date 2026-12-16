@@ -1935,3 +1935,5 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .no-data{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;color:var(--ink-3)}
 .no-data .ti{font-size:1.3rem;color:var(--brand)}
 .search-card > .adv:not(.open){padding-block:0;border-color:transparent;background:transparent}
+.ld-th{margin-top:-4px}
+.ld-vid{margin:0}.ld-vid video{width:100%;aspect-ratio:16/9;border-radius:18px;background:#000;display:block}

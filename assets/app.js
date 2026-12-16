@@ -184,7 +184,9 @@ function initCities() {
 const host = $('#heroPhotos'), dots = $('#cityDots'), nameEl = $('#cityName'), credEl = $('#heroCredit');
 const items = CONFIG.cities, els = [];
 function load(i) {                         // טוען תמונה רק כשצריך. אם נכשל, נשאר הציור כרקע
-const c = items[i], el = els[i]; if (!c.image || el.dataset.loaded) return; el.dataset.loaded = '1';
+const c = items[i], el = els[i]; if (!c.image || el.dataset.loaded) return;
+if (!host.offsetParent || viewOf(location.hash.slice(1)) !== 'home') { if (!load.wait) { load.wait = 1; addEventListener('hashchange', () => setTimeout(() => { if (host.offsetParent) { load(cur); load((cur + 1) % items.length); } }, 60)); } return; }   // חבילה 4: לא טוענים את תמונות הרקע כשדף הבית לא מוצג
+el.dataset.loaded = '1';
 const img = new Image(); img.alt = ''; img.decoding = 'async'; img.sizes = '100vw'; img.srcset = imgSet(c.image); img.src = imgURL(c.image, 1400);
 img.style.objectPosition = c.pos || '50% 50%';
 if (i === 0) img.fetchPriority = 'high';
@@ -313,7 +315,7 @@ s += `<g fill="${p[2]}" opacity=".45">${bg.join('')}</g>`;
 const mw = nonRes(l.mode) ? 92 : 78, mh = nonRes(l.mode) ? 130 : 108, mx = 120 + r() * 40 - mw / 2 + 24;
 s += `<g><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="${p[3]}"/><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}" rx="5" fill="url(#w${id})" opacity=".85"/><rect x="${(mx + mw / 2 - 8).toFixed(0)}" y="150" width="16" height="22" rx="3" fill="#fff" opacity=".9"/></g>`;
 s += `<rect y="172" width="320" height="28" fill="${p[2]}" opacity=".55"/><rect y="172" width="320" height="3" fill="#fff" opacity=".6"/></svg>`;
-if (l.photos && l.photos.length) return s + `<img class="lp" src="${escH(l.photos[0])}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;   // צילום אמיתי של המפרסם
+if (l.photos && l.photos.length) return s + phImg(l.photos[0], ctx === 'd' ? 'main' : 'card', 'lp');   // צילום אמיתי של המפרסם
 const ph = listingPhoto(l);                  // צילום להמחשה. אם לא נטען, נשאר האיור
 return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : s;
 }
@@ -615,7 +617,7 @@ insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכי
 const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
 return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
 <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
-<div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>
+<div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>${phThumbs(l.photos)}${vidHTML(l)}
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(tagHTML).join('')}</div>
@@ -1548,7 +1550,7 @@ const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.get
 return new Promise(res => cv.toBlob(b => {
 if (b && b.type === 'image/webp') return res(b);
 cv.toBlob(res, 'image/jpeg', .85);
-}, 'image/webp', .82));
+}, 'image/webp', .85));
 }
 async function compressPano(file) {
 const bm = await toBitmap(file), w = bm.width, h = bm.height;
@@ -3163,10 +3165,12 @@ async saveProfile(p) { const { data, error } = await this.sb.from('profiles').up
 async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async uploadPhotos(files) {
 const out = [];
-for (const f of files) {
-const ext = f.type === 'image/webp' ? 'webp' : 'jpg', path = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
-const { error } = await this.sb.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: false }); if (error) throw error;
-out.push(this.sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
+for (const f of files) {   // חבילה 4: שלושה גדלים (1600 / 800 / 400). הראשי נשמר במודעה, הקטנים לפי השם (_h-800 / _h-400)
+const ext = f.type === 'image/webp' ? 'webp' : 'jpg', base = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}_h`;
+const put = async (p, b) => { const { error } = await this.sb.storage.from('listing-photos').upload(p, b, { contentType: b.type || f.type, upsert: false }); if (error) throw error; };
+await put(`${base}.${ext}`, f);
+try { const bm = await toBitmap(f); for (const w of [800, 400]) { const b = await encode(bm, w); await put(`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b); } if (bm.close) bm.close(); } catch (e) { console.warn('גדלים קטנים', e); }
+out.push(this.sb.storage.from('listing-photos').getPublicUrl(`${base}.${ext}`).data.publicUrl);
 }
 return out;
 },
@@ -3178,7 +3182,7 @@ return this.sb.storage.from('listing-videos').getPublicUrl(path).data.publicUrl;
 _files(r) { return r ? [...(r.photos || []), r.video, r.plan].filter(Boolean) : []; },
 async _rmFiles(urls) {
 const by = {};
-urls.forEach(u => { const m = /\/storage\/v1\/object\/public\/(listing-photos|listing-videos)\/([^?#]+)/.exec(String(u)); if (m) (by[m[1]] = by[m[1]] || []).push(decodeURIComponent(m[2])); });
+urls.flatMap(phAll).forEach(u => { const m = /\/storage\/v1\/object\/public\/(listing-photos|listing-videos)\/([^?#]+)/.exec(String(u)); if (m) (by[m[1]] = by[m[1]] || []).push(decodeURIComponent(m[2])); });
 for (const [b, paths] of Object.entries(by)) { try { const { error } = await this.sb.storage.from(b).remove(paths); if (error) console.warn('ניקוי אחסון', error); } catch (e) { console.warn('ניקוי אחסון', e); } }
 },
 async _oldRow(table, id) { if (!id) return null; const { data } = await this.sb.from(table).select('*').eq('id', id).maybeSingle(); return data || null; },
@@ -3759,7 +3763,7 @@ ${c.body === 'ev' ? '<path d="M178 104 l-8 14 h8 l-4 12 l12 -16 h-8 l4 -10 z" st
 function carCardHTML(c) {
 const [lab, hot] = dateLabel(c.days);
 return `<article class="card car-card${c.premium ? ' prem' : ''}" data-car="${c.id}" tabindex="0" role="button" aria-label="${escH(c.make)} ${escH(c.model)} ${c.year} — ${fmtPrice(c.price)}">
-<div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? `<img src="${escH(c.photos[0])}" alt="" loading="lazy">` : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
+<div class="car-art${c.photos && c.photos.length ? ' has-ph' : ''}">${c.photos && c.photos.length ? phImg(c.photos[0], 'card') : carArt(c)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${c.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}${c.photos && c.photos.length ? '' : '<span class="car-ill">איור להמחשה</span>'}${shrBtn('c', c.id, 'shr car-shr')}</div>
 <div class="car-body"><h3>${escH(c.make)} ${escH(c.model)}</h3>
 <div class="car-facts"><span>${c.year}</span><span>${handTxt(c.hand)}</span><span>${kmF(c.km)}</span></div>
 <div class="car-foot"><b class="num">${fmtPrice(c.price)}</b><small>${escH(c.city)} · ${escH(c.fuel)}</small></div></div></article>`;
@@ -3777,8 +3781,8 @@ g.innerHTML = l.length ? l.map(carCardHTML).join('') : '<p class="empty">לא נ
 }
 function carGallery(c) {   // תמונות אמיתיות של מודעת משתמש, או איור לרכב לדוגמה
 if (!(c.photos && c.photos.length)) return `<div class="car-dlg-art">${carArt(c, true)}<span class="car-ill">${c.user ? 'איור להמחשה — המפרסם לא הוסיף תמונות' : 'איור להמחשה · רכב לדוגמה'}</span></div>`;
-return `<div class="car-gal"><img class="car-gal-main" src="${escH(c.photos[0])}" alt="${escH(c.make)} ${escH(c.model)}">
-${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<button type="button" data-car-ph="${i}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''}><img src="${escH(p)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>`;
+return `<div class="car-gal"><img class="car-gal-main" src="${escH(c.photos[0])}" alt="${escH(c.make)} ${escH(c.model)}" decoding="async" fetchpriority="high">
+${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<button type="button" data-car-ph="${i}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''} data-full="${escH(p)}"><img src="${escH(phUrl(p, 400))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}${vidHTML(c)}</div>`;
 }
 function openCar(id) {
 const c = CAR_LISTINGS.find(x => x.id === id); if (!c) return;
@@ -3902,7 +3906,7 @@ $$('#carVal input').forEach(i => i.addEventListener('input', calcValue));
 $('#plateForm').addEventListener('submit', e => { e.preventDefault(); plateLookup($('#plateNo').value); });
 document.addEventListener('click', e => {
 const pl = e.target.closest('[data-car-plate]'); if (pl) { pl.disabled = true; plateLookup(pl.dataset.carPlate, $('#carPlateOut'), CAR_LISTINGS.find(c => c.plate === pl.dataset.carPlate)); return; }
-const cp = e.target.closest('[data-car-ph]'); if (cp) { const g = cp.closest('.car-gal'); $('.car-gal-main', g).src = $('img', cp).src; $$('[data-car-ph]', g).forEach(b => b.toggleAttribute('aria-current', b === cp)); return; }
+const cp = e.target.closest('[data-car-ph]'); if (cp) { const g = cp.closest('.car-gal'); $('.car-gal-main', g).src = cp.dataset.full || $('img', cp).src; $$('[data-car-ph]', g).forEach(b => b.toggleAttribute('aria-current', b === cp)); return; }
 const l = e.target.closest('[data-car-lead]'); if (l) { openCarLead(CAR_LISTINGS.find(c => c.id === l.dataset.carLead), 'car'); return; }
 const f = e.target.closest('[data-car-fin]'); if (f) {
 const c = CAR_LISTINGS.find(x => x.id === f.dataset.carFin); $('[data-close]')?.click();
@@ -3955,7 +3959,7 @@ const car = it.kind === 'car', l = car ? it.c : it.l;
 if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}" muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : 'סרטון של הנכס'}"></video>`;
 if (car && !(l.photos && l.photos.length)) return `<div class="reel-car">${carArt(l, true)}</div>`;
 const ph = (l.photos && l.photos.length ? l.photos : [listingPhoto(l)]).slice(0, 6);
-return `<div class="reel-phs">${ph.map((p, k) => `<img src="${k === 0 && i < 2 ? escH(p) : ''}" data-src="${escH(p)}" alt="" class="${k === 0 ? 'on' : ''}" ${k ? 'aria-hidden="true"' : ''}>`).join('')}</div>
+return `<div class="reel-phs">${ph.map((p, k) => `<img src="${k === 0 && i < 2 ? escH(phUrl(p, 800)) : ''}" data-src="${escH(phUrl(p, 800))}" alt="" class="${k === 0 ? 'on' : ''}" ${k ? 'aria-hidden="true"' : ''}>`).join('')}</div>
 ${ph.length > 1 ? `<div class="reel-dots" aria-hidden="true">${ph.map((_, k) => `<i class="${k === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}`;
 }
 function reelInfo(it) {
@@ -4233,7 +4237,7 @@ function prjCounts(p) { const c = { total: p.units.length, available: 0, reserve
 function prjCardHTML(p) {
 const c = prjCounts(p), av = p.units.filter(u => u.status === 'available' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
 return `<article class="card prj-card${p.premium ? ' prem' : ''}" data-prj="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}">
-<div class="prj-ph">${p.photos && p.photos[0] ? `<img src="${escH(p.photos[0])}" alt="" loading="lazy">` : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
+<div class="prj-ph">${p.photos && p.photos[0] ? phImg(p.photos[0], "card") : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
 <div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</p>
 <div class="prj-stats"><span class="st-dot ok">${c.available} פנויות</span><span class="st-dot mid">${c.reserved} בהרשמה</span><span class="st-dot no">${c.sold} נמכרו</span></div>
 <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${moneyIn(p.currency, min)}</b>` : ''}</div></div></article>`;
@@ -4879,7 +4883,7 @@ const rooms = p.units.map(u => +u.rooms).filter(Boolean), sqm = p.units.map(u =>
 const rng = a => a.length ? (Math.min(...a) === Math.max(...a) ? Math.min(...a) : `${Math.min(...a)}–${Math.max(...a)}`) : '—';
 const ils = min ? toILS(p.currency, min) : null, cn = (AB.find(c => c.code === p.country) || {}).name || '';
 return `<article class="card ab-prj${p.premium ? ' prem' : ''}" data-abp="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}, ${escH(p.city)}">
-<div class="prj-ph">${p.photos && p.photos[0] ? `<img src="${escH(p.photos[0])}" alt="" loading="lazy">` : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
+<div class="prj-ph">${p.photos && p.photos[0] ? phImg(p.photos[0], "card") : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
 <div class="prj-body">${min ? `<div class="abp-from"><small>החל מ-</small><b class="num">${moneyIn(p.currency, min)}</b>${ils ? `<small class="num">≈ ${short(Math.round(ils / 1000) * 1000)}</small>` : ''}</div>` : ''}
 <small class="abp-dev">${escH(p.company || '')}</small><h3>${escH(p.name)}</h3><p class="where"><i class="ti ti-map-pin"></i>${escH(p.city)}, ${cn}</p>
 <div class="abp-facts"><span><i class="ti ti-bed"></i>${rng(rooms)} חד׳</span><span><i class="ti ti-stairs"></i>${floors} קומות</span><span><i class="ti ti-ruler-2"></i>${rng(sqm)} מ״ר</span>${p.delivery ? `<span><i class="ti ti-calendar"></i>${escH(p.delivery)}</span>` : ''}</div></div></article>`;
@@ -6516,5 +6520,29 @@ if (st.np === 'car') { if (CAR_LISTINGS.some(x => String(x.id) === String(st.id)
 else { const l = LISTINGS.find(x => String(x.id) === String(st.id)); if (l) openListing(l.id); }
 }
 });
+const PH_RE = /_h\.(webp|jpg)(?=$|[?#])/;
+const phUrl = (u, w) => (w >= 1600 || !PH_RE.test(String(u))) ? u : String(u).replace(PH_RE, (_, x) => `_h-${w}.${x}`);
+const phAll = u => PH_RE.test(String(u)) ? [u, phUrl(u, 800), phUrl(u, 400), String(u).replace(PH_RE, '_h-800.jpg'), String(u).replace(PH_RE, '_h-400.jpg')].filter((v, i, a) => a.indexOf(v) === i) : [u];
+const PH_ERR = ' onerror="this.style.display=\'none\'"';
+function phImg(u, kind, cls) {
+const c = cls ? ` class="${cls}"` : '';
+if (kind === 'main') return `<img${c} src="${escH(u)}" alt="" decoding="async" fetchpriority="high"${PH_ERR}>`;
+const set = PH_RE.test(String(u)) ? ` srcset="${escH(phUrl(u, 400))} 400w, ${escH(phUrl(u, 800))} 800w" sizes="(max-width: 720px) 92vw, 360px"` : '';
+return `<img${c} src="${escH(phUrl(u, 800))}"${set} alt="" loading="lazy" decoding="async"${PH_ERR}>`;
+}
+function phThumbs(list) {
+if (!list || list.length < 2) return '';
+return `<div class="car-gal-th ld-th">${list.map((p, i) => `<button type="button" data-ld-ph="${i}" data-full="${escH(p)}" aria-label="תמונה ${i + 1}"${i === 0 ? ' aria-current="true"' : ''}><img src="${escH(phUrl(p, 400))}" alt="" loading="lazy"></button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+const b = e.target.closest('[data-ld-ph]'); if (!b) return;
+const box = b.closest('.listing-dlg'), im = box && $('.ld-photo img.lp', box); if (!im) return;
+im.style.display = ''; im.src = b.dataset.full; $$('[data-ld-ph]', box).forEach(x => x.toggleAttribute('aria-current', x === b));
+});
+function vidHTML(l) {
+if (!l || !l.video) return '';
+const poster = l.photos && l.photos[0] ? ` poster="${escH(phUrl(l.photos[0], 800))}"` : '';
+return `<figure class="ld-vid"><video src="${escH(l.video)}"${poster} controls playsinline preload="none" aria-label="סרטון של המודעה"></video></figure>`;
+}
 init();
 })();

@@ -158,7 +158,7 @@ function listingHTML(l) {
   const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
   return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
   <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
-    <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>
+    <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>${phThumbs(l.photos)}${vidHTML(l)}
     <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
     <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
     <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(tagHTML).join('')}</div>

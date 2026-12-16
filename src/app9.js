@@ -113,7 +113,7 @@ function encode(src, w) {
   return new Promise(res => cv.toBlob(b => {
     if (b && b.type === 'image/webp') return res(b);
     cv.toBlob(res, 'image/jpeg', .85);
-  }, 'image/webp', .82));
+  }, 'image/webp', .85));
 }
 async function compressPano(file) {
   const bm = await toBitmap(file), w = bm.width, h = bm.height;

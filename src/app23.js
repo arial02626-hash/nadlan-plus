@@ -54,7 +54,7 @@ function prjCounts(p) { const c = { total: p.units.length, available: 0, reserve
 function prjCardHTML(p) {
   const c = prjCounts(p), av = p.units.filter(u => u.status === 'available' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
   return `<article class="card prj-card${p.premium ? ' prem' : ''}" data-prj="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}">
-    <div class="prj-ph">${p.photos && p.photos[0] ? `<img src="${escH(p.photos[0])}" alt="" loading="lazy">` : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
+    <div class="prj-ph">${p.photos && p.photos[0] ? phImg(p.photos[0], "card") : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
     <div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</p>
       <div class="prj-stats"><span class="st-dot ok">${c.available} פנויות</span><span class="st-dot mid">${c.reserved} בהרשמה</span><span class="st-dot no">${c.sold} נמכרו</span></div>
       <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${moneyIn(p.currency, min)}</b>` : ''}</div></div></article>`;

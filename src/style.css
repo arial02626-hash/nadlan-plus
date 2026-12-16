@@ -2097,3 +2097,6 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .no-data .ti{font-size:1.3rem;color:var(--brand)}
 /* חבילה 3ג: מסגרת ריקה מתחת לחיפוש כשהסינון סגור (כלל .adv של רכיב אחר נגע גם כאן) */
 .search-card > .adv:not(.open){padding-block:0;border-color:transparent;background:transparent}
+/* חבילה 4: גלריה וסרטון בדף נכס */
+.ld-th{margin-top:-4px}
+.ld-vid{margin:0}.ld-vid video{width:100%;aspect-ratio:16/9;border-radius:18px;background:#000;display:block}

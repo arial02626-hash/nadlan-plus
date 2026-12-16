@@ -206,7 +206,9 @@ function initCities() {
   const host = $('#heroPhotos'), dots = $('#cityDots'), nameEl = $('#cityName'), credEl = $('#heroCredit');
   const items = CONFIG.cities, els = [];
   function load(i) {                         // טוען תמונה רק כשצריך. אם נכשל, נשאר הציור כרקע
-    const c = items[i], el = els[i]; if (!c.image || el.dataset.loaded) return; el.dataset.loaded = '1';
+    const c = items[i], el = els[i]; if (!c.image || el.dataset.loaded) return;
+    if (!host.offsetParent || viewOf(location.hash.slice(1)) !== 'home') { if (!load.wait) { load.wait = 1; addEventListener('hashchange', () => setTimeout(() => { if (host.offsetParent) { load(cur); load((cur + 1) % items.length); } }, 60)); } return; }   // חבילה 4: לא טוענים את תמונות הרקע כשדף הבית לא מוצג
+    el.dataset.loaded = '1';
     const img = new Image(); img.alt = ''; img.decoding = 'async'; img.sizes = '100vw'; img.srcset = imgSet(c.image); img.src = imgURL(c.image, 1400);
     img.style.objectPosition = c.pos || '50% 50%';
     if (i === 0) img.fetchPriority = 'high';

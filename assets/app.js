@@ -5,7 +5,6 @@ const CONFIG = {
 demoMode: true,        // false = מסתיר את סרגל "גרסת הדגמה" (לכבות רק כשיש נכסים אמיתיים!)
 formEndpoint: '',      // מזהה הטופס מ-Formspree (למשל 'xyzabcd' או https://formspree.io/f/xyzabcd). ריק = מצב הדגמה, שום דבר לא נשלח
 theme: 'bougainvillea',// ערכת הצבעים: bougainvillea (ורד עתיק) / sea (כחול אפור) / sunset (חול) / indigo (לבנדר)
-themePicker: true,     // true = מציג כפתור צף להחלפת צבעים. לכבות (false) כשמחליטים על צבע אחד
 cityInterval: 7000,    // כל כמה מילישניות מתחלף רקע העיר
 supabase: { url: 'https://lyuyfhlyxaiqfeairjwe.supabase.co', key: 'sb_publishable_PxIKeFP7Bk1JKzxwxP2ANQ_WU0gglT0', google: false },   // google: true אחרי שמפעילים את Google ב-Supabase (supabase/README.md)   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
 operator: { name: 'אריאל פרויקטים', id: '318778289', address: '', email: 'nadlanplus777@gmail.com', phone: '' },
@@ -50,7 +49,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 function short(n) { return n >= 1e6 ? '₪' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '₪' + nf.format(n); }
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
 function money(l) { return l.unit === 'month' ? '₪' + nf.format(l.price) : short(l.price); }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
+function toast(msg) { const t = $('#toast'), d = $$('dialog[open]').pop() || document.body; if (t.parentNode !== d) d.appendChild(t); t.textContent = msg;   /* above an open window */ t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 function dateLabel(d) {
 if (d <= 0) return ['עלה היום', 1];
 if (d === 1) return ['לפני יום', 1];
@@ -95,10 +94,10 @@ c_rent: { price: [0, 40000, 500],  size: [20, 500, 10] },
 c_sale: { price: [0, 10e6, 100000], size: [20, 500, 10] },
 biz:    { price: [0, 5e6, 25000],   size: [0, 500, 10] }
 };
-const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'מחסן', 'חניה'];
+const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'יחידת נופש', 'מרתף', 'משק עזר', 'קבוצת רכישה', 'מחסן', 'חניה', 'כללי'];
 const COM_KINDS = ['משרד', 'חנות', 'מחסן', 'אולם תצוגה', 'קליניקה', 'מבנה תעשייה', 'לוגיסטיקה', 'חלל עבודה משותף', 'מסעדה / בית קפה', 'מגרש מסחרי', 'חניון', 'בניין משרדים', 'מלון / אירוח', 'קרקע חקלאית', 'אחר'];
 const BIZ_KINDS = ['מסעדה / בית קפה', 'חנות / קמעונאות', 'מזון ומשקאות', 'יופי וטיפוח', 'כושר וספורט', 'שירותים ומשרד', 'תעשייה וייצור', 'הסעות ותחבורה', 'חינוך וחוגים', 'אונליין / אינטרנט', 'זכיינות', 'אחר'];
-const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'בניין מגורים', 'חניה'];
+const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'משק עזר', 'מגרש', 'בניין מגורים', 'חניה'];
 const nonRes = m => m === 'commercial' || m === 'business';
 const kindsFor = m => m === 'commercial' ? COM_KINDS : m === 'business' ? BIZ_KINDS : HOME_KINDS;
 const kindOf = l => l.kind || (nonRes(l.mode) ? 'אחר' : 'דירה');
@@ -722,30 +721,14 @@ const THEMES = [
 function favIcon(c, c2) {
 return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'><rect x='3' y='23' width='9' height='15' rx='3' fill='${c2}'/><rect x='15' y='14' width='9' height='24' rx='3' fill='${c}' opacity='.72'/><rect x='27' y='5' width='9' height='33' rx='3' fill='${c}'/></svg>`);
 }
-function applyTheme(id, save) {
+function applyTheme(id) {
 const t = THEMES.find(x => x.id === id) || THEMES[0];
 document.documentElement.dataset.theme = t.id;
 const m = $('meta[name=theme-color]'); if (m) m.content = t.c;
 const ic = $('link[rel=icon]'); if (ic) ic.href = favIcon(t.c, t.c2);
-if (save) { try { localStorage.setItem('nadlanplus_theme', t.id); } catch (e) { /* בלי שמירה */ } }
-$$('#themePicker [data-theme-id]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeId === t.id)));
 window.dispatchEvent(new CustomEvent('themechange'));
 }
-function initTheme() {
-let id = CONFIG.theme;
-try { id = localStorage.getItem('nadlanplus_theme') || id; } catch (e) { /* ברירת מחדל */ }
-if (CONFIG.themePicker) {
-const box = document.createElement('div'); box.className = 'theme-picker'; box.id = 'themePicker';
-box.innerHTML = `<button type="button" class="tp-toggle" aria-expanded="false" aria-controls="tpList" aria-label="החלפת צבעי האתר"><i class="ti ti-palette"></i></button>
-<div class="tp-list" id="tpList" role="group" aria-label="ערכות צבעים">${THEMES.map(t => `<button type="button" data-theme-id="${t.id}" aria-pressed="false" aria-label="${t.name}" title="${t.name}"><span style="background:linear-gradient(135deg,${t.c} 55%,${t.c2} 56%)"></span><em>${t.name}</em></button>`).join('')}</div>`;
-document.body.appendChild(box);
-const tg = $('.tp-toggle', box);
-tg.addEventListener('click', () => { const o = box.classList.toggle('open'); tg.setAttribute('aria-expanded', String(o)); });
-box.addEventListener('click', e => { const b = e.target.closest('[data-theme-id]'); if (b) applyTheme(b.dataset.themeId, true); });
-document.addEventListener('click', e => { if (!box.contains(e.target)) { box.classList.remove('open'); tg.setAttribute('aria-expanded', 'false'); } });
-}
-applyTheme(id, false);
-}
+function initTheme() { applyTheme(CONFIG.theme); }   // צבעי האתר קבועים (כפתור הצבעים הוסר, חבילה 3ב)
 const THREE_SRC = 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js';
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#ff9ec4';
 let THREE_NS = null;
@@ -2965,8 +2948,8 @@ const ROLE_LABEL = { owner: 'בעל נכס', broker: 'מתווך', developer: '�
 const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'הורדה' };
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
 'ירושלים': [31.7683, 35.2137], 'חיפה': [32.794, 34.9896], 'פתח תקווה': [32.0871, 34.8875], 'ראשון לציון': [31.973, 34.7925], 'נתניה': [32.3215, 34.8532] };
-const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית'];
-const TAG_ICON = [['מעלית', 'ti-elevator'], ['חניה', 'ti-parking'], ['ממ״ד', 'ti-shield-check'], ['ממ"ד', 'ti-shield-check'], ['מרפסת', 'ti-sun'], ['משופץ', 'ti-paint'], ['מיזוג', 'ti-air-conditioning'], ['מחסן', 'ti-building-warehouse'], ['נגיש', 'ti-wheelchair'], ['מרוהט', 'ti-armchair'], ['כניסה מיידית', 'ti-key'], ['סורגים', 'ti-lock'], ['גינה', 'ti-plant-2'], ['בריכה', 'ti-pool'], ['נוף', 'ti-mountain'], ['שקט', 'ti-volume-off'], ['חדש', 'ti-sparkles'], ['גג', 'ti-building'], ['מטבח', 'ti-tools-kitchen-2'], ['בעלי חיים', 'ti-paw']];
+const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית', 'סורגים', 'דוד שמש', 'מטבח כשר', 'ממ״ק', 'מקלט בבניין', 'מזגן טורנדו', 'יחידת דיור'];
+const TAG_ICON = [['מעלית', 'ti-elevator'], ['חניה', 'ti-parking'], ['ממ״ד', 'ti-shield-check'], ['ממ"ד', 'ti-shield-check'], ['מרפסת', 'ti-sun'], ['משופץ', 'ti-paint'], ['מיזוג', 'ti-air-conditioning'], ['מחסן', 'ti-building-warehouse'], ['נגיש', 'ti-wheelchair'], ['מרוהט', 'ti-armchair'], ['כניסה מיידית', 'ti-key'], ['סורגים', 'ti-lock'], ['דוד שמש', 'ti-solar-panel'], ['ממ״ק', 'ti-shield'], ['מקלט', 'ti-shield-half'], ['מזגן', 'ti-air-conditioning'], ['יחידת דיור', 'ti-door'], ['גינה', 'ti-plant-2'], ['בריכה', 'ti-pool'], ['נוף', 'ti-mountain'], ['שקט', 'ti-volume-off'], ['חדש', 'ti-sparkles'], ['גג', 'ti-building'], ['מטבח', 'ti-tools-kitchen-2'], ['בעלי חיים', 'ti-paw']];
 function tagIcon(t) { const m = TAG_ICON.find(([k]) => String(t).includes(k)); return m ? m[1] : 'ti-check'; }
 function tagHTML(t) { return `<span class="tag"><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${escH(t)}</span>`; }
 const isoDay = d => new Date(d).toISOString();
@@ -3406,7 +3389,8 @@ f.addEventListener('submit', async e => { e.preventDefault(); if (!valid()) retu
 try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('account'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
 } });
 }
-function openEditorAfterRender(kind) { ACC.kind = kind; ACC.editing = 'new'; if (curView === 'account') renderAccount(); else goTo('account'); }
+function openEditorAfterRender(kind) { ACC.kind = kind; (kind === 'car' ? openCarEditor : openEditor)(); }   // חלון צף מעל העמוד הנוכחי (חבילה 3ב)
+function needProfile() { toast('לפני פרסום משלימים פרופיל: שם וטלפון'); if (curView !== 'account') goTo('account'); setTimeout(() => $('#profForm input')?.focus(), 400); }
 function startCarPublish() { if (Backend.user()) openEditorAfterRender('car'); else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
 function startPublish() { if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
@@ -3442,7 +3426,7 @@ if (typeof renderBizArea === 'function') await renderBizArea(root); if (stale())
 if (typeof renderBumpUI === 'function') await renderBumpUI(root); if (stale()) return;
 if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
 ['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
-bindProfileForm(); hydrateThumbs(root); if (ACC.editing !== null) (ACC.kind === 'car' ? openCarEditor : openEditor)(ACC.editing === 'new' ? null : ACC.editing);
+bindProfileForm(); hydrateThumbs(root);
 }
 function accRowHTML(l) {
 const ph = (l.photos || [])[0];
@@ -3473,44 +3457,56 @@ try { await Backend.saveProfile(fd); toast('הפרופיל נשמר'); renderAcc
 });
 }
 async function openEditor(id) {
-const box = $('#lstEditor'); if (!box) return;
-const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); $('#profForm input')?.focus(); return; }
+const u = Backend.user(); if (!u) { startPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
 const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
+const box = pubOpen(l ? 'עריכת מודעה' : 'פרסום נכס', 'home');
 ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null; ACC.plan = l && l.plan || null; ACC.newPlan = null;
 const v = (k, d = '') => escH(l && l[k] != null ? l[k] : d), mode = l ? l.mode : 'buy', cityKnown = !l || CITY_CENTER[l.city];
-box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form" novalidate>
-<h3 class="acc-h2">${l ? 'עריכת מודעה' : 'מודעה חדשה'}</h3>
+const MODE_IC = { buy: 'ti-home-dollar', rent: 'ti-key', commercial: 'ti-building-store', business: 'ti-briefcase' };
+box.innerHTML = `<form id="lstForm" class="adv-form adv-req lst-form pub-form" novalidate>
 ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
-<fieldset><legend>סוג</legend><div class="seg">${[['buy', 'מכירה'], ['rent', 'השכרה'], ['commercial', 'מסחרי'], ['business', 'עסק למכירה']].map(([k, t]) => `<label class="chk"><input type="radio" name="mode" value="${k}"${mode === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
-<div class="adv-2"><label class="f-com"><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label>
-<label><span class="f-kind-lab">סוג נכס</span><select name="kind" data-cur="${escH(l && l.kind || '')}"></select></label></div></fieldset>
-<fieldset><legend>מיקום</legend>
+<section class="pub-step" data-title="סוג עסקה ונכס">
+<fieldset><legend>מה מפרסמים?</legend><div class="pub-tiles mode-tiles">${[['buy', 'מכירה'], ['rent', 'השכרה'], ['commercial', 'מסחרי'], ['business', 'עסק למכירה']].map(([k, t]) => `<label class="tile"><input type="radio" name="mode" value="${k}"${mode === k ? ' checked' : ''}><span><i class="ti ${MODE_IC[k]}" aria-hidden="true"></i>${t}</span></label>`).join('')}</div>
+<label class="f-com"><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label></fieldset>
+<fieldset><legend class="f-kind-lab">סוג נכס</legend><div class="pub-tiles kind-tiles" id="kindTiles" data-cur="${escH(l && l.kind || '')}" role="radiogroup"></div></fieldset></section>
+<section class="pub-step" data-title="מיקום" hidden>
+<fieldset><legend>איפה הנכס?</legend><p class="pub-help">כותבים עיר ורחוב, והמפה עוברת למקום. אפשר לגרור את הסיכה בדיוק על הבניין.</p>
 <div class="adv-2"><label><span>עיר *</span><select name="citySel" required><option value="" disabled${l ? '' : ' selected'}>בחרו עיר</option>${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
 <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
 <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
-${locFieldHTML(l)}</fieldset>
-<fieldset><legend>פרטים</legend>
-<div class="adv-2"><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label>
-<label class="f-rooms"><span>חדרים</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
-<div class="adv-2"><label><span>שטח (מ״ר)</span><input name="sqm" type="number" inputmode="numeric" min="5" max="99999" value="${v('sqm')}"></label><label><span>קומה</span><input name="floor" type="number" inputmode="numeric" min="-5" max="120" value="${v('floor')}"></label></div>
-<div class="lst-tags">${LISTING_TAGS.map(t => `<label class="chk"><input type="checkbox" name="tags" value="${t}"${l && (l.tags || []).includes(t) ? ' checked' : ''}><span><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${t}</span></label>`).join('')}</div>
-<label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset>
-<fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
+${locFieldHTML(l)}</fieldset></section>
+<section class="pub-step" data-title="פרטים ומאפיינים" hidden>
+<fieldset><legend>על הנכס</legend>
+<div class="f-rooms"><span class="pub-lab">חדרים</span><div class="pub-rooms" role="group" aria-label="מספר חדרים">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="num" data-rb="${n}" aria-pressed="false">${n === 5 ? '5+' : n}</button>`).join('')}<button type="button" class="num half" data-rhalf aria-pressed="false">וחצי</button></div>
+<label hidden><span>מספר חדרים מדויק</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
+<div class="adv-2"><label><span>שטח (מ״ר)</span><input name="sqm" type="number" inputmode="numeric" min="5" max="99999" value="${v('sqm')}"></label><label><span>קומה</span><input name="floor" type="number" inputmode="numeric" min="-5" max="120" value="${v('floor')}"></label></div></fieldset>
+<fieldset><legend>מאפיינים</legend><p class="pub-help">מסמנים כל מה שיש. המאפיינים מופיעים במודעה עם אותם סמלים.</p>
+<div class="lst-tags pub-chips">${LISTING_TAGS.map(t => `<label class="chk"><input type="checkbox" name="tags" value="${t}"${l && (l.tags || []).includes(t) ? ' checked' : ''}><span><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${t}</span></label>`).join('')}</div></fieldset>
+<fieldset><legend>תיאור</legend><p class="pub-help">טיפ: מודעה עם תיאור מקבלת יותר פניות.</p><label><span class="sr-only">תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset></section>
+<section class="pub-step" data-title="תמונות וסרטון" hidden>
+<fieldset><legend>תמונות (עד 12)</legend><p class="pub-help">התמונה הראשונה היא הראשית. מודעה עם תמונות מקבלת הרבה יותר פניות.</p><div class="lst-photos" id="lstPhotos"></div>
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>התמונות מוקטנות במכשיר, ונתוני המיקום מהטלפון נמחקים.</span></label></fieldset>
 ${planFieldHTML()}
 <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
-<label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset>
+<label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels באפליקציה.</span></label></fieldset></section>
+<section class="pub-step" data-title="מחיר ופרסום" hidden>
+<fieldset><legend>מחיר</legend><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label><p class="pub-ppm sm" aria-live="polite"></p></fieldset>
+<fieldset><legend>לפני השליחה</legend>
 <label class="chk"><input type="checkbox" name="show_phone"${l && l.show_phone === false ? "" : " checked"}><span>להציג את מספר הטלפון שלי במודעה (מוצג רק למי שלוחץ "הצגת מספר טלפון")</span></label>
-<label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
-<div class="form-err" role="alert" hidden></div>
-<div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
+<label class="chk"><input type="checkbox" name="consent" required><span>אני בעל/ת הזכות בנכס או מורשה לשווק אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label></fieldset>
+<div class="pub-preview"></div></section>
+${pubFootHTML(l ? 'שמירה ושליחה לאישור' : 'שליחה לאישור')}</form>`;
 const f = $('#lstForm'), valid = bindValidation(f);
 let kMode = null;
 const sync = () => { const m = f.mode.value;
-if (kMode !== m) { const cur = f.kind.value || f.kind.dataset.cur, ks = kindsFor(m); f.kind.innerHTML = ks.map(k => `<option${k === cur ? ' selected' : ''}>${k}</option>`).join(''); kMode = m; }   // סוגים לפי מגורים / מסחרי / עסק
+if (kMode !== m) { const kt = $('#kindTiles', f), cur = (f.querySelector('[name=kind]:checked') || {}).value || kt.dataset.cur, ks = kindsFor(m), pick = ks.includes(cur) ? cur : ks[0];
+kt.innerHTML = ks.map(k => `<label class="tile sm"><input type="radio" name="kind" value="${escH(k)}"${k === pick ? ' checked' : ''}><span><i class="ti ${kindIcon(k)}" aria-hidden="true"></i>${escH(k)}</span></label>`).join(''); kt.dataset.cur = pick; kMode = m; }   // סוגים לפי מגורים / מסחרי / עסק
 $('.f-kind-lab', f).textContent = m === 'business' ? 'תחום העסק' : 'סוג נכס';
 $('.f-com', f).hidden = m !== 'commercial'; $('.f-rooms', f).hidden = nonRes(m) || NO_ROOMS.includes(f.kind.value); const rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent'); $('.f-price-lab', f).textContent = rent ? 'שכר דירה לחודש (₪) *' : m === 'business' ? 'מחיר מבוקש לעסק (₪) *' : 'מחיר (₪) *'; const oth = f.citySel.value === '__other'; $('.f-city', f).hidden = !oth; f.cityOther.required = oth; };
-sync(); f.addEventListener('change', sync); renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l);
+sync(); f.addEventListener('change', sync);
+const dr = !l && pubDraftLoad('home'); if (dr) pubDraftApply(f, dr, () => { kMode = null; sync(); });
+renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l || (dr && dr.x) || null);
+pubRooms(f); pubPpm(f); if (!l) pubDraftWatch(f, 'home', () => LOC.set ? { lat: LOC.lat, lng: LOC.lng } : null); pubSteps(f, { draftKey: l ? null : 'home' });
 $('#lstVid').addEventListener('change', async e => {
 const file = e.target.files[0]; e.target.value = ''; if (!file) return;
 if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
@@ -3525,7 +3521,7 @@ e.target.value = ''; renderEditorPhotos();
 });
 f.addEventListener('submit', async e => {
 e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
-if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
+if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { pubShowField(bad); bad.focus(); bad.reportValidity(); } return; }
 const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
 const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : m === 'business' ? 'sale' : null, kind: fd.get('kind') || null,
 city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
@@ -3539,10 +3535,9 @@ const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : []
 row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
 row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan]))[0] : ACC.plan;
-await Backend.saveListing(row); ACC.editing = null; toast('המודעה נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
+await Backend.saveListing(row); ACC.editing = null; pubDone('home');
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
-box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 function videoDuration(file) {   // אורך הסרטון בשניות (0 אם הדפדפן לא קורא את הסוג)
 return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(v.duration || 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
@@ -3584,7 +3579,7 @@ if (t.closest('[data-new-car]')) { openCarEditor(); return; }
 const ec = t.closest('[data-edit-car]'); if (ec) { openCarEditor(ec.dataset.editCar); return; }
 const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
 const vc = t.closest('[data-view-car]'); if (vc) { openCar(vc.dataset.viewCar); return; }
-if (t.closest('[data-cancel-editor]')) { ACC.editing = null; $('#lstEditor').innerHTML = ''; return; }
+if (t.closest('[data-cancel-editor]')) { ACC.editing = null; pubTryClose(); return; }
 const ed = t.closest('[data-edit-listing]'); if (ed) { openEditor(ed.dataset.editListing); return; }
 const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
 const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.viewListing); return; }
@@ -4086,40 +4081,52 @@ return `<article class="acc-row" data-cid="${c.id}"><div class="acc-ph">${ph ? `
 <div class="acc-btns">${c.status === 'approved' ? `<button class="tl" data-view-car="uc${c.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${c.status !== 'removed' ? `<button class="tl" data-edit-car="${c.id}"><i class="ti ti-pencil"></i>עריכה</button><button class="tl" data-remove-car="${c.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : `<button class="tl" data-edit-car="${c.id}"><i class="ti ti-refresh"></i>פרסום מחדש</button>`}</div></article>`;
 }
 async function openCarEditor(id) {
-const box = $('#lstEditor'); if (!box) { goTo('account'); return; }
-const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); $('#profForm input')?.focus(); return; }
+const u = Backend.user(); if (!u) { startCarPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
 const c = id ? (await Backend.myCars()).find(x => String(x.id) === String(id)) : null;
+const box = pubOpen(c ? 'עריכת מודעת רכב' : 'פרסום רכב', 'car');
 ACC.kind = 'car'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = c ? [...(c.photos || [])] : []; ACC.video = c && c.video || null; ACC.newVideo = null;
 const v = (k, d = '') => escH(c && c[k] != null ? c[k] : d), sel = (k, x) => c && String(c[k]) === String(x) ? ' selected' : '';
 const yNow = new Date().getFullYear(), years = Array.from({ length: yNow - 1989 }, (_, i) => yNow + 1 - i);
-box.innerHTML = `<form id="carForm" class="adv-form adv-req lst-form" novalidate>
-<h3 class="acc-h2"><i class="ti ti-car"></i> ${c ? 'עריכת מודעת רכב' : 'מודעת רכב חדשה'}</h3>
+const FUEL_IC = { 'בנזין': 'ti-gas-station', 'היברידי': 'ti-leaf', 'פלאג-אין': 'ti-plug-connected', 'חשמלי': 'ti-bolt', 'דיזל': 'ti-droplet', 'גז': 'ti-flame' };
+const GEAR_IC = { 'אוטומט': 'ti-automatic-gearbox', 'ידני': 'ti-manual-gearbox', 'רובוטי': 'ti-steering-wheel' };
+const chk = (k, x, d) => (c ? String(c[k]) === String(x) : d) ? ' checked' : '';
+box.innerHTML = `<form id="carForm" class="adv-form adv-req lst-form pub-form" novalidate>
 ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
-<fieldset><legend>הרכב</legend>
+<section class="pub-step" data-title="יצרן ודגם">
+<fieldset><legend>איזה רכב?</legend>
 <div class="adv-2"><label><span>יצרן *</span><input name="make" required maxlength="40" list="carMakes" value="${v('make')}" autocomplete="off"></label><label><span>דגם *</span><input name="model" required maxlength="60" value="${v('model')}" placeholder="למשל: קורולה היברידית"></label></div>
 <datalist id="carMakes">${CAR_MAKES.map(m => `<option value="${m}">`).join('')}</datalist>
-<div class="adv-2"><label><span>שנה *</span><select name="year" required>${years.map(y => `<option${sel('year', y) || (!c && y === yNow - 3 ? ' selected' : '')}>${y}</option>`).join('')}</select></label>
-<label><span>יד</span><select name="hand">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}"${sel('hand', h) || (!c && h === 1 ? ' selected' : '')}>${h === 0 ? 'חדש (0 ק״מ)' : handTxt(h)}</option>`).join('')}</select></label></div>
-<div class="adv-2"><label><span>קילומטראז׳</span><input name="km" type="number" inputmode="numeric" min="0" max="3000000" value="${v('km')}"></label>
-<label><span>סוג</span><select name="body">${Object.entries(CAR_BODY).map(([k, t]) => `<option value="${k}"${sel('body', k)}>${t}</option>`).join('')}</select></label></div>
-<div class="adv-2"><label><span>מנוע</span><select name="fuel">${CAR_FUELS.map(x => `<option${sel('fuel', x)}>${x}</option>`).join('')}</select></label><label><span>תיבת הילוכים</span><select name="gear">${CAR_GEARS.map(x => `<option${sel('gear', x)}>${x}</option>`).join('')}</select></label></div>
+<label><span>סוג</span><select name="body">${Object.entries(CAR_BODY).map(([k, t]) => `<option value="${k}"${sel('body', k)}>${t}</option>`).join('')}</select></label>
 <label><span>מספר רישוי (לא חובה)</span><input name="plate" inputmode="numeric" dir="ltr" maxlength="10" value="${v('plate')}" placeholder="12-345-67"></label>
-<p class="sm">עם מספר רישוי, קונים יכולים לבדוק את הרכב במאגר של משרד התחבורה בלחיצה. זה מגדיל אמון.</p></fieldset>
+<p class="pub-help">עם מספר רישוי, קונים יכולים לבדוק את הרכב במאגר של משרד התחבורה בלחיצה. זה מגדיל אמון.</p></fieldset></section>
+<section class="pub-step" data-title="שנה וקילומטראז׳" hidden>
+<fieldset><legend>שנה וקילומטראז׳</legend>
+<div class="adv-2"><label><span>שנה *</span><select name="year" required>${years.map(y => `<option${sel('year', y) || (!c && y === yNow - 3 ? ' selected' : '')}>${y}</option>`).join('')}</select></label>
+<label><span>קילומטראז׳</span><input name="km" type="number" inputmode="numeric" min="0" max="3000000" value="${v('km')}"></label></div></fieldset></section>
+<section class="pub-step" data-title="סוג הנעה" hidden>
+<fieldset><legend>סוג הנעה</legend><div class="pub-tiles">${CAR_FUELS.map((x, i) => `<label class="tile"><input type="radio" name="fuel" value="${x}"${chk('fuel', x, i === 0)}><span><i class="ti ${FUEL_IC[x] || 'ti-engine'}" aria-hidden="true"></i>${x}</span></label>`).join('')}</div></fieldset></section>
+<section class="pub-step" data-title="יד ותיבת הילוכים" hidden>
+<fieldset><legend>יד</legend><div class="pub-chips seg-chips">${[0, 1, 2, 3, 4, 5, 6].map(h => `<label class="chk"><input type="radio" name="hand" value="${h}"${chk('hand', h, h === 1)}><span>${h === 0 ? 'חדש (0 ק״מ)' : handTxt(h)}</span></label>`).join('')}</div></fieldset>
+<fieldset><legend>תיבת הילוכים</legend><div class="pub-tiles">${CAR_GEARS.map((x, i) => `<label class="tile"><input type="radio" name="gear" value="${x}"${chk('gear', x, i === 0)}><span><i class="ti ${GEAR_IC[x]}" aria-hidden="true"></i>${x}</span></label>`).join('')}</div></fieldset></section>
+<section class="pub-step" data-title="תמונות וסרטון" hidden>
+<fieldset><legend>תמונות (עד 12)</legend><p class="pub-help">התמונה הראשונה היא הראשית.</p><div class="lst-photos" id="lstPhotos"></div>
+<label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>מקדימה, מאחור, מהצד ומבפנים. מומלץ לטשטש את לוחית הרישוי אם לא רוצים שתופיע.</span></label></fieldset>
+<fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
+<label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels רכב באפליקציה.</span></label></fieldset></section>
+<section class="pub-step" data-title="מחיר ופרסום" hidden>
 <fieldset><legend>מחיר ומיקום</legend>
 <div class="adv-2"><label><span>מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="500" max="99999999" required value="${v('price')}"></label>
 <label><span>עיר *</span><input name="city" required maxlength="40" list="carCities" value="${v('city')}"></label></div>
 <datalist id="carCities">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
-<label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label></fieldset>
-<fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
-<label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>מקדימה, מאחור, מהצד ומבפנים. מומלץ לטשטש את לוחית הרישוי אם לא רוצים שתופיע.</span></label></fieldset>
-<fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
-<label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels רכב באפליקציה.</span></label></fieldset>
+<label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label><p class="pub-help">טיפ: מודעה עם תיאור מקבלת יותר פניות.</p></fieldset>
+<fieldset><legend>לפני השליחה</legend>
 <label class="chk"><input type="checkbox" name="show_phone"${c && c.show_phone === false ? "" : " checked"}><span>להציג את מספר הטלפון שלי במודעה (מוצג רק למי שלוחץ "הצגת מספר טלפון")</span></label>
-<label class="chk"><input type="checkbox" name="consent" required><span>הרכב שלי או שאני מורשה למכור אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
-<div class="form-err" role="alert" hidden></div>
-<div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${c ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-cancel-editor>ביטול</button></div></form>`;
+<label class="chk"><input type="checkbox" name="consent" required><span>הרכב שלי או שאני מורשה למכור אותו, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label></fieldset>
+<div class="pub-preview"></div></section>
+${pubFootHTML(c ? 'שמירה ושליחה לאישור' : 'שליחה לאישור')}</form>`;
 const f = $('#carForm'), valid = bindValidation(f);
-renderEditorPhotos(); renderEditorVideo();
+const dr = !c && pubDraftLoad('car'); if (dr) pubDraftApply(f, dr);
+renderEditorPhotos(); renderEditorVideo(); if (!c) pubDraftWatch(f, 'car'); pubSteps(f, { draftKey: c ? null : 'car' });
 $('#lstFiles').addEventListener('change', async e => {
 const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
 if (files.length > room) toast(`אפשר עוד ${Math.max(0, room)} תמונות`);
@@ -4136,7 +4143,7 @@ f.addEventListener('submit', async e => {
 e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
 const plate = f.plate.value.replace(/\D/g, '');
 f.plate.setCustomValidity(plate && (plate.length < 5 || plate.length > 8) ? 'מספר רישוי: 5 עד 8 ספרות' : '');
-if (!valid() || !f.plate.checkValidity()) { const bad = $('[aria-invalid=true]', f) || f.plate; bad.focus(); bad.reportValidity(); return; }
+if (!valid() || !f.plate.checkValidity()) { const bad = $('[aria-invalid=true]', f) || f.plate; pubShowField(bad); bad.focus(); bad.reportValidity(); return; }
 const fd = new FormData(f), b = $('button[type=submit]', f), label = b.innerHTML;
 const row = { show_phone: !!fd.get('show_phone'), make: fd.get('make').trim(), model: fd.get('model').trim(), year: +fd.get('year'), hand: +fd.get('hand'), km: fd.get('km') !== '' ? Math.round(+fd.get('km')) : null,
 price: Math.round(+fd.get('price')), city: fd.get('city').trim(), body: fd.get('body'), fuel: fd.get('fuel'), gear: fd.get('gear'), plate: plate || null, description: fd.get('description').trim() || null };
@@ -4146,10 +4153,9 @@ try {
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
 row.photos = [...ACC.keptPhotos, ...up]; if (c) row.id = c.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
-await Backend.saveCar(row); ACC.editing = null; ACC.kind = 'home'; toast('מודעת הרכב נשלחה לאישור. נעדכן כשתעלה לאוויר.'); renderAccount();
+await Backend.saveCar(row); ACC.editing = null; ACC.kind = 'home'; pubDone('car');
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
-box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 function admCarHTML(c, actions) {
 const o = c.owner || {};
@@ -6267,5 +6273,181 @@ const [id, cur] = b.dataset.admBumps.split(':'), v = prompt('כמה הקפצות
 if (v == null || !/^\d+$/.test(v.trim())) return;
 try { await Backend.setUser(id, { bump_credits: +v }); toast('עודכן'); b.textContent = `הקפצות: ${+v}`; b.dataset.admBumps = `${id}:${+v}`; } catch (ex) { toast('העדכון נכשל'); }
 });
+(() => {
+let lastY = window.scrollY, acc = 0, ticking = false;
+const set = hide => document.body.classList.toggle('mb-hide', hide);
+function onScroll() {
+ticking = false;
+const y = window.scrollY, d = y - lastY; lastY = y;
+if (y < 80) { acc = 0; set(false); return; }                 // בראש העמוד — תמיד מוצג
+acc = (Math.sign(d) === Math.sign(acc)) ? acc + d : d;        // צוברים תנועה באותו כיוון
+if (acc > 24) set(true); else if (acc < -16) set(false);
+}
+window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+window.addEventListener('hashchange', () => set(false));
+document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.mbar')) set(false); });
+})();
+const PUB = { dirty: false, step: 0, max: 0, form: null, draftKey: null, kind: 'home' };
+const pubDlg = (() => {
+const d = document.createElement('dialog'); d.id = 'pubDlg'; d.className = 'pub-dlg'; d.setAttribute('aria-labelledby', 'pubTitle');
+d.innerHTML = `<div class="pub-sheet"><header class="pub-head"><span class="pub-grab" aria-hidden="true"></span>
+<div class="pub-hrow"><h2 id="pubTitle"></h2><button type="button" class="x" data-pub-close aria-label="סגירה"><i class="ti ti-x"></i></button></div>
+<div class="pub-prog"><div class="pub-bar" aria-hidden="true"><i></i></div><span class="pub-stepname" aria-live="polite"></span></div></header>
+<div class="pub-main"><ol class="pub-side" aria-label="שלבי הפרסום"></ol><div class="pub-body" id="pubBody"></div></div></div>`;
+document.body.appendChild(d);
+d.addEventListener('cancel', e => { e.preventDefault(); pubTryClose(); });   // Esc
+d.addEventListener('click', e => {
+if (e.target === d || e.target.closest('[data-pub-close]')) { pubTryClose(); return; }
+if (e.target.closest('[data-pub-next]')) { pubGo(PUB.step + 1); return; }
+if (e.target.closest('[data-pub-back]')) { pubGo(PUB.step - 1, true); return; }
+const s = e.target.closest('[data-pub-goto]'); if (s) { pubGo(+s.dataset.pubGoto, true); return; }
+if (e.target.closest('[data-pub-reset]')) { pubDraftClear(PUB.draftKey); PUB.dirty = false; (PUB.kind === 'car' ? openCarEditor : openEditor)(); return; }
+if (e.target.closest('[data-pub-view]')) { pubClose(); goTo('account'); }
+});
+const sheet = d.firstElementChild, head = d.querySelector('.pub-head'); let y0 = null, dy = 0;
+head.addEventListener('touchstart', e => { if (e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; sheet.style.transition = 'none'; }, { passive: true });
+head.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = `translateY(${dy}px)`; }, { passive: true });
+head.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 110) pubTryClose(); });
+return d;
+})();
+function pubOpen(title, kind) {
+PUB.kind = kind; PUB.dirty = false; PUB.step = 0; PUB.max = 0; PUB.form = null;
+$('#pubTitle').textContent = title; $('.pub-side', pubDlg).innerHTML = ''; $('.pub-prog', pubDlg).hidden = false;
+const body = $('#pubBody'); body.innerHTML = '';
+if (!pubDlg.open) pubDlg.showModal();
+return body;
+}
+function pubClose() { if (pubDlg.open) pubDlg.close(); $('#pubBody').innerHTML = ''; PUB.form = null; if (LOC.map) { LOC.map.remove(); LOC.map = null; } }
+function pubTryClose() {
+if (PUB.form && PUB.dirty) {
+const q = PUB.draftKey ? 'לסגור את הטופס? מה שמילאתם נשמר כטיוטה, ואפשר להמשיך מאותה נקודה.' : 'לסגור בלי לשמור את השינויים?';
+if (!confirm(q)) return;
+}
+pubClose();
+}
+function pubSteps(f, o = {}) {
+PUB.form = f; PUB.draftKey = o.draftKey || null;
+const steps = $$('.pub-step', f);
+$('.pub-side', pubDlg).innerHTML = steps.map((s, i) => `<li><button type="button" data-pub-goto="${i}">${i + 1}. ${escH(s.dataset.title)}</button></li>`).join('');
+f.addEventListener('input', () => { PUB.dirty = true; }); f.addEventListener('change', () => { PUB.dirty = true; });
+pubGo(0, true);
+}
+function pubStepOk(sec) {   // בדיקת חובה רק לשדות שבשלב הנוכחי
+for (const el of $$('input,select,textarea', sec)) {
+if (!el.willValidate || el.closest('[hidden]')) continue;
+if (!el.checkValidity()) { el.setAttribute('aria-invalid', 'true'); el.reportValidity(); el.focus(); return false; }
+}
+return true;
+}
+function pubGo(n, free) {
+const f = PUB.form; if (!f) return; const steps = $$('.pub-step', f); n = Math.max(0, Math.min(steps.length - 1, n));
+if (n > PUB.step && !free) { if (!pubStepOk(steps[PUB.step])) return; }
+if (n > PUB.max + (free ? 0 : 1)) n = PUB.max;   // אי אפשר לדלג קדימה על שלב שלא עברו
+PUB.step = n; PUB.max = Math.max(PUB.max, n);
+steps.forEach((s, i) => { s.hidden = i !== n; });
+const last = n === steps.length - 1;
+$('[data-pub-back]', f).hidden = n === 0; $('[data-pub-next]', f).hidden = last; $('.pub-submit', f).hidden = !last;
+$('.pub-bar i', pubDlg).style.width = `${Math.round((n + 1) / steps.length * 100)}%`;
+$('.pub-stepname', pubDlg).textContent = `שלב ${n + 1} מתוך ${steps.length}: ${steps[n].dataset.title}`;
+$$('.pub-side button', pubDlg).forEach((b, i) => { b.setAttribute('aria-current', i === n ? 'step' : 'false'); b.disabled = i > PUB.max; b.classList.toggle('done', i < PUB.max); });
+$('#pubBody').scrollTop = 0;
+if (LOC.map && $('#locMap', steps[n])) setTimeout(() => { LOC.map.invalidateSize(); if (LOC.mk) LOC.map.setView(LOC.mk.getLatLng(), LOC.map.getZoom(), { animate: false }); }, 30);
+if (last) pubPreview(f);
+const h = $('h3, legend, input, select', steps[n]); if (h && h.matches('h3, legend')) h.setAttribute('tabindex', '-1');
+}
+function pubShowField(el) { const s = el && el.closest('.pub-step'); if (!s || !PUB.form) return; const i = $$('.pub-step', PUB.form).indexOf(s); if (i >= 0 && i !== PUB.step) pubGo(i, true); }
+function pubFootHTML(submitLabel) {
+return `<div class="form-err" role="alert" hidden></div>
+<div class="pub-foot"><button type="button" class="btn btn-line" data-pub-back><i class="ti ti-arrow-right"></i>חזרה</button>
+<button type="button" class="btn btn-primary" data-pub-next>המשך<i class="ti ti-arrow-left"></i></button>
+<button type="submit" class="btn btn-primary pub-submit"><i class="ti ti-send"></i>${submitLabel}</button></div>`;
+}
+async function pubPreview(f) {
+const box = $('.pub-preview', f); if (!box) return;
+const ph = ACC.newPhotos[0] ? URL.createObjectURL(ACC.newPhotos[0]) : ACC.keptPhotos[0] ? await demoPhotoUrl(ACC.keptPhotos[0]) : '';
+const price = +f.price.value || 0; let title, sub, meta, tags = [];
+if (PUB.kind === 'car') {
+title = `${f.make.value.trim()} ${f.model.value.trim()}`.trim() || 'הרכב שלך'; sub = f.city.value.trim();
+const hand = (f.querySelector('[name=hand]:checked') || {}).value;
+meta = [f.year.value, f.km.value ? nf.format(+f.km.value) + ' ק״מ' : '', hand != null ? (+hand === 0 ? 'חדש' : handTxt(+hand)) : ''].filter(Boolean);
+} else {
+const m = (f.querySelector('[name=mode]:checked') || {}).value, rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent');
+title = f.street.value.trim() || 'הנכס שלך'; sub = f.citySel.value === '__other' ? f.cityOther.value.trim() : f.citySel.value;
+meta = [f.rooms.value && !$('.f-rooms', f).hidden ? f.rooms.value + ' חד׳' : '', f.sqm.value ? f.sqm.value + ' מ״ר' : '', f.floor.value !== '' ? 'קומה ' + f.floor.value : ''].filter(Boolean);
+tags = $$('[name=tags]:checked', f).map(i => i.value);
+box.dataset.rent = rent ? '1' : '';
+}
+const pTxt = !price ? '—' : box.dataset.rent ? `₪${nf.format(price)} לחודש` : short(price);
+box.innerHTML = `<span class="pub-pv-lab">כך תיראה המודעה</span><div class="pub-pv">${ph ? `<img src="${escH(ph)}" alt="">` : `<div class="pub-pv-noph"><i class="ti ${PUB.kind === 'car' ? 'ti-car' : 'ti-photo'}"></i></div>`}
+<div><b class="pub-pv-price">${pTxt}</b><b>${escH(title)}</b><span>${escH(sub || '')}</span><small>${meta.map(escH).join(' · ')}</small>
+${tags.length ? `<div class="pub-pv-tags">${tags.slice(0, 5).map(tagHTML).join('')}</div>` : ''}</div></div>`;
+}
+function pubPpm(f) {
+const out = $('.pub-ppm', f); if (!out) return;
+const upd = () => { const p = +f.price.value, s = +f.sqm.value, m = (f.querySelector('[name=mode]:checked') || {}).value, rent = m === 'rent' || (m === 'commercial' && f.sub.value === 'rent');
+out.textContent = p > 0 && s > 0 ? `₪${nf.format(Math.round(p / s))} ${rent ? 'למ״ר לחודש' : 'למ״ר'} (לפי ${nf.format(s)} מ״ר)` : s > 0 ? '' : 'אם תמלאו שטח בשלב "פרטים", נחשב כאן מחיר למ״ר.'; };
+f.addEventListener('input', e => { if (['price', 'sqm'].includes(e.target.name)) upd(); }); f.addEventListener('change', upd); upd();
+}
+function pubRooms(f) {
+const sel = f.rooms, box = $('.pub-rooms', f); if (!sel || !box) return;
+const draw = () => { const v = +sel.value || 0, base = v >= 5 ? 5 : Math.floor(v), half = v % 1 !== 0;
+$$('[data-rb]', box).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rb === base)));
+$('[data-rhalf]', box).setAttribute('aria-pressed', String(half && v < 5)); $('[data-rhalf]', box).disabled = !base || base >= 5;
+sel.closest('label').hidden = base < 5; };
+box.addEventListener('click', e => {
+const b = e.target.closest('[data-rb]'), h = e.target.closest('[data-rhalf]'); if (!b && !h) return;
+const v = +sel.value || 0;
+if (b) { const n = +b.dataset.rb; sel.value = n === 5 ? (v >= 5 ? String(v) : '5') : String(n + (v % 1 && v < 5 ? 0.5 : 0)); }
+else if (v && v < 5) sel.value = String(v % 1 ? Math.floor(v) : v + 0.5);
+sel.dispatchEvent(new Event('change', { bubbles: true })); draw();
+});
+sel.addEventListener('change', draw); draw();
+}
+const pubDraftK = k => 'nadlanplus_draft_' + k;
+function pubDraftLoad(k) { try { const d = JSON.parse(localStorage.getItem(pubDraftK(k)) || 'null'); return d && d.v ? d : null; } catch (e) { return null; } }
+function pubDraftClear(k) { if (k) try { localStorage.removeItem(pubDraftK(k)); } catch (e) { /* אין אחסון */ } }
+function pubDraftWatch(f, k, extra) {
+let t = 0;
+const save = () => { clearTimeout(t); t = setTimeout(() => {
+if (PUB.form !== f) return;   // נשלח או נסגר — לא שומרים שוב
+const v = {};
+for (const el of f.elements) {
+if (!el.name || el.type === 'file' || el.name === 'consent') continue;
+if (el.type === 'radio') { if (el.checked) v[el.name] = el.value; }
+else if (el.type === 'checkbox') { if (el.name === 'tags') { v.tags = v.tags || []; if (el.checked) v.tags.push(el.value); } else v[el.name] = el.checked; }
+else v[el.name] = el.value;
+}
+try { localStorage.setItem(pubDraftK(k), JSON.stringify({ v, x: extra ? extra() : null, t: Date.now() })); } catch (e) { /* אין אחסון */ }
+}, 350); };
+f.addEventListener('input', save); f.addEventListener('change', save); f.addEventListener('click', e => { if (e.target.closest('#locMap')) setTimeout(save, 400); });
+if (LOC.mk) LOC.mk.on('dragend', () => setTimeout(save, 400));
+}
+function pubDraftApply(f, d, sync) {
+const set = (name, val) => { const els = $$(`[name="${name}"]`, f); for (const el of els) {
+if (el.type === 'radio') el.checked = el.value === String(val);
+else if (el.type === 'checkbox') el.checked = name === 'tags' ? (val || []).includes(el.value) : !!val;
+else el.value = val; } };
+if (d.v.mode != null) { set('mode', d.v.mode); sync && sync(); }
+for (const [n, val] of Object.entries(d.v)) if (n !== 'mode') set(n, val);
+sync && sync();
+const note = document.createElement('p'); note.className = 'demo-note pub-draft-note';
+note.innerHTML = '<i class="ti ti-device-floppy"></i><span>המשכנו מהטיוטה ששמרתם במכשיר.</span><button type="button" class="link-btn" data-pub-reset>התחלה מחדש</button>';
+f.prepend(note); PUB.dirty = true;
+}
+function pubDone(kind) {
+pubDraftClear(kind); PUB.form = null; PUB.dirty = false; $('.pub-side', pubDlg).innerHTML = ''; $('.pub-prog', pubDlg).hidden = true;
+$('#pubTitle').textContent = 'המודעה נשלחה';
+$('#pubBody').innerHTML = `<div class="pub-done"><span class="pub-done-ic"><i class="ti ti-circle-check"></i></span>
+<h3>${kind === 'car' ? 'מודעת הרכב' : 'המודעה'} נשלחה לאישור</h3><p>אנחנו עוברים על כל מודעה לפני שהיא עולה לאוויר. נעדכן כשהיא תופיע באתר.</p>
+<div class="pub-done-btns"><button type="button" class="btn btn-primary" data-pub-view><i class="ti ti-eye"></i>צפה במודעה</button><button type="button" class="btn btn-line" data-pub-close>סגור</button></div></div>`;
+if (curView === 'account') renderAccount();
+}
+const KIND_IC = [['דירת גן', 'ti-plant-2'], ['גג', 'ti-building-skyscraper'], ['פנטהאוז', 'ti-building-skyscraper'], ['דופלקס', 'ti-stairs'], ['טריפלקס', 'ti-stairs-up'], ['סטודיו', 'ti-armchair'],
+['יחידת דיור', 'ti-door'], ['יחידת נופש', 'ti-beach'], ['קוטג', 'ti-home'], ['דו משפחתי', 'ti-home-2'], ['משק', 'ti-tractor'], ['מגרש', 'ti-map-2'], ['דיור מוגן', 'ti-heart-handshake'],
+['בניין', 'ti-building-community'], ['מרתף', 'ti-stairs-down'], ['קבוצת רכישה', 'ti-users-group'], ['מחסן', 'ti-building-warehouse'], ['חניה', 'ti-parking'], ['חניון', 'ti-parking'],
+['משרד', 'ti-briefcase'], ['חנות', 'ti-building-store'], ['אולם', 'ti-building-store'], ['קליניקה', 'ti-stethoscope'], ['תעשייה', 'ti-building-factory'], ['לוגיסטיקה', 'ti-truck'],
+['עבודה משותף', 'ti-users'], ['מסעדה', 'ti-tools-kitchen-2'], ['מזון', 'ti-tools-kitchen-2'], ['מלון', 'ti-bed'], ['חקלאית', 'ti-plant'], ['יופי', 'ti-sparkles'], ['כושר', 'ti-barbell'],
+['שירותים', 'ti-briefcase'], ['הסעות', 'ti-bus'], ['חינוך', 'ti-school'], ['אונליין', 'ti-world'], ['זכיינות', 'ti-building-store'], ['דירה', 'ti-building']];
+function kindIcon(k) { const m = KIND_IC.find(([x]) => String(k).includes(x)); return m ? m[1] : 'ti-category'; }
 init();
 })();

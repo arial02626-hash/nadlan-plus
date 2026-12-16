@@ -6,7 +6,6 @@ const CONFIG = {
   demoMode: true,        // false = מסתיר את סרגל "גרסת הדגמה" (לכבות רק כשיש נכסים אמיתיים!)
   formEndpoint: '',      // מזהה הטופס מ-Formspree (למשל 'xyzabcd' או https://formspree.io/f/xyzabcd). ריק = מצב הדגמה, שום דבר לא נשלח
   theme: 'bougainvillea',// ערכת הצבעים: bougainvillea (ורד עתיק) / sea (כחול אפור) / sunset (חול) / indigo (לבנדר)
-  themePicker: true,     // true = מציג כפתור צף להחלפת צבעים. לכבות (false) כשמחליטים על צבע אחד
   cityInterval: 7000,    // כל כמה מילישניות מתחלף רקע העיר
   supabase: { url: 'https://lyuyfhlyxaiqfeairjwe.supabase.co', key: 'sb_publishable_PxIKeFP7Bk1JKzxwxP2ANQ_WU0gglT0', google: false },   // google: true אחרי שמפעילים את Google ב-Supabase (supabase/README.md)   // שרת ומסד נתונים: כתובת הפרויקט ו-Publishable key מ-Supabase. ריק = מצב הדגמה (הכול נשמר רק בדפדפן)
   // פרטי המפעיל — מופיעים בתקנון, במדיניות הפרטיות ובהצהרת הנגישות (חובה לפי חוק הגנת הצרכן ותקנות הנגישות). ריק = "יעודכן"
@@ -58,7 +57,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 function short(n) { return n >= 1e6 ? '₪' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '₪' + nf.format(n); }
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
 function money(l) { return l.unit === 'month' ? '₪' + nf.format(l.price) : short(l.price); }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
+function toast(msg) { const t = $('#toast'), d = $$('dialog[open]').pop() || document.body; if (t.parentNode !== d) d.appendChild(t); t.textContent = msg;   /* above an open window */ t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 /* כלל תאריך חכם: 0-3 ימים "עלה היום/לפני X ימים", 4-14 "עודכן השבוע", 15+ "עודכן החודש" */
 function dateLabel(d) {
   if (d <= 0) return ['עלה היום', 1];
@@ -113,10 +112,10 @@ const RANGES = {
   biz:    { price: [0, 5e6, 25000],   size: [0, 500, 10] }
 };
 /* סוגי נכסים (אריאל, 10.12.2026): מגורים, מסחרי ועסקים למכירה. מודעה ישנה בלי סוג = "דירה" (מגורים) / "אחר" */
-const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'מחסן', 'חניה'];
+const HOME_KINDS = ['דירה', 'דירת גן', 'גג / פנטהאוז', 'דופלקס', 'טריפלקס', 'סטודיו / לופט', 'יחידת דיור', 'בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'דיור מוגן', 'בניין מגורים', 'יחידת נופש', 'מרתף', 'משק עזר', 'קבוצת רכישה', 'מחסן', 'חניה', 'כללי'];
 const COM_KINDS = ['משרד', 'חנות', 'מחסן', 'אולם תצוגה', 'קליניקה', 'מבנה תעשייה', 'לוגיסטיקה', 'חלל עבודה משותף', 'מסעדה / בית קפה', 'מגרש מסחרי', 'חניון', 'בניין משרדים', 'מלון / אירוח', 'קרקע חקלאית', 'אחר'];
 const BIZ_KINDS = ['מסעדה / בית קפה', 'חנות / קמעונאות', 'מזון ומשקאות', 'יופי וטיפוח', 'כושר וספורט', 'שירותים ומשרד', 'תעשייה וייצור', 'הסעות ותחבורה', 'חינוך וחוגים', 'אונליין / אינטרנט', 'זכיינות', 'אחר'];
-const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'מגרש', 'בניין מגורים', 'חניה'];
+const NO_ROOMS = ['מגרש', 'מחסן', 'חניה'], NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'משק עזר', 'מגרש', 'בניין מגורים', 'חניה'];
 const nonRes = m => m === 'commercial' || m === 'business';
 const kindsFor = m => m === 'commercial' ? COM_KINDS : m === 'business' ? BIZ_KINDS : HOME_KINDS;
 const kindOf = l => l.kind || (nonRes(l.mode) ? 'אחר' : 'דירה');

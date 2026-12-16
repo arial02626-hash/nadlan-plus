@@ -11,6 +11,10 @@ const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאוש
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
   'ירושלים': [31.7683, 35.2137], 'חיפה': [32.794, 34.9896], 'פתח תקווה': [32.0871, 34.8875], 'ראשון לציון': [31.973, 34.7925], 'נתניה': [32.3215, 34.8532] };
 const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית'];
+/* אייקון לכל מאפיין (Tabler) — אותו סגנון בכרטיס, בדף המודעה ובטופס הפרסום */
+const TAG_ICON = [['מעלית', 'ti-elevator'], ['חניה', 'ti-parking'], ['ממ״ד', 'ti-shield-check'], ['ממ"ד', 'ti-shield-check'], ['מרפסת', 'ti-sun'], ['משופץ', 'ti-paint'], ['מיזוג', 'ti-air-conditioning'], ['מחסן', 'ti-building-warehouse'], ['נגיש', 'ti-wheelchair'], ['מרוהט', 'ti-armchair'], ['כניסה מיידית', 'ti-key'], ['סורגים', 'ti-lock'], ['גינה', 'ti-plant-2'], ['בריכה', 'ti-pool'], ['נוף', 'ti-mountain'], ['שקט', 'ti-volume-off'], ['חדש', 'ti-sparkles'], ['גג', 'ti-building'], ['מטבח', 'ti-tools-kitchen-2'], ['בעלי חיים', 'ti-paw']];
+function tagIcon(t) { const m = TAG_ICON.find(([k]) => String(t).includes(k)); return m ? m[1] : 'ti-check'; }
+function tagHTML(t) { return `<span class="tag"><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${escH(t)}</span>`; }
 const isoDay = d => new Date(d).toISOString();
 const daysAgo = d => d ? Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 864e5)) : 0;
 

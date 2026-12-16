@@ -1961,3 +1961,28 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .st-bars span{display:grid;grid-template-rows:1fr auto;height:100%;min-width:0;text-align:center}.st-bars i{align-self:end;display:block;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px}
 .st-bars small{font-size:.6rem;color:var(--muted);overflow:hidden;white-space:nowrap}.st-hours small{font-size:.55rem}
 .bump-acts{display:contents}
+/* ---------- חבילה 3 (16.12.2026): פס פעולות קבוע בחלון מודעה, X מעל התמונה, גודל מגע, אייקוני מאפיינים ---------- */
+.dlg .x{width:44px;height:44px;z-index:6}
+.dlg .x.x-ov{position:sticky;top:10px;justify-self:start;margin:10px 10px -68px;background:rgb(var(--night-rgb) / .58);color:#fff;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 4px 14px -4px rgb(var(--night-rgb) / .5)}
+.dlg .x.x-ov:hover{background:rgb(var(--night-rgb) / .75)}
+.ld-dock{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:center;margin:0 -26px -26px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 24px -18px rgb(var(--night-rgb) / .45)}
+.ld-dock .btn{flex:1 1 0;min-width:0;min-height:46px;margin:0;padding-inline:.7em;overflow:hidden;text-overflow:ellipsis}
+.ld-dock{min-width:0;z-index:20;gap:6px;padding-inline:12px}
+.ld-dock .btn{font-size:.92rem;padding-inline:.5em;gap:6px}
+#miniMap,.loc-map{isolation:isolate}
+.ld-dock .btn.ic{flex:0 0 46px;width:46px;padding:0}
+.ld-dock .btn[aria-pressed=true] i{color:var(--brand)}
+.ld-dock .phone-none{flex:2 1 0;margin:0;font-size:.78rem}
+.ld-dock .phone-num{direction:ltr}
+.btn,.ld-tools .tl{min-height:44px}
+.btn:active,.ld-tools .tl:active,.dlg .x:active{transform:scale(.96)}
+.tag{display:inline-flex;align-items:center;gap:.35em}
+.tag .ti{font-size:1.1em;color:var(--brand)}
+.lst-tags .chk span{display:inline-flex;align-items:center;gap:.4em}
+.lst-tags .chk .ti{font-size:1.15em;color:var(--brand)}
+.ld-dock .btn-primary{flex-grow:1.2}
+/* גודל מגע 44px לכל הכפתורים (חבילה 3) */
+.seg button,.uf-chips button,.chip,.tool-chip,.map-btn,.adv-toggle,[role=tab],select{min-height:44px}
+.fav,.shr,.cmp,.mic,.car-shr,.shr-row{width:44px!important;height:44px!important;min-width:44px}
+.link-btn,.adv-toggle{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px}
+@media (min-width:760px){.ld-dock .btn{flex:0 1 220px}.ld-dock .btn.ic{flex:0 0 46px}}

@@ -339,7 +339,7 @@ ${shrBtn('l', l.id)}
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
 ${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}${typeof invChipHTML === 'function' ? invChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
-<div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></article>`;
+<div class="tags">${l.tags.map(tagHTML).join('')}</div></div></article>`;
 }
 const SORTS = { new: (a, b) => sortKey(b) - sortKey(a), match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
 function renderGrid() {
@@ -559,7 +559,7 @@ const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" dat
 } else if (type === 'listing') {
 h = listingHTML(data.l);
 } else if (type === 'html') {
-h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${data.html}`;
+h = `<button class="x${data.ovX ? ' x-ov' : ''}" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${data.html}`;
 } else {
 const c = FORMS[type === 'login' ? 'register' : type]; if (!c) return;
 let intro = c.intro, title = c.title;
@@ -611,17 +611,24 @@ const yl = 3.1 + (l.demand % 10) / 10, rentEst = Math.round(l.price * yl / 100 /
 insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">₪${nf.format(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
 }
 const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
-return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
+return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
 <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
 <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
-<div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+<div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(tagHTML).join('')}</div>
 ${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
-<div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
+<div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}${listingDockHTML(l)}`;
+}
+function listingDockHTML(l) {
+const id = String(l.id), uid = escH(id.slice(1)), title = escH(`${l.street}, ${l.city}`);
+const main = l.user
+? `<button type="button" class="btn btn-primary" data-phone="home:${uid}" data-phone-title="${title}"><i class="ti ti-phone"></i>התקשרו</button><button type="button" class="btn btn-line" data-msg-start="home:${uid}" data-msg-title="${title}"><i class="ti ti-message-2"></i>צ׳אט</button>`
+: `<button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button>`;
+return `<div class="ld-dock">${main}<button class="btn btn-line ic" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}" aria-label="שמירה למועדפים"><i class="ti ti-heart"></i></button><button class="btn btn-line ic" data-shr="l:${l.id}" aria-label="שיתוף"><i class="ti ti-share-3"></i></button></div>`;
 }
 function mountMini(l) {
 const el = $('#miniMap'); if (!el) return;
@@ -2959,6 +2966,9 @@ const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאוש
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
 'ירושלים': [31.7683, 35.2137], 'חיפה': [32.794, 34.9896], 'פתח תקווה': [32.0871, 34.8875], 'ראשון לציון': [31.973, 34.7925], 'נתניה': [32.3215, 34.8532] };
 const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית'];
+const TAG_ICON = [['מעלית', 'ti-elevator'], ['חניה', 'ti-parking'], ['ממ״ד', 'ti-shield-check'], ['ממ"ד', 'ti-shield-check'], ['מרפסת', 'ti-sun'], ['משופץ', 'ti-paint'], ['מיזוג', 'ti-air-conditioning'], ['מחסן', 'ti-building-warehouse'], ['נגיש', 'ti-wheelchair'], ['מרוהט', 'ti-armchair'], ['כניסה מיידית', 'ti-key'], ['סורגים', 'ti-lock'], ['גינה', 'ti-plant-2'], ['בריכה', 'ti-pool'], ['נוף', 'ti-mountain'], ['שקט', 'ti-volume-off'], ['חדש', 'ti-sparkles'], ['גג', 'ti-building'], ['מטבח', 'ti-tools-kitchen-2'], ['בעלי חיים', 'ti-paw']];
+function tagIcon(t) { const m = TAG_ICON.find(([k]) => String(t).includes(k)); return m ? m[1] : 'ti-check'; }
+function tagHTML(t) { return `<span class="tag"><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${escH(t)}</span>`; }
 const isoDay = d => new Date(d).toISOString();
 const daysAgo = d => d ? Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 864e5)) : 0;
 const DemoDB = {
@@ -3475,7 +3485,7 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <div class="adv-2"><label class="f-com"><span>עסקה</span><select name="sub"><option value="rent"${l && l.sub === 'rent' ? ' selected' : ''}>השכרה</option><option value="sale"${l && l.sub === 'sale' ? ' selected' : ''}>מכירה</option></select></label>
 <label><span class="f-kind-lab">סוג נכס</span><select name="kind" data-cur="${escH(l && l.kind || '')}"></select></label></div></fieldset>
 <fieldset><legend>מיקום</legend>
-<div class="adv-2"><label><span>עיר *</span><select name="citySel">${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
+<div class="adv-2"><label><span>עיר *</span><select name="citySel" required><option value="" disabled${l ? '' : ' selected'}>בחרו עיר</option>${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
 <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
 <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
 ${locFieldHTML(l)}</fieldset>
@@ -3483,7 +3493,7 @@ ${locFieldHTML(l)}</fieldset>
 <div class="adv-2"><label><span class="f-price-lab">מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="100" max="999999999" required value="${v('price')}"></label>
 <label class="f-rooms"><span>חדרים</span><select name="rooms"><option value="">—</option>${[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8].map(r => `<option${l && +l.rooms === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label></div>
 <div class="adv-2"><label><span>שטח (מ״ר)</span><input name="sqm" type="number" inputmode="numeric" min="5" max="99999" value="${v('sqm')}"></label><label><span>קומה</span><input name="floor" type="number" inputmode="numeric" min="-5" max="120" value="${v('floor')}"></label></div>
-<div class="lst-tags">${LISTING_TAGS.map(t => `<label class="chk"><input type="checkbox" name="tags" value="${t}"${l && (l.tags || []).includes(t) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+<div class="lst-tags">${LISTING_TAGS.map(t => `<label class="chk"><input type="checkbox" name="tags" value="${t}"${l && (l.tags || []).includes(t) ? ' checked' : ''}><span><i class="ti ${tagIcon(t)}" aria-hidden="true"></i>${t}</span></label>`).join('')}</div>
 <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מה מיוחד בנכס? כיווני אוויר, מצב, סביבה…">${v('description')}</textarea></label></fieldset>
 <fieldset><legend>תמונות (עד 12)</legend><div class="lst-photos" id="lstPhotos"></div>
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>התמונות מוקטנות במכשיר, ונתוני המיקום מהטלפון נמחקים.</span></label></fieldset>
@@ -3774,7 +3784,7 @@ ${c.photos.length > 1 ? `<div class="car-gal-th">${c.photos.map((p, i) => `<butt
 }
 function openCar(id) {
 const c = CAR_LISTINGS.find(x => x.id === id); if (!c) return;
-openDlg('html', { wide: true, html: `<div class="car-dlg">${carGallery(c)}
+openDlg('html', { wide: true, ovX: true, html: `<div class="car-dlg">${carGallery(c)}
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
 <div class="car-price num">₪${nf.format(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
@@ -3784,7 +3794,14 @@ ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : '
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
 <p class="demo-note"><i class="ti ti-info-circle"></i>${c.user ? 'לפני קנייה' : 'רכב לדוגמה. לפני קנייה של רכב אמיתי'}: בודקים את הרכב במאגר משרד התחבורה, עושים בדיקה במכון, ובודקים שאין עליו שעבוד. NexIL לא בודקת את הרכבים.</p>
 <div class="tv-actions"><button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים למוכר</button>
-<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>` });
+<button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>חישוב מימון לרכב הזה</button><button class="btn btn-line" data-shr="c:${escH(c.id)}"><i class="ti ti-share-3"></i>שיתוף</button></div></div></div>${carDockHTML(c)}` });
+}
+function carDockHTML(c) {
+const uid = escH(String(c.id).slice(2)), title = escH(`${c.make} ${c.model} ${c.year}`);
+const main = c.user
+? `<button type="button" class="btn btn-primary" data-phone="car:${uid}" data-phone-title="${title}"><i class="ti ti-phone"></i>התקשרו</button><button type="button" class="btn btn-line" data-msg-start="car:${uid}" data-msg-title="${title}"><i class="ti ti-message-2"></i>צ׳אט</button>`
+: `<button class="btn btn-primary" data-car-lead="${c.id}"><i class="ti ti-message"></i>השארת פרטים</button><button class="btn btn-line" data-car-fin="${c.id}"><i class="ti ti-calculator"></i>מימון</button>`;
+return `<div class="ld-dock">${main}<button class="btn btn-line ic" data-shr="c:${escH(c.id)}" aria-label="שיתוף"><i class="ti ti-share-3"></i></button></div>`;
 }
 function openCarLead(c, kind) {
 const t = kind === 'loan' ? 'בקשת הצעת מימון לרכב' : `פנייה למוכר: ${c.make} ${c.model} ${c.year}`;
@@ -5425,7 +5442,7 @@ const cz = t.closest('[data-adv-close]'); if (cz) { toggleAdv(cz.dataset.advClos
 });
 document.addEventListener('change', e => { const f = e.target.closest('[data-adv-form]'); if (f) readAdv(f.dataset.advForm, f); });
 }
-const LOC = { lat: null, lng: null, set: false, map: null, mk: null };
+const LOC = { lat: null, lng: null, set: false, map: null, mk: null, tok: 0, deb: 0, lastQ: '' };
 const LOC_ROUND = .003;   // ~300 מ׳
 const locRound = v => Math.round(v / LOC_ROUND) * LOC_ROUND;
 function locFieldHTML(l) {
@@ -5441,6 +5458,16 @@ LOC.lat = lat; LOC.lng = lng; LOC.set = true;
 if (LOC.mk) LOC.mk.setLatLng([lat, lng]);
 if (msg) { const m = $('.loc-msg'); if (m) m.textContent = msg; }
 }
+const locCoords = (lat, lng) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+async function reverseGeocode(lat, lng) {   // נקודה → רחוב ומספר (OpenStreetMap; רק אחרי גרירה/הקשה של המשתמש)
+try {
+const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=he&lat=${lat}&lon=${lng}`, { signal: ctl.signal });
+clearTimeout(t); if (!r.ok) return null;
+const a = ((await r.json()) || {}).address || {}; const road = a.road || a.pedestrian || a.footway;
+return road ? (road + (a.house_number ? ' ' + a.house_number : '')) : null;
+} catch (e) { return null; }
+}
 function initLocPicker(f, l) {
 const el = $('#locMap', f); if (!el) return;
 if (LOC.map) { LOC.map.remove(); LOC.map = null; }
@@ -5452,20 +5479,33 @@ else {
 const m = LOC.map = L.map(el, { center: c, zoom: has ? 16 : 13, scrollWheelZoom: false });
 addBaseMap(m);
 LOC.mk = L.marker(c, { draggable: true, keyboard: true, title: 'מיקום הנכס', icon: L.divIcon({ className: '', html: '<div class="loc-pin"><i class="ti ti-map-pin-filled"></i></div>', iconSize: [34, 34], iconAnchor: [17, 32] }) }).addTo(m);
-LOC.mk.on('dragend', () => { const p = LOC.mk.getLatLng(); locSetPin(p.lat, p.lng, 'המיקום עודכן לפי הסיכה.'); });
-m.on('click', e => locSetPin(e.latlng.lat, e.latlng.lng, 'המיקום עודכן לפי המקום שהקשתם.'));
+LOC.mk.on('dragend', () => { const p = LOC.mk.getLatLng(); pinMoved(p.lat, p.lng); });
+m.on('click', e => pinMoved(e.latlng.lat, e.latlng.lng));
 setTimeout(() => m.invalidateSize(), 120);
 }
-f.citySel.addEventListener('change', () => { if (!LOC.set && LOC.map && CITY_CENTER[city()]) { LOC.map.setView(CITY_CENTER[city()], 13); LOC.mk.setLatLng(CITY_CENTER[city()]); } });
-$('[data-loc-find]', f).addEventListener('click', async e => {
-const b = e.currentTarget, msg = $('.loc-msg', f), q = [f.street.value.trim(), city()].filter(Boolean).join(', ');
-if (!f.street.value.trim()) { msg.textContent = 'קודם כותבים רחוב ומספר.'; f.street.focus(); return; }
-b.disabled = true; msg.textContent = 'מחפשים…';
-const p = await geocodeAddress(q); b.disabled = false;
-if (!p) { msg.textContent = 'לא מצאנו את הכתובת. אפשר להקיש על המפה במקום הנכון.'; return; }
-locSetPin(p[0], p[1], 'נמצא. אם הסיכה לא בדיוק במקום — גררו אותה.');
+const msg = $('.loc-msg', f);
+async function pinMoved(lat, lng) {
+const tok = ++LOC.tok; locSetPin(lat, lng, `המיקום עודכן (${locCoords(lat, lng)}). מחפשים את הכתובת…`);
+const st = await reverseGeocode(lat, lng); if (tok !== LOC.tok) return;
+if (st) { f.street.value = st; LOC.lastQ = [st, city()].join(', '); }
+msg.textContent = st ? `המיקום עודכן: ${st} (${locCoords(lat, lng)}).` : `המיקום עודכן (${locCoords(lat, lng)}). הכתובת לא זוהתה — אפשר לכתוב אותה ידנית.`;
+}
+async function findAddress(manual) {
+const st = f.street.value.trim(), c = city();
+if (!st) { if (manual) { msg.textContent = 'קודם כותבים רחוב ומספר.'; f.street.focus(); } else if (c && CITY_CENTER[c] && !LOC.set && LOC.map) { LOC.map.setView(CITY_CENTER[c], 13); LOC.mk.setLatLng(CITY_CENTER[c]); } return; }
+const q = [st, c].filter(Boolean).join(', '); if (!manual && q === LOC.lastQ) return;
+LOC.lastQ = q; const tok = ++LOC.tok; msg.textContent = 'מחפשים את הכתובת במפה…';
+const p = await geocodeAddress(q); if (tok !== LOC.tok) return;
+if (!p) { msg.textContent = 'לא מצאנו את הכתובת. אפשר להקיש על המפה במקום הנכון או לגרור את הסיכה.'; if (!LOC.set && c && CITY_CENTER[c] && LOC.map) { LOC.map.setView(CITY_CENTER[c], 13); LOC.mk.setLatLng(CITY_CENTER[c]); } return; }
+locSetPin(p[0], p[1], `נמצא (${locCoords(p[0], p[1])}). אם הסיכה לא בדיוק במקום — גררו אותה.`);
 if (LOC.map) LOC.map.setView(p, 17, { animate: !reduce });
-});
+}
+LOC.lastQ = has ? [f.street.value.trim(), city()].join(', ') : '';
+f.citySel.addEventListener('change', () => findAddress(false));
+if (f.cityOther) f.cityOther.addEventListener('change', () => findAddress(false));
+f.street.addEventListener('input', () => { clearTimeout(LOC.deb); if (/\d/.test(f.street.value)) LOC.deb = setTimeout(() => findAddress(false), 1200); });
+f.street.addEventListener('change', () => { clearTimeout(LOC.deb); findAddress(false); });
+$('[data-loc-find]', f).addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true; await findAddress(true); b.disabled = false; });
 }
 async function geocodeAddress(q) {   // כתובת → [lat, lng] (OpenStreetMap; רק בלחיצה של המשתמש, בקשה אחת)
 try {

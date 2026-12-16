@@ -102,7 +102,7 @@ function openDlg(type, data = {}) {
   } else if (type === 'listing') {
     h = listingHTML(data.l);
   } else if (type === 'html') {
-    h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${data.html}`;
+    h = `<button class="x${data.ovX ? ' x-ov' : ''}" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${data.html}`;
   } else {
     const c = FORMS[type === 'login' ? 'register' : type]; if (!c) return;
     let intro = c.intro, title = c.title;
@@ -156,17 +156,25 @@ function listingHTML(l) {
     insight = `<div class="kv"><div><span>אם זו דירה להשקעה — שכירות משוערת</span><b><span class="num">₪${nf.format(rentEst)}</span> לחודש</b></div><div><span>תשואה ברוטו משוערת</span><b class="num">${yl.toFixed(1)}%</b></div><div><span>מחיר למ״ר</span><b class="num">₪${nf.format(Math.round(l.price / l.sqm / 100) * 100)}</b></div><div><span>לעומת השוק באזור</span><b class="num">${l.deal > 0 ? '+' : ''}${l.deal}%</b></div></div>`;
   }
   const tb = typeof tourButtons === 'function' ? tourButtons(l) : { photo: '', tool: '' };
-  return `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
+  return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>
   <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
     <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>
     <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
     <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
-    <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    <div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(tagHTML).join('')}</div>
     ${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
     ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
   <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}"><i class="ti ti-heart"></i>שמירה</button><button class="btn btn-line" data-ask="${l.id}"><i class="ti ti-message-question"></i>שאלה על הנכס</button></div>
-    <div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}`;
+    <div class="ld-tools"><button class="tl" data-cmp="${l.id}" aria-pressed="${S.cmp.includes(l.id)}"><i class="ti ti-scale"></i>השוואה</button><button class="tl" data-shr="l:${l.id}"><i class="ti ti-share-3"></i>שיתוף</button><button class="tl" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button><button class="tl" data-print><i class="ti ti-printer"></i>הדפסה</button>${tb.tool}${rent ? '' : `<button class="tl" data-calc="${l.id}"><i class="ti ti-calculator"></i>חישוב משכנתא</button>`}</div></div></div>${listingExtras(l)}${listingDockHTML(l)}`;
+}
+/** פס פעולות קבוע בתחתית חלון המודעה (מעל האזור הבטוח של אייפון) */
+function listingDockHTML(l) {
+  const id = String(l.id), uid = escH(id.slice(1)), title = escH(`${l.street}, ${l.city}`);
+  const main = l.user
+    ? `<button type="button" class="btn btn-primary" data-phone="home:${uid}" data-phone-title="${title}"><i class="ti ti-phone"></i>התקשרו</button><button type="button" class="btn btn-line" data-msg-start="home:${uid}" data-msg-title="${title}"><i class="ti ti-message-2"></i>צ׳אט</button>`
+    : `<button class="btn btn-primary" data-visit="${l.id}"><i class="ti ti-calendar-event"></i>קביעת ביקור</button><button class="btn btn-line" data-wa="${l.id}"><i class="ti ti-brand-whatsapp"></i>וואטסאפ</button>`;
+  return `<div class="ld-dock">${main}<button class="btn btn-line ic" data-fav="${l.id}" aria-pressed="${S.fav.has(l.id)}" aria-label="שמירה למועדפים"><i class="ti ti-heart"></i></button><button class="btn btn-line ic" data-shr="l:${l.id}" aria-label="שיתוף"><i class="ti ti-share-3"></i></button></div>`;
 }
 function mountMini(l) {
   const el = $('#miniMap'); if (!el) return;

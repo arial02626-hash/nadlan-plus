@@ -6,7 +6,7 @@
       נשמר בדפדפן 7 ימים כדי לא להעמיס על השירות החינמי.
    3. רשימת המפה מתעדכנת כשמזיזים את המפה (MAP.follow / MAP.view ב-app2).
    =========================================================== */
-const LOC = { lat: null, lng: null, set: false, map: null, mk: null };
+const LOC = { lat: null, lng: null, set: false, map: null, mk: null, tok: 0, deb: 0, lastQ: '' };
 const LOC_ROUND = .003;   // ~300 מ׳
 const locRound = v => Math.round(v / LOC_ROUND) * LOC_ROUND;
 
@@ -23,6 +23,16 @@ function locSetPin(lat, lng, msg) {
   if (LOC.mk) LOC.mk.setLatLng([lat, lng]);
   if (msg) { const m = $('.loc-msg'); if (m) m.textContent = msg; }
 }
+const locCoords = (lat, lng) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+async function reverseGeocode(lat, lng) {   // נקודה → רחוב ומספר (OpenStreetMap; רק אחרי גרירה/הקשה של המשתמש)
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=he&lat=${lat}&lon=${lng}`, { signal: ctl.signal });
+    clearTimeout(t); if (!r.ok) return null;
+    const a = ((await r.json()) || {}).address || {}; const road = a.road || a.pedestrian || a.footway;
+    return road ? (road + (a.house_number ? ' ' + a.house_number : '')) : null;
+  } catch (e) { return null; }
+}
 function initLocPicker(f, l) {
   const el = $('#locMap', f); if (!el) return;
   if (LOC.map) { LOC.map.remove(); LOC.map = null; }
@@ -34,20 +44,35 @@ function initLocPicker(f, l) {
     const m = LOC.map = L.map(el, { center: c, zoom: has ? 16 : 13, scrollWheelZoom: false });
     addBaseMap(m);
     LOC.mk = L.marker(c, { draggable: true, keyboard: true, title: 'מיקום הנכס', icon: L.divIcon({ className: '', html: '<div class="loc-pin"><i class="ti ti-map-pin-filled"></i></div>', iconSize: [34, 34], iconAnchor: [17, 32] }) }).addTo(m);
-    LOC.mk.on('dragend', () => { const p = LOC.mk.getLatLng(); locSetPin(p.lat, p.lng, 'המיקום עודכן לפי הסיכה.'); });
-    m.on('click', e => locSetPin(e.latlng.lat, e.latlng.lng, 'המיקום עודכן לפי המקום שהקשתם.'));
+    LOC.mk.on('dragend', () => { const p = LOC.mk.getLatLng(); pinMoved(p.lat, p.lng); });
+    m.on('click', e => pinMoved(e.latlng.lat, e.latlng.lng));
     setTimeout(() => m.invalidateSize(), 120);
   }
-  f.citySel.addEventListener('change', () => { if (!LOC.set && LOC.map && CITY_CENTER[city()]) { LOC.map.setView(CITY_CENTER[city()], 13); LOC.mk.setLatLng(CITY_CENTER[city()]); } });
-  $('[data-loc-find]', f).addEventListener('click', async e => {
-    const b = e.currentTarget, msg = $('.loc-msg', f), q = [f.street.value.trim(), city()].filter(Boolean).join(', ');
-    if (!f.street.value.trim()) { msg.textContent = 'קודם כותבים רחוב ומספר.'; f.street.focus(); return; }
-    b.disabled = true; msg.textContent = 'מחפשים…';
-    const p = await geocodeAddress(q); b.disabled = false;
-    if (!p) { msg.textContent = 'לא מצאנו את הכתובת. אפשר להקיש על המפה במקום הנכון.'; return; }
-    locSetPin(p[0], p[1], 'נמצא. אם הסיכה לא בדיוק במקום — גררו אותה.');
+  const msg = $('.loc-msg', f);
+  // גרירה/הקשה: המיקום נשמר, הקואורדינטות מוצגות, והרחוב מתעדכן לפי המפה
+  async function pinMoved(lat, lng) {
+    const tok = ++LOC.tok; locSetPin(lat, lng, `המיקום עודכן (${locCoords(lat, lng)}). מחפשים את הכתובת…`);
+    const st = await reverseGeocode(lat, lng); if (tok !== LOC.tok) return;
+    if (st) { f.street.value = st; LOC.lastQ = [st, city()].join(', '); }
+    msg.textContent = st ? `המיקום עודכן: ${st} (${locCoords(lat, lng)}).` : `המיקום עודכן (${locCoords(lat, lng)}). הכתובת לא זוהתה — אפשר לכתוב אותה ידנית.`;
+  }
+  // כתובת → מיקום: כשמקלידים רחוב (אחרי הפסקה קצרה) או מחליפים עיר
+  async function findAddress(manual) {
+    const st = f.street.value.trim(), c = city();
+    if (!st) { if (manual) { msg.textContent = 'קודם כותבים רחוב ומספר.'; f.street.focus(); } else if (c && CITY_CENTER[c] && !LOC.set && LOC.map) { LOC.map.setView(CITY_CENTER[c], 13); LOC.mk.setLatLng(CITY_CENTER[c]); } return; }
+    const q = [st, c].filter(Boolean).join(', '); if (!manual && q === LOC.lastQ) return;
+    LOC.lastQ = q; const tok = ++LOC.tok; msg.textContent = 'מחפשים את הכתובת במפה…';
+    const p = await geocodeAddress(q); if (tok !== LOC.tok) return;
+    if (!p) { msg.textContent = 'לא מצאנו את הכתובת. אפשר להקיש על המפה במקום הנכון או לגרור את הסיכה.'; if (!LOC.set && c && CITY_CENTER[c] && LOC.map) { LOC.map.setView(CITY_CENTER[c], 13); LOC.mk.setLatLng(CITY_CENTER[c]); } return; }
+    locSetPin(p[0], p[1], `נמצא (${locCoords(p[0], p[1])}). אם הסיכה לא בדיוק במקום — גררו אותה.`);
     if (LOC.map) LOC.map.setView(p, 17, { animate: !reduce });
-  });
+  }
+  LOC.lastQ = has ? [f.street.value.trim(), city()].join(', ') : '';
+  f.citySel.addEventListener('change', () => findAddress(false));
+  if (f.cityOther) f.cityOther.addEventListener('change', () => findAddress(false));
+  f.street.addEventListener('input', () => { clearTimeout(LOC.deb); if (/\d/.test(f.street.value)) LOC.deb = setTimeout(() => findAddress(false), 1200); });
+  f.street.addEventListener('change', () => { clearTimeout(LOC.deb); findAddress(false); });
+  $('[data-loc-find]', f).addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true; await findAddress(true); b.disabled = false; });
 }
 async function geocodeAddress(q) {   // כתובת → [lat, lng] (OpenStreetMap; רק בלחיצה של המשתמש, בקשה אחת)
   try {

@@ -4,6 +4,8 @@
    2. מודעות מאושרות נקראות מ-data/ads.json. מודעה מוצגת רק אם approved: true והתאריך בטווח.
       כל מודעה מסומנת "מודעה", והקישור מסומן rel="sponsored". אם אין מודעה למקום — "המקום פנוי לפרסום".
    3. לבעלי האתר: כלי לבניית מודעה (נפתח בכתובת ?ads-admin) — ממלאים, רואים תצוגה, מעתיקים לקובץ ads.json.
+   חבילה 7: אותן מודעות מוצגות גם ב-Reels (slot listings בנדל״ן, cars ברכב), פרסומת אחת אחרי כל 8 — ראו app21.
+   שדה video (לא חובה, קישור https ל-mp4): בריל מתנגן בלי קול רק כשהכרטיס על המסך; image משמש כתמונת פתיחה.
    מקומות (slot): listings (באנר בעמוד הנכסים), mortgage (ליד מחשבון המשכנתא), lawyer (כונס נכסים ובלוג), abroad (מדור חו״ל), cars (מדור רכב).
    ===================================================================== */
 const AD_SLOTS = { listings: 'באנר בעמוד הנכסים', mortgage: 'ליד מחשבון המשכנתא', lawyer: 'כונס נכסים ובלוג', abroad: 'מדור נדל״ן בחו״ל', cars: 'מדור רכב' };
@@ -34,6 +36,7 @@ function renderAdsLive() {
     const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;   // כמה מפרסמים באותו מקום: מתחלפים בין טעינות
     el.innerHTML = pick ? adHTML(pick, wide) : adSeesFreeSlots() ? placeholderHTML(slot, wide) : '';   // גולש רגיל לא רואה "מקום פנוי"
   });
+  if (typeof reelsAdsLate === 'function') reelsAdsLate();   // חבילה 7: מודעות שהגיעו אחרי שה-Reels נפתחו
 }
 // "מקום פנוי לפרסום" מוצג רק לבעלי עסקים (מתווך, יזם, סוחר) ולמנהל — לא לגולש רגיל (אריאל, 9.12.2026)
 function adSeesFreeSlots() { const u = typeof Backend !== 'undefined' && Backend.user && Backend.user(); return !!u && ['broker', 'developer', 'dealer', 'admin'].includes(u.role); }
@@ -109,6 +112,7 @@ function openAdsAdmin() {
       <label><span>טקסט</span><input name="text" maxlength="140"></label>
       <div class="adv-2"><label><span>כפתור</span><input name="cta" maxlength="20" value="לפרטים"></label><label><span>קישור</span><input name="url" dir="ltr" placeholder="https://"></label></div>
       <label><span>תמונה (קישור https, לא חובה)</span><input name="image" dir="ltr"></label>
+      <label><span>סרטון ל-Reels (קישור https לקובץ mp4, לא חובה)</span><input name="video" dir="ltr" placeholder="https://…/ad.mp4"></label>
       <label><span>אזהרה (חובה במודעות אשראי)</span><input name="disclaimer" maxlength="160"></label>
       <label><span>ערים (מופרדות בפסיק, ריק = כל הארץ)</span><input name="cities"></label>
       <div class="adv-2"><label><span>מתאריך</span><input name="start" type="date"></label><label><span>עד תאריך</span><input name="end" type="date"></label></div>
@@ -121,11 +125,11 @@ function openAdsAdmin() {
   openDlg('html', { wide: true, html, after: () => {
     const f = $('#admForm'), upd = () => {
       const o = Object.fromEntries(new FormData(f)), ad = { id: 'ad-' + Date.now().toString(36), slot: o.slot, field: o.field, advertiser: o.advertiser.trim(), headline: o.headline.trim(), text: o.text.trim(), cta: o.cta.trim() || 'לפרטים', url: o.url.trim() };
-      if (o.image.trim()) ad.image = o.image.trim(); if (o.disclaimer.trim()) ad.disclaimer = o.disclaimer.trim();
+      if (o.image.trim()) ad.image = o.image.trim(); if (o.video.trim()) ad.video = o.video.trim(); if (o.disclaimer.trim()) ad.disclaimer = o.disclaimer.trim();
       const cities = o.cities.split(',').map(s => s.trim()).filter(Boolean); if (cities.length) ad.cities = cities;
       if (o.start) ad.start = o.start; if (o.end) ad.end = o.end; ad.approved = !!o.approved;
       $('#admPrev').innerHTML = adHTML(ad, true, true); $('#admOut').value = JSON.stringify(ad, null, 2);
-      const warn = []; if (!/^https:\/\//.test(ad.url)) warn.push('קישור חייב להתחיל ב-https://'); if (CREDIT_FIELDS.includes(ad.field) && !ad.disclaimer) warn.push('במודעת אשראי חסרה אזהרה');
+      const warn = []; if (!/^https:\/\//.test(ad.url)) warn.push('קישור חייב להתחיל ב-https://'); if (CREDIT_FIELDS.includes(ad.field) && !ad.disclaimer) warn.push('במודעת אשראי חסרה אזהרה'); if (ad.video && !/^https:\/\//.test(ad.video)) warn.push('קישור הסרטון חייב להתחיל ב-https://');
       $('#admCopy').disabled = warn.length > 0; $('#admCopy').title = warn.join(' · ');
     };
     f.addEventListener('input', upd); upd();

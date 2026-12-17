@@ -29,7 +29,8 @@ function rlFilterHTML() {
     const pr = [30000, 50000, 80000, 100000, 150000, 200000, 300000, 500000].map(v => [v, fmtPrice(v)]);
     const km = [10000, 30000, 50000, 80000, 100000, 150000, 200000].map(v => [v, nf.format(v) + ' ק״מ']);
     const hd = [1, 2, 3, 4, 5].map(v => [v, 'יד ' + v]);
-    return `<label class="rl-wide"><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
+    return `<label class="rl-wide"><span>יצרן</span><input name="make" data-ac="maker" value="${escH(f.make)}" placeholder="כל היצרנים" autocomplete="off"></label>
+      <label class="rl-wide"><span>סוג הנעה</span><select name="fuel">${opt('', 'הכול', f.fuel)}${['חשמלי', 'בנזין', 'היברידי', 'פלאג-אין', 'דיזל'].map(m => opt(m, m, f.fuel)).join('')}</select></label>
       ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
       ${box('kmin', 'ק״מ מ-', 'מינימום', km)}${box('kmax', 'ק״מ עד', 'ללא הגבלה', km)}
       ${box('hmin', 'יד מ-', 'כל יד', hd)}${box('hmax', 'יד עד', 'כל יד', hd)}
@@ -37,16 +38,17 @@ function rlFilterHTML() {
   }
   const rent = f.mode === 'rent', pr = (rent ? [2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000] : [500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000]).map(v => [v, fmtPrice(v) + (rent ? ' לחודש' : '')]);
   return `<label><span>סוג</span><select name="mode">${opt('', 'הכול', f.mode)}${Object.keys(MODE_LABEL).map(m => opt(m, MODE_LABEL[m], f.mode)).join('')}</select></label>
-    <label><span>עיר</span><select name="city">${opt('', 'כל הערים', f.city)}${uniq(LISTINGS.map(l => l.city)).map(c => opt(c, c, f.city)).join('')}</select></label>
+    <label><span>עיר</span><input name="city" data-ac="city" value="${escH(f.city)}" placeholder="כל הערים" autocomplete="off"></label>
+    <label class="rl-wide"><span>סוג נכס</span><select name="kind">${opt('', 'הכול', f.kind)}${REEL_KINDS.home.map(k => opt(k, k, f.kind)).join('')}${opt('__com', 'מסחרי (הכול)', f.kind)}${opt('משרד', 'משרד', f.kind)}</select></label>
     ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
     <label class="rl-wide"><span>חדרים לפחות</span><select name="rooms">${opt('', 'הכול', f.rooms)}${[1, 2, 3, 4, 5].map(n => opt(n, n + '+', f.rooms)).join('')}</select></label>
     <p class="rl-hint">אפשר לבחור מהרשימה או להקליד, למשל "1.5 מיליון" או "800 אלף".</p>`;
 }
 function reelItems(cat) {
   const f = RL.f[cat];
-  if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || c.make === f.make) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
+  if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || normHe(c.make) === normHe(f.make)) && (!f.fuel || c.fuel === f.fuel) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
   const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
-  return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || l.city === f.city) && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
+  return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || normHe(l.city) === normHe(f.city)) && reelKindOk(l, f.kind || '') && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
   const car = it.kind === 'car', l = car ? it.c : it.l;

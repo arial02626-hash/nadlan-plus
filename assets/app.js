@@ -257,15 +257,16 @@ const q = $('#q'), box = $('#suggest'); let items = [], sel = -1;
 function render() {
 const v = q.value.trim().replace(/-/g, ' ');
 items = (v ? PLACES.filter(p => p.n.replace(/-/g, ' ').includes(v) || p.s.includes(v)) : PLACES.filter(p => [0, 8, 14, 15, 1, 11].includes(PLACES.indexOf(p)))).slice(0, 7);
+if (v && LISTS.cities) { const have = new Set(items.map(p => normHe(p.n))); acMatch(LISTS.cities, v, 7).forEach(c => { if (items.length < 8 && !have.has(c.k)) items.push({ t: 'city', n: c.v, s: 'יישוב' }); }); }   // כל היישובים (app48)
 sel = items.length ? 0 : -1;
 if (!items.length) { box.innerHTML = '<li class="foot" role="option" aria-selected="false">לא מצאנו התאמה — אפשר לחפש בכל זאת בטקסט חופשי</li>'; }
-else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span><span class="cnt">${nf.format(p.c)} נכסים</span></li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
+else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
 box.classList.add('show'); q.setAttribute('aria-expanded', 'true');
 }
 function hide() { box.classList.remove('show'); q.setAttribute('aria-expanded', 'false'); }
 function mark() { $$('li[data-i]', box).forEach((li, i) => li.setAttribute('aria-selected', i === sel)); q.setAttribute('aria-activedescendant', sel >= 0 ? 'sg' + sel : ''); }
 function pick(i) { const p = items[i]; if (!p) return; q.value = p.n; hide(); runSearch(); }
-q.addEventListener('input', render); q.addEventListener('focus', render);
+q.addEventListener('input', render); q.addEventListener('focus', () => { render(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(); }); });
 q.addEventListener('keydown', e => {
 if (e.key === 'ArrowDown') { e.preventDefault(); if (!box.classList.contains('show')) render(); sel = Math.min(items.length - 1, sel + 1); mark(); }
 else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
@@ -620,7 +621,7 @@ return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti t
 <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>${phThumbs(l.photos)}${vidHTML(l)}
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
 <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
-<div class="facts">${factsHTML(l)}</div><div class="tags">${l.tags.map(tagHTML).join('')}</div>
+<div class="facts">${factsHTML(l)}</div>${l.community ? `<p class="ld-comm"><i class="ti ti-users-group" aria-hidden="true"></i>אזור קהילתי: ${escH(l.community)}</p>` : ''}<div class="tags">${l.tags.map(tagHTML).join('')}</div>
 ${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
 <div style="display:grid;gap:12px;align-content:start"><div id="miniMap" aria-label="מיקום הנכס במפה"></div>${l.approx ? '<p class="sm loc-approx"><i class="ti ti-info-circle"></i>המיקום במפה משוער</p>' : ''}<div id="nearby" class="nearby"></div>${insight}
@@ -3272,7 +3273,7 @@ function toSiteListing(r) {
 const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).replace(/\D/g, '')) || 1) * 2654435761 % 1000 / 1000;
 const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
 return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
-street: r.street, hood: r.hood || r.city, city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
+street: r.street, hood: r.hood || r.city, community: r.community || '', city: r.city, price: r.price, rooms: r.rooms != null ? +r.rooms : 0, sqm: r.sqm || 0, floor: r.floor != null ? r.floor : 0,
 days: daysAgo(r.updated_at || r.approved_at), bumpAt: bumpTime(r), tags: r.tags || [], match: null, photos: (r.photos || []).filter(Boolean), video: r.video || null, plan: r.plan || null, description: r.description || '', demand: 50, deal: 0,
 premium: r.premium ? 1 : 0, company: r.company || '', broker_license: r.broker_license || '', owner_role: r.owner_role || '',
 ...(r.lat != null && r.lng != null ? { lat: +r.lat, lng: +r.lng, approx: !r.loc_exact, locArea: !r.loc_exact } : { lat: c[0] + (h - .5) * .012, lng: c[1] + (((h * 7) % 1) - .5) * .012, approx: true }) };   // המיקום שהמפרסם סימן; בלי — משוער לפי מרכז העיר
@@ -3478,9 +3479,10 @@ ${l && l.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <fieldset><legend class="f-kind-lab">סוג נכס</legend><div class="pub-tiles kind-tiles" id="kindTiles" data-cur="${escH(l && l.kind || '')}" role="radiogroup"></div></fieldset></section>
 <section class="pub-step" data-title="מיקום" hidden>
 <fieldset><legend>איפה הנכס?</legend><p class="pub-help">כותבים עיר ורחוב, והמפה עוברת למקום. אפשר לגרור את הסיכה בדיוק על הבניין.</p>
-<div class="adv-2"><label><span>עיר *</span><select name="citySel" required><option value="" disabled${l ? '' : ' selected'}>בחרו עיר</option>${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
-<label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
+<div class="adv-2"><label><span>עיר או יישוב *</span><input name="citySel" required maxlength="40" data-ac="city" data-strict value="${v('city')}" placeholder="התחילו להקליד, למשל: מעלות" autocomplete="off"></label>
+<label class="f-city" hidden><span>שם העיר *</span><input name="cityOther" maxlength="40" value=""></label></div>
 <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
+<label><span>אזור קהילתי <small>(לא חובה)</small></span><input name="community" maxlength="60" data-ac="comm" value="${v('community')}" placeholder="למשל: יישוב קהילתי, קהילה דתית-לאומית" autocomplete="off"><small class="hint">מתאר את האזור בלבד. אסור להגביל קונים או שוכרים לפי דת, מגזר או מוצא.</small></label>
 ${locFieldHTML(l)}</fieldset></section>
 <section class="pub-step" data-title="פרטים ומאפיינים" hidden>
 <fieldset><legend>על הנכס</legend>
@@ -3531,7 +3533,7 @@ e.preventDefault(); sync(); const err = $('.form-err', f); err.hidden = true;
 if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { pubShowField(bad); bad.focus(); bad.reportValidity(); } return; }
 const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
 const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : m === 'business' ? 'sale' : null, kind: fd.get('kind') || null,
-city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
+city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, community: String(fd.get('community') || '').trim() || null, street: fd.get('street').trim(),
 price: Math.round(+fd.get('price')), rooms: nonRes(m) || NO_ROOMS.includes(fd.get('kind')) || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
 floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };
 if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }
@@ -3935,7 +3937,8 @@ if (RL.cat === 'car') {
 const pr = [30000, 50000, 80000, 100000, 150000, 200000, 300000, 500000].map(v => [v, fmtPrice(v)]);
 const km = [10000, 30000, 50000, 80000, 100000, 150000, 200000].map(v => [v, nf.format(v) + ' ק״מ']);
 const hd = [1, 2, 3, 4, 5].map(v => [v, 'יד ' + v]);
-return `<label class="rl-wide"><span>יצרן</span><select name="make">${opt('', 'הכול', f.make)}${uniq(CAR_LISTINGS.map(c => c.make)).map(m => opt(m, m, f.make)).join('')}</select></label>
+return `<label class="rl-wide"><span>יצרן</span><input name="make" data-ac="maker" value="${escH(f.make)}" placeholder="כל היצרנים" autocomplete="off"></label>
+<label class="rl-wide"><span>סוג הנעה</span><select name="fuel">${opt('', 'הכול', f.fuel)}${['חשמלי', 'בנזין', 'היברידי', 'פלאג-אין', 'דיזל'].map(m => opt(m, m, f.fuel)).join('')}</select></label>
 ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
 ${box('kmin', 'ק״מ מ-', 'מינימום', km)}${box('kmax', 'ק״מ עד', 'ללא הגבלה', km)}
 ${box('hmin', 'יד מ-', 'כל יד', hd)}${box('hmax', 'יד עד', 'כל יד', hd)}
@@ -3943,16 +3946,17 @@ ${box('hmin', 'יד מ-', 'כל יד', hd)}${box('hmax', 'יד עד', 'כל יד
 }
 const rent = f.mode === 'rent', pr = (rent ? [2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000] : [500000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 6000000]).map(v => [v, fmtPrice(v) + (rent ? ' לחודש' : '')]);
 return `<label><span>סוג</span><select name="mode">${opt('', 'הכול', f.mode)}${Object.keys(MODE_LABEL).map(m => opt(m, MODE_LABEL[m], f.mode)).join('')}</select></label>
-<label><span>עיר</span><select name="city">${opt('', 'כל הערים', f.city)}${uniq(LISTINGS.map(l => l.city)).map(c => opt(c, c, f.city)).join('')}</select></label>
+<label><span>עיר</span><input name="city" data-ac="city" value="${escH(f.city)}" placeholder="כל הערים" autocomplete="off"></label>
+<label class="rl-wide"><span>סוג נכס</span><select name="kind">${opt('', 'הכול', f.kind)}${REEL_KINDS.home.map(k => opt(k, k, f.kind)).join('')}${opt('__com', 'מסחרי (הכול)', f.kind)}${opt('משרד', 'משרד', f.kind)}</select></label>
 ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר עד (₪)', 'ללא הגבלה', pr)}
 <label class="rl-wide"><span>חדרים לפחות</span><select name="rooms">${opt('', 'הכול', f.rooms)}${[1, 2, 3, 4, 5].map(n => opt(n, n + '+', f.rooms)).join('')}</select></label>
 <p class="rl-hint">אפשר לבחור מהרשימה או להקליד, למשל "1.5 מיליון" או "800 אלף".</p>`;
 }
 function reelItems(cat) {
 const f = RL.f[cat];
-if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || c.make === f.make) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
+if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || normHe(c.make) === normHe(f.make)) && (!f.fuel || c.fuel === f.fuel) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
 const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
-return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || l.city === f.city) && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
+return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || normHe(l.city) === normHe(f.city)) && reelKindOk(l, f.kind || '') && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
 const car = it.kind === 'car', l = car ? it.c : it.l;
@@ -4101,7 +4105,7 @@ box.innerHTML = `<form id="carForm" class="adv-form adv-req lst-form pub-form" n
 ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
 <section class="pub-step" data-title="יצרן ודגם">
 <fieldset><legend>איזה רכב?</legend>
-<div class="adv-2"><label><span>יצרן *</span><input name="make" required maxlength="40" list="carMakes" value="${v('make')}" autocomplete="off"></label><label><span>דגם *</span><input name="model" required maxlength="60" value="${v('model')}" placeholder="למשל: קורולה היברידית"></label></div>
+<div class="adv-2"><label><span>יצרן *</span><input name="make" required maxlength="40" list="carMakes" data-ac="maker" value="${v('make')}" autocomplete="off" placeholder="למשל: BYD, טויוטה"></label><label><span>דגם *</span><input name="model" required maxlength="60" value="${v('model')}" placeholder="למשל: קורולה היברידית"></label></div>
 <datalist id="carMakes">${CAR_MAKES.map(m => `<option value="${m}">`).join('')}</datalist>
 <label><span>סוג</span><select name="body">${Object.entries(CAR_BODY).map(([k, t]) => `<option value="${k}"${sel('body', k)}>${t}</option>`).join('')}</select></label>
 <label><span>מספר רישוי (לא חובה)</span><input name="plate" inputmode="numeric" dir="ltr" maxlength="10" value="${v('plate')}" placeholder="12-345-67"></label>
@@ -4123,7 +4127,7 @@ ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <section class="pub-step" data-title="מחיר ופרסום" hidden>
 <fieldset><legend>מחיר ומיקום</legend>
 <div class="adv-2"><label><span>מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="500" max="99999999" required value="${v('price')}"></label>
-<label><span>עיר *</span><input name="city" required maxlength="40" list="carCities" value="${v('city')}"></label></div>
+<label><span>עיר *</span><input name="city" required maxlength="40" data-ac="city" data-strict value="${v('city')}" autocomplete="off"></label></div>
 <datalist id="carCities">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
 <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label><p class="pub-help">טיפ: מודעה עם תיאור מקבלת יותר פניות.</p></fieldset>
 <fieldset><legend>לפני השליחה</legend>
@@ -4391,7 +4395,7 @@ const v = k => escH(p && p[k] != null ? p[k] : '');
 box.innerHTML = `<form id="prjForm" class="adv-form adv-req lst-form" novalidate><h3 class="acc-h2">${p ? 'פרטי הפרויקט' : 'פרויקט חדש'}</h3>
 ${p && p.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>הפרויקט באוויר. שינוי בפרטים מחזיר אותו לבדיקה קצרה. עדכון מצב דירות ומחירים — לא.</p>' : ''}
 <label><span>שם הפרויקט *</span><input name="name" required maxlength="80" value="${v('name')}"></label>
-<div class="adv-2"><label><span>עיר *</span><input name="city" required maxlength="40" list="carCitiesP" value="${v('city')}"></label><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label></div>
+<div class="adv-2"><label><span>עיר *</span><input name="city" required maxlength="40" data-ac="city" value="${v('city')}" autocomplete="off"></label><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label></div>
 <datalist id="carCitiesP">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
 <div class="adv-2"><label><span>מדינה</span><select name="country">${[['IL', 'ישראל'], ...AB.map(c => [c.code, c.name])].map(([k, t]) => `<option value="${k}"${(p ? p.country || 'IL' : 'IL') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
 <label><span>מטבע המחירים</span><select name="currency">${Object.keys(CUR_SYM).map(k => `<option value="${k}"${(p ? p.currency || 'ILS' : 'ILS') === k ? ' selected' : ''}>${k} ${CUR_SYM[k].trim()}</option>`).join('')}</select></label></div>
@@ -6543,6 +6547,161 @@ function vidHTML(l) {
 if (!l || !l.video) return '';
 const poster = l.photos && l.photos[0] ? ` poster="${escH(phUrl(l.photos[0], 800))}"` : '';
 return `<figure class="ld-vid"><video src="${escH(l.video)}"${poster} controls playsinline preload="none" aria-label="סרטון של המודעה"></video></figure>`;
+}
+function normHe(s) {
+return String(s || '').toLowerCase().replace(/[׳'"״`.\-–()]/g, ' ').replace(/יי/g, 'י').replace(/וו/g, 'ו').replace(/\s+/g, ' ').trim();
+}
+const LISTS = { cities: null, makers: null, p: {} };
+function loadList(kind) {
+if (LISTS[kind]) return Promise.resolve(LISTS[kind]);
+if (LISTS.p[kind]) return LISTS.p[kind];
+const url = kind === 'cities' ? 'data/cities.json' : 'data/car_makers.json';
+return (LISTS.p[kind] = fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+if (kind === 'cities') {
+const big = new Set([...d.cities.filter(c => c.c).map(c => c.n), ...Object.keys(CITY_CENTER)]);   // עיר / מועצה מקומית קודם
+const names = new Set([...d.cities.map(c => c.n), ...Object.keys(CITY_CENTER)]);
+LISTS.cities = [...names].map(n => ({ v: n, k: normHe(n), big: big.has(n) }));
+} else {
+LISTS.makers = d.makers.map(m => ({ v: m.he, sub: m.en && m.en !== m.he ? m.en : '', k: normHe(m.he + ' ' + m.en) }));
+}
+return LISTS[kind];
+}).catch(() => {   // בלי רשת — מה שיש באתר
+LISTS.p[kind] = null;
+return kind === 'cities' ? Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) })) : CAR_MAKES.map(n => ({ v: n, k: normHe(n) }));
+}));
+}
+function cityKnownName(v) {
+const k = normHe(v); if (!k) return null;
+const hit = (LISTS.cities || Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) }))).find(c => c.k === k);
+return hit ? hit.v : null;
+}
+function acMatch(list, q, max = 8) {
+const k = normHe(q); if (!k) return [];
+const out = [];
+for (const it of list) {
+const r = it.k.startsWith(k) ? 0 : (' ' + it.k).includes(' ' + k) ? 1 : it.k.includes(k) ? 2 : -1;
+if (r >= 0) out.push([r, it]);
+}
+return out.sort((a, b) => a[0] - b[0] || (b[1].big ? 1 : 0) - (a[1].big ? 1 : 0) || a[1].v.length - b[1].v.length || a[1].v.localeCompare(b[1].v, 'he')).slice(0, max).map(x => x[1]);
+}
+let acSeq = 0;
+const AC_COMM = ['קהילה דתית-לאומית', 'קהילה חרדית', 'חברה ערבית', 'קהילה חילונית', 'קהילה מעורבת', 'קהילה מסורתית', 'יישוב קהילתי', 'קיבוץ', 'מושב'];
+function acSource(inp) {
+const t = inp.dataset.ac;
+if (t === 'maker') return loadList('makers');
+if (t === 'comm') {
+const form = inp.form, city = form && form.citySel ? form.citySel.value : '';
+const hoods = [];
+if (typeof COMMUNITY !== 'undefined') Object.values(COMMUNITY).forEach(c => (c.hoods[city] || []).forEach(h => hoods.push(h)));
+return Promise.resolve([...hoods, ...AC_COMM].map(v => ({ v, k: normHe(v) })));
+}
+return loadList('cities');
+}
+function acAttach(inp) {
+if (inp._ac) return; inp._ac = true;
+const id = 'ac' + (++acSeq), ul = document.createElement('ul');
+ul.id = id; ul.className = 'ac-list'; ul.setAttribute('role', 'listbox'); ul.hidden = true;
+const host = inp.parentElement; host.classList.add('ac-host'); host.appendChild(ul);
+inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false');
+inp.setAttribute('aria-controls', id); inp.setAttribute('autocomplete', 'off'); inp.removeAttribute('list');
+const tail = inp.dataset.ac === 'city-tail';
+let items = [], cur = -1, tailFrom = 0;
+const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); cur = -1; };
+const mark = n => { cur = n; [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === n))); if (n >= 0) { inp.setAttribute('aria-activedescendant', id + '-' + n); ul.children[n].scrollIntoView({ block: 'nearest' }); } };
+const pick = n => {
+const it = items[n]; if (!it) return;
+inp.value = tail ? (inp.value.slice(0, tailFrom) + it.v).replace(/\s+/g, ' ') : it.v;
+close(); inp.setCustomValidity(''); inp._acSkip = true;
+inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const show = async () => {
+if (inp._acSkip) { inp._acSkip = false; return; }
+const list = await acSource(inp), val = inp.value;
+let q = val; tailFrom = 0;
+if (tail) {   // מנסים את 1–3 המילים האחרונות (בלי אותיות שימוש ב/ל/מ)
+const words = val.split(/\s+/); items = [];
+for (let n = Math.min(3, words.length); n >= 1 && !items.length; n--) {
+let part = words.slice(-n).join(' '); const pre = /^[בלמ](?=[^\s]{2})/.test(part) ? 1 : 0;
+if (normHe(part).length < 2) continue;
+let m = acMatch(list, part, 6);
+if (!m.length && pre) { m = acMatch(list, part.slice(1), 6); part = part.slice(1); }
+if (m.length) { items = m; tailFrom = val.length - part.length; }
+}
+} else items = normHe(q).length >= (inp.dataset.ac === 'comm' ? 0 : 1) ? acMatch(list, q) : [];
+if (inp.dataset.ac === 'comm' && !normHe(q)) items = list.slice(0, 8);
+if (!items.length || (items.length === 1 && items[0].v === val.slice(tailFrom))) { close(); return; }
+ul.innerHTML = items.map((it, i) => `<li id="${id}-${i}" role="option" aria-selected="false" data-i="${i}">${escH(it.v)}${it.sub ? `<small dir="ltr">${escH(it.sub)}</small>` : ''}</li>`).join('');
+ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); cur = -1;
+};
+inp.addEventListener('input', show);
+inp.addEventListener('focus', () => { if (inp.dataset.ac === 'comm') show(); });
+inp.addEventListener('keydown', e => {
+if (ul.hidden) return;
+if (e.key === 'ArrowDown') { e.preventDefault(); mark(Math.min(items.length - 1, cur + 1)); }
+else if (e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(0, cur - 1)); }
+else if (e.key === 'Enter' && cur >= 0) { e.preventDefault(); e.stopPropagation(); pick(cur); }
+else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+});
+ul.addEventListener('mousedown', e => e.preventDefault());   // שלא יאבד פוקוס לפני הבחירה
+ul.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) pick(+li.dataset.i); });
+inp.addEventListener('blur', () => setTimeout(close, 120));
+if (inp.dataset.ac === 'city' && inp.dataset.strict != null) {
+const check = () => { const n = cityKnownName(inp.value); if (n && n !== inp.value) inp.value = n; inp.setCustomValidity(!inp.value.trim() || n ? '' : 'בחרו יישוב מהרשימה'); };
+inp.addEventListener('change', check); loadList('cities').then(check);
+}
+}
+document.addEventListener('focusin', e => { const t = e.target; if (t && t.matches && t.matches('input[data-ac]')) acAttach(t); });
+{ const q2 = $('#q2'); if (q2) q2.dataset.ac = 'city-tail'; }   // #q כבר עם הצעות משלו (app1) — שם נוספו כל היישובים
+const PG = { size: (location.hostname === 'localhost' && +new URLSearchParams(location.search).get('pgsize')) || 20, page: Math.max(1, parseInt(new URLSearchParams(location.search).get('p'), 10) || 1) };
+Object.defineProperty(S, 'limit', {   // כל מקום שאיפס "ראה עוד" (S.limit = 6) מחזיר עכשיו לעמוד 1
+configurable: true,
+get() { return PG.page * PG.size; },
+set() { const ev = window.event; if (!ev || !ev.isTrusted) return;   // רק פעולה של הגולש (בטעינה שומרים את העמוד מהכתובת)
+if (PG.page !== 1) { PG.page = 1; pgUrl(false); } }
+});
+function pgUrl(push) {
+const q = new URLSearchParams(location.search);
+if (PG.page > 1) q.set('p', PG.page); else q.delete('p');
+const s = q.toString(), url = location.pathname + (s ? '?' + s : '') + location.hash;
+if (push) history.pushState({ pg: PG.page }, '', url); else history.replaceState(history.state, '', url);
+}
+function pagerHTML(total, p) {
+const pages = Math.ceil(total / PG.size); if (pages <= 1) return '';
+const nums = [];
+for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - p) <= 2) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+const b = (n, label, cls = '', dis = false) => `<button type="button" class="pg-b${cls}" data-pg="${n}"${dis ? ' disabled' : ''}${n === p && !cls ? ' aria-current="page"' : ''} aria-label="${label}">${cls ? `<i class="ti ${cls === ' pg-prev' ? 'ti-chevron-right' : 'ti-chevron-left'}" aria-hidden="true"></i><span>${cls === ' pg-prev' ? 'הקודם' : 'הבא'}</span>` : n}</button>`;
+return `<nav class="pager" aria-label="עמודי תוצאות">${b(p - 1, 'העמוד הקודם', ' pg-prev', p <= 1)}${nums.map(n => n === '…' ? '<span class="pg-gap" aria-hidden="true">…</span>' : b(n, 'עמוד ' + n)).join('')}${b(p + 1, 'העמוד הבא', ' pg-next', p >= pages)}</nav>`;
+}
+{
+const _rg = renderGrid;
+renderGrid = function () {
+_rg();
+const g = $('#grid'); if (!g) return;
+let list = filtered(); if (S.favOnly) list = list.filter(l => S.fav.has(l.id)); if (typeof invModeOk === 'function') list = list.filter(invModeOk);
+const pages = Math.max(1, Math.ceil(list.length / PG.size)), p = Math.min(PG.page, pages);   // לא משנים את הכתובת: הנתונים אולי עוד נטענים
+const cards = $$(':scope > article', g), from = (p - 1) * PG.size;
+cards.forEach((c, i) => { if (i < from || i >= from + PG.size) c.remove(); });
+const rc = $('#resCount'); if (rc && list.length > PG.size) rc.innerHTML = rc.innerHTML.replace(/ ?<span>\(מוצגים[^<]*<\/span>/, '') + ` <span>(עמוד ${p} מתוך ${pages})</span>`;
+const mb = $('#moreBtn'); if (mb) mb.hidden = true;
+let pg = $('#pager'); if (!pg) { pg = document.createElement('div'); pg.id = 'pager'; (mb ? mb.parentElement : g).after(pg); }
+pg.innerHTML = pagerHTML(list.length, p);
+};
+document.addEventListener('click', e => {
+const b = e.target.closest('#pager [data-pg]'); if (!b || b.disabled) return;
+PG.page = +b.dataset.pg; pgUrl(true); renderGrid();
+const top = $('#resCount') || $('#grid'); if (top) top.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+addEventListener('popstate', () => {
+const n = Math.max(1, parseInt(new URLSearchParams(location.search).get('p'), 10) || 1);
+if (n !== PG.page) { PG.page = n; renderGrid(); }
+});
+}
+RL.f.home.kind = ''; RL.f.car.fuel = '';
+const REEL_KINDS = { home: ['דירה', 'דירת גן', 'גג / פנטהאוז', 'בית פרטי / קוטג׳', 'דו משפחתי', 'מגרש'], com: ['__com', 'משרד'] };
+function reelKindOk(l, k) {
+if (!k) return true;
+if (k === '__com') return nonRes(l.mode);
+return kindOf(l) === k;
 }
 init();
 })();

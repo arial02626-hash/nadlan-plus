@@ -286,15 +286,16 @@ function initSearch() {
   function render() {
     const v = q.value.trim().replace(/-/g, ' ');
     items = (v ? PLACES.filter(p => p.n.replace(/-/g, ' ').includes(v) || p.s.includes(v)) : PLACES.filter(p => [0, 8, 14, 15, 1, 11].includes(PLACES.indexOf(p)))).slice(0, 7);
+    if (v && LISTS.cities) { const have = new Set(items.map(p => normHe(p.n))); acMatch(LISTS.cities, v, 7).forEach(c => { if (items.length < 8 && !have.has(c.k)) items.push({ t: 'city', n: c.v, s: 'יישוב' }); }); }   // כל היישובים (app48)
     sel = items.length ? 0 : -1;
     if (!items.length) { box.innerHTML = '<li class="foot" role="option" aria-selected="false">לא מצאנו התאמה — אפשר לחפש בכל זאת בטקסט חופשי</li>'; }
-    else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span><span class="cnt">${nf.format(p.c)} נכסים</span></li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
+    else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
     box.classList.add('show'); q.setAttribute('aria-expanded', 'true');
   }
   function hide() { box.classList.remove('show'); q.setAttribute('aria-expanded', 'false'); }
   function mark() { $$('li[data-i]', box).forEach((li, i) => li.setAttribute('aria-selected', i === sel)); q.setAttribute('aria-activedescendant', sel >= 0 ? 'sg' + sel : ''); }
   function pick(i) { const p = items[i]; if (!p) return; q.value = p.n; hide(); runSearch(); }
-  q.addEventListener('input', render); q.addEventListener('focus', render);
+  q.addEventListener('input', render); q.addEventListener('focus', () => { render(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(); }); });
   q.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!box.classList.contains('show')) render(); sel = Math.min(items.length - 1, sel + 1); mark(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }

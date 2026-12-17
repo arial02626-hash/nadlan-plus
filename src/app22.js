@@ -32,7 +32,7 @@ async function openCarEditor(id) {
     ${c && c.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>המודעה באוויר. אחרי שמירה היא תחזור לבדיקה קצרה לפני שהשינויים יופיעו.</p>' : ''}
     <section class="pub-step" data-title="יצרן ודגם">
       <fieldset><legend>איזה רכב?</legend>
-      <div class="adv-2"><label><span>יצרן *</span><input name="make" required maxlength="40" list="carMakes" value="${v('make')}" autocomplete="off"></label><label><span>דגם *</span><input name="model" required maxlength="60" value="${v('model')}" placeholder="למשל: קורולה היברידית"></label></div>
+      <div class="adv-2"><label><span>יצרן *</span><input name="make" required maxlength="40" list="carMakes" data-ac="maker" value="${v('make')}" autocomplete="off" placeholder="למשל: BYD, טויוטה"></label><label><span>דגם *</span><input name="model" required maxlength="60" value="${v('model')}" placeholder="למשל: קורולה היברידית"></label></div>
       <datalist id="carMakes">${CAR_MAKES.map(m => `<option value="${m}">`).join('')}</datalist>
       <label><span>סוג</span><select name="body">${Object.entries(CAR_BODY).map(([k, t]) => `<option value="${k}"${sel('body', k)}>${t}</option>`).join('')}</select></label>
       <label><span>מספר רישוי (לא חובה)</span><input name="plate" inputmode="numeric" dir="ltr" maxlength="10" value="${v('plate')}" placeholder="12-345-67"></label>
@@ -54,7 +54,7 @@ async function openCarEditor(id) {
     <section class="pub-step" data-title="מחיר ופרסום" hidden>
       <fieldset><legend>מחיר ומיקום</legend>
       <div class="adv-2"><label><span>מחיר (₪) *</span><input name="price" type="number" inputmode="numeric" min="500" max="99999999" required value="${v('price')}"></label>
-      <label><span>עיר *</span><input name="city" required maxlength="40" list="carCities" value="${v('city')}"></label></div>
+      <label><span>עיר *</span><input name="city" required maxlength="40" data-ac="city" data-strict value="${v('city')}" autocomplete="off"></label></div>
       <datalist id="carCities">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
       <label><span>תיאור</span><textarea name="description" rows="4" maxlength="2000" placeholder="מצב הרכב, טיפולים, תוספות, סיבת מכירה…">${v('description')}</textarea></label><p class="pub-help">טיפ: מודעה עם תיאור מקבלת יותר פניות.</p></fieldset>
       <fieldset><legend>לפני השליחה</legend>

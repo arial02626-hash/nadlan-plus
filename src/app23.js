@@ -210,7 +210,7 @@ async function openProjectEditor(id) {
   box.innerHTML = `<form id="prjForm" class="adv-form adv-req lst-form" novalidate><h3 class="acc-h2">${p ? 'פרטי הפרויקט' : 'פרויקט חדש'}</h3>
     ${p && p.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>הפרויקט באוויר. שינוי בפרטים מחזיר אותו לבדיקה קצרה. עדכון מצב דירות ומחירים — לא.</p>' : ''}
     <label><span>שם הפרויקט *</span><input name="name" required maxlength="80" value="${v('name')}"></label>
-    <div class="adv-2"><label><span>עיר *</span><input name="city" required maxlength="40" list="carCitiesP" value="${v('city')}"></label><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label></div>
+    <div class="adv-2"><label><span>עיר *</span><input name="city" required maxlength="40" data-ac="city" value="${v('city')}" autocomplete="off"></label><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label></div>
     <datalist id="carCitiesP">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
     <div class="adv-2"><label><span>מדינה</span><select name="country">${[['IL', 'ישראל'], ...AB.map(c => [c.code, c.name])].map(([k, t]) => `<option value="${k}"${(p ? p.country || 'IL' : 'IL') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label><span>מטבע המחירים</span><select name="currency">${Object.keys(CUR_SYM).map(k => `<option value="${k}"${(p ? p.currency || 'ILS' : 'ILS') === k ? ' selected' : ''}>${k} ${CUR_SYM[k].trim()}</option>`).join('')}</select></label></div>

@@ -176,9 +176,10 @@ async function openEditor(id) {
       <fieldset><legend class="f-kind-lab">סוג נכס</legend><div class="pub-tiles kind-tiles" id="kindTiles" data-cur="${escH(l && l.kind || '')}" role="radiogroup"></div></fieldset></section>
     <section class="pub-step" data-title="מיקום" hidden>
       <fieldset><legend>איפה הנכס?</legend><p class="pub-help">כותבים עיר ורחוב, והמפה עוברת למקום. אפשר לגרור את הסיכה בדיוק על הבניין.</p>
-      <div class="adv-2"><label><span>עיר *</span><select name="citySel" required><option value="" disabled${l ? '' : ' selected'}>בחרו עיר</option>${Object.keys(CITY_CENTER).map(c => `<option${l && l.city === c ? ' selected' : ''}>${c}</option>`).join('')}<option value="__other"${cityKnown ? '' : ' selected'}>עיר אחרת…</option></select></label>
-      <label class="f-city"><span>שם העיר *</span><input name="cityOther" maxlength="40" value="${cityKnown ? '' : v('city')}"></label></div>
+      <div class="adv-2"><label><span>עיר או יישוב *</span><input name="citySel" required maxlength="40" data-ac="city" data-strict value="${v('city')}" placeholder="התחילו להקליד, למשל: מעלות" autocomplete="off"></label>
+      <label class="f-city" hidden><span>שם העיר *</span><input name="cityOther" maxlength="40" value=""></label></div>
       <div class="adv-2"><label><span>שכונה</span><input name="hood" maxlength="60" value="${v('hood')}"></label><label><span>רחוב ומספר *</span><input name="street" required maxlength="80" value="${v('street')}"></label></div>
+      <label><span>אזור קהילתי <small>(לא חובה)</small></span><input name="community" maxlength="60" data-ac="comm" value="${v('community')}" placeholder="למשל: יישוב קהילתי, קהילה דתית-לאומית" autocomplete="off"><small class="hint">מתאר את האזור בלבד. אסור להגביל קונים או שוכרים לפי דת, מגזר או מוצא.</small></label>
       ${locFieldHTML(l)}</fieldset></section>
     <section class="pub-step" data-title="פרטים ומאפיינים" hidden>
       <fieldset><legend>על הנכס</legend>
@@ -229,7 +230,7 @@ async function openEditor(id) {
     if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { pubShowField(bad); bad.focus(); bad.reportValidity(); } return; }
     const fd = new FormData(f), m = fd.get('mode'), b = $('button[type=submit]', f), label = b.innerHTML;
     const row = { show_phone: !!fd.get('show_phone'), mode: m, sub: m === 'commercial' ? fd.get('sub') : m === 'business' ? 'sale' : null, kind: fd.get('kind') || null,
-      city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, street: fd.get('street').trim(),
+      city: fd.get('citySel') === '__other' ? fd.get('cityOther').trim() : fd.get('citySel'), hood: fd.get('hood').trim() || null, community: String(fd.get('community') || '').trim() || null, street: fd.get('street').trim(),
       price: Math.round(+fd.get('price')), rooms: nonRes(m) || NO_ROOMS.includes(fd.get('kind')) || !fd.get('rooms') ? null : +fd.get('rooms'), sqm: fd.get('sqm') ? Math.round(+fd.get('sqm')) : null,
       floor: fd.get('floor') !== '' ? Math.round(+fd.get('floor')) : null, tags: fd.getAll('tags'), description: fd.get('description').trim() || null };
     if (!(row.price > 0)) { f.price.setCustomValidity('צריך מחיר'); f.price.reportValidity(); return; }

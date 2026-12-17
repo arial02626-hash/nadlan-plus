@@ -308,5 +308,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-17",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: רשת הסשן חסומה לרוב אתרי המקור (למשל timesofisrael.com), ולא ניתן היה לקרוא מקורות רשמיים ולאמת מספרים; עדיף לא לפרסם"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: רשת הסשן חסומה לרוב אתרי המקור (למשל timesofisrael.com), ולא ניתן היה לקרוא מקורות רשמיים ולאמת מספרים; עדיף לא לפרסם"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: רשת הסשן חסומה לרוב אתרי המקור (למשל timesofisrael.com), ולא ניתן היה לקרוא מקורות רשמיים ולאמת מספרים; עדיף לא לפרסם"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: רשת הסשן חסומה לרוב אתרי המקור (למשל timesofisrael.com), ולא ניתן היה לקרוא מקורות רשמיים ולאמת מספרים; עדיף לא לפרסם"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

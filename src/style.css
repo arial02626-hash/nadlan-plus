@@ -2129,3 +2129,8 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .st-svg .st-line{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
 .st-svg .st-dot{fill:var(--brand)}
 .st-svg text{font-size:9px;fill:var(--muted);font-family:var(--font)}
+.pub-del-note{font-size:.82rem;color:var(--muted);margin:8px 0 0;line-height:1.5}
+
+.site-note{display:flex;align-items:center;gap:8px;justify-content:center;padding:8px 12px;font-size:.86rem;line-height:1.5;background:rgb(var(--brand-rgb) / .1);color:inherit;border-bottom:1px solid var(--line)}
+.site-note a{color:var(--brand-d);font-weight:700}
+.site-note-x{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:inherit;cursor:pointer;font-size:1.1rem}

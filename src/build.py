@@ -179,7 +179,11 @@ precache = ['./', 'index.html', f'assets/app.css?v={VER}', f'assets/app.js?v={VE
 # ===== חבילה 6: לוח מנהל (admin.html, noindex, בלי קישור בתפריט) =====
 _cfg = (root / 'src' / 'app1.js').read_text(encoding='utf8')
 _m = re.search(r"supabase: \{ url: '([^']*)', key: '([^']*)'", _cfg)
-(root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('__SB_URL__', _m.group(1) if _m else '').replace('__SB_KEY__', _m.group(2) if _m else ''), encoding='utf8')
+if not _m or not _m.group(1) or not _m.group(2):
+    print('אזהרה: לא נמצאו כתובת ומפתח Supabase ב-src/app1.js, ולכן admin.html לא נבנה.')
+    (root / 'admin.html').unlink(missing_ok=True)
+else:
+    (root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
 
 # ===== גוגל: robots, sitemap, 404 =====
 (root / 'robots.txt').write_text('User-agent: *\nAllow: /\n' + (f'Sitemap: {SITE_URL}sitemap.xml\n' if SITE_URL else ''), encoding='utf8')

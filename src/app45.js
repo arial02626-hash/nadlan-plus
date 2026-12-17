@@ -79,7 +79,7 @@ function pubShowField(el) { const s = el && el.closest('.pub-step'); if (!s || !
 
 /* כפתורים בתחתית החלון */
 function pubFootHTML(submitLabel) {
-  return `<div class="form-err" role="alert" hidden></div>
+  return `<p class="pub-del-note">מ-31.12.2026 כל מודעה מוצגת 30 יום מהשליחה הראשונה, ואז נמחקת לגמרי עם התמונות והנתונים. עריכה לא מאריכה את התקופה.</p><div class="form-err" role="alert" hidden></div>
     <div class="pub-foot"><button type="button" class="btn btn-line" data-pub-back><i class="ti ti-arrow-right"></i>חזרה</button>
       <button type="button" class="btn btn-primary" data-pub-next>המשך<i class="ti ti-arrow-left"></i></button>
       <button type="submit" class="btn btn-primary pub-submit"><i class="ti ti-send"></i>${submitLabel}</button></div>`;
@@ -170,7 +170,7 @@ function pubDone(kind) {
   pubDraftClear(kind); PUB.form = null; PUB.dirty = false; $('.pub-side', pubDlg).innerHTML = ''; $('.pub-prog', pubDlg).hidden = true;
   $('#pubTitle').textContent = 'המודעה נשלחה';
   $('#pubBody').innerHTML = `<div class="pub-done"><span class="pub-done-ic"><i class="ti ti-circle-check"></i></span>
-    <h3>${kind === 'car' ? 'מודעת הרכב' : 'המודעה'} נשלחה לאישור</h3><p>אנחנו עוברים על כל מודעה לפני שהיא עולה לאוויר. נעדכן כשהיא תופיע באתר.</p>
+    <h3>${kind === 'car' ? 'מודעת הרכב' : 'המודעה'} נשלחה לאישור</h3><p>אנחנו עוברים על כל מודעה לפני שהיא עולה לאוויר. נעדכן כשהיא תופיע באתר.</p><p class="pub-del-note">מ-31.12.2026 כל מודעה מוצגת 30 יום מהשליחה הראשונה, ואז נמחקת לגמרי עם התמונות והנתונים. עריכה לא מאריכה את התקופה.</p>
     <div class="pub-done-btns"><button type="button" class="btn btn-primary" data-pub-view><i class="ti ti-eye"></i>צפה במודעה</button><button type="button" class="btn btn-line" data-pub-close>סגור</button></div></div>`;
   if (curView === 'account') renderAccount();
 }

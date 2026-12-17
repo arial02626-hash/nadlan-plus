@@ -38,7 +38,7 @@ Object.assign(Demo, {
   },
   async listingStats(kind, id) {
     const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 30 * 864e5, d30 = Date.now() - 30 * 864e5;
-    rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = dt.toISOString().slice(0, 10);
+    rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(dt);
       if (t > d14) days[day] = (days[day] || 0) + 1; if (t > d30) hours[dt.getHours()] = (hours[dt.getHours()] || 0) + 1; });
     return { totals: tot, days, hours };
   },
@@ -78,17 +78,17 @@ async function renderBumpUI(root) {
     const btn = $(`[data-view-${kind === 'car' ? 'car' : 'listing'}="${kind === 'car' ? 'uc' : 'u'}${x.id}"]`, root); if (!btn) return;
     const bar = btn.closest('.acc-btns'); if (!bar) return; const prev = $('.bump-acts', bar); if (prev) prev.outerHTML = '';
     const auto = tsOf(x.auto_bump_until) > Date.now(), wait = BUMP_MS - (Date.now() - Math.max(tsOf(x.bumped_at), tsOf(x.approved_at || x.updated_at)));
-    const can = st.premium || free || st.credits > 0;
+    const late = typeof itemDaysLeft === 'function' && itemDaysLeft(x) <= 1, can = (st.premium || free || st.credits > 0) && !late;   // מודעה שנמחקת הלילה — הקפצה תבוזבז
     bar.insertAdjacentHTML('beforeend', `<span class="bump-acts">${auto ? `<span class="tl bump-on"><i class="ti ti-refresh"></i>הקפצה אוטומטית</span>`
-      : `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
-      ${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}"><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
+      : `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${late ? 'המודעה נמחקת בקרוב, אין טעם להקפיץ' : wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
+      ${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}" ${late && !auto ? 'disabled' : ''}><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
       <button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתונים</button></span>`);
   });
 }
 async function statsDialog(kind, id) {
   let s; try { s = await Backend.listingStats(kind, id); } catch (e) { toast('לא הצלחנו לטעון את הנתונים'); return; }
   const t = s.totals || {}, days = s.days || {}, hours = s.hours || {};
-  const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = d.toISOString().slice(0, 10); return [d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
+  const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
   const hl = [...Array(24)].map((_, h) => [h, +hours[h] || 0]), maxD = Math.max(1, ...dl.map(x => x[1])), maxH = Math.max(1, ...hl.map(x => x[1]));
   const top = hl.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${String(x[0]).padStart(2, '0')}:00–${String((x[0] + 1) % 24).padStart(2, '0')}:00`);
   const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;

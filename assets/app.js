@@ -6207,7 +6207,7 @@ it.auto_bump_until = on ? new Date(tsOf(st.premium_until) + 864e5).toISOString()
 },
 async listingStats(kind, id) {
 const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 30 * 864e5, d30 = Date.now() - 30 * 864e5;
-rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = dt.toISOString().slice(0, 10);
+rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(dt);
 if (t > d14) days[day] = (days[day] || 0) + 1; if (t > d30) hours[dt.getHours()] = (hours[dt.getHours()] || 0) + 1; });
 return { totals: tot, days, hours };
 },
@@ -6243,17 +6243,17 @@ rows.forEach(([kind, x]) => {
 const btn = $(`[data-view-${kind === 'car' ? 'car' : 'listing'}="${kind === 'car' ? 'uc' : 'u'}${x.id}"]`, root); if (!btn) return;
 const bar = btn.closest('.acc-btns'); if (!bar) return; const prev = $('.bump-acts', bar); if (prev) prev.outerHTML = '';
 const auto = tsOf(x.auto_bump_until) > Date.now(), wait = BUMP_MS - (Date.now() - Math.max(tsOf(x.bumped_at), tsOf(x.approved_at || x.updated_at)));
-const can = st.premium || free || st.credits > 0;
+const late = typeof itemDaysLeft === 'function' && itemDaysLeft(x) <= 1, can = (st.premium || free || st.credits > 0) && !late;   // מודעה שנמחקת הלילה — הקפצה תבוזבז
 bar.insertAdjacentHTML('beforeend', `<span class="bump-acts">${auto ? `<span class="tl bump-on"><i class="ti ti-refresh"></i>הקפצה אוטומטית</span>`
-: `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
-${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}"><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
+: `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${late ? 'המודעה נמחקת בקרוב, אין טעם להקפיץ' : wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
+${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}" ${late && !auto ? 'disabled' : ''}><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
 <button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתונים</button></span>`);
 });
 }
 async function statsDialog(kind, id) {
 let s; try { s = await Backend.listingStats(kind, id); } catch (e) { toast('לא הצלחנו לטעון את הנתונים'); return; }
 const t = s.totals || {}, days = s.days || {}, hours = s.hours || {};
-const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = d.toISOString().slice(0, 10); return [d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
+const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
 const hl = [...Array(24)].map((_, h) => [h, +hours[h] || 0]), maxD = Math.max(1, ...dl.map(x => x[1])), maxH = Math.max(1, ...hl.map(x => x[1]));
 const top = hl.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${String(x[0]).padStart(2, '0')}:00–${String((x[0] + 1) % 24).padStart(2, '0')}:00`);
 const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;
@@ -6376,7 +6376,7 @@ const h = $('h3, legend, input, select', steps[n]); if (h && h.matches('h3, lege
 }
 function pubShowField(el) { const s = el && el.closest('.pub-step'); if (!s || !PUB.form) return; const i = $$('.pub-step', PUB.form).indexOf(s); if (i >= 0 && i !== PUB.step) pubGo(i, true); }
 function pubFootHTML(submitLabel) {
-return `<div class="form-err" role="alert" hidden></div>
+return `<p class="pub-del-note">מ-31.12.2026 כל מודעה מוצגת 30 יום מהשליחה הראשונה, ואז נמחקת לגמרי עם התמונות והנתונים. עריכה לא מאריכה את התקופה.</p><div class="form-err" role="alert" hidden></div>
 <div class="pub-foot"><button type="button" class="btn btn-line" data-pub-back><i class="ti ti-arrow-right"></i>חזרה</button>
 <button type="button" class="btn btn-primary" data-pub-next>המשך<i class="ti ti-arrow-left"></i></button>
 <button type="submit" class="btn btn-primary pub-submit"><i class="ti ti-send"></i>${submitLabel}</button></div>`;
@@ -6457,7 +6457,7 @@ function pubDone(kind) {
 pubDraftClear(kind); PUB.form = null; PUB.dirty = false; $('.pub-side', pubDlg).innerHTML = ''; $('.pub-prog', pubDlg).hidden = true;
 $('#pubTitle').textContent = 'המודעה נשלחה';
 $('#pubBody').innerHTML = `<div class="pub-done"><span class="pub-done-ic"><i class="ti ti-circle-check"></i></span>
-<h3>${kind === 'car' ? 'מודעת הרכב' : 'המודעה'} נשלחה לאישור</h3><p>אנחנו עוברים על כל מודעה לפני שהיא עולה לאוויר. נעדכן כשהיא תופיע באתר.</p>
+<h3>${kind === 'car' ? 'מודעת הרכב' : 'המודעה'} נשלחה לאישור</h3><p>אנחנו עוברים על כל מודעה לפני שהיא עולה לאוויר. נעדכן כשהיא תופיע באתר.</p><p class="pub-del-note">מ-31.12.2026 כל מודעה מוצגת 30 יום מהשליחה הראשונה, ואז נמחקת לגמרי עם התמונות והנתונים. עריכה לא מאריכה את התקופה.</p>
 <div class="pub-done-btns"><button type="button" class="btn btn-primary" data-pub-view><i class="ti ti-eye"></i>צפה במודעה</button><button type="button" class="btn btn-line" data-pub-close>סגור</button></div></div>`;
 if (curView === 'account') renderAccount();
 }
@@ -6704,7 +6704,9 @@ if (k === '__com') return nonRes(l.mode);
 return kindOf(l) === k;
 }
 const ITEM_DAYS = 30;
-const itemDaysLeft = x => { const t = Date.parse(x.created_at || x.updated_at || ''); return isNaN(t) ? ITEM_DAYS : Math.max(0, ITEM_DAYS - Math.floor((Date.now() - t) / 864e5)); };
+const EXPIRY_START = Date.parse('2026-12-31T00:00:00+02:00');   // המחיקה האוטומטית מתחילה רק ב-31.12.2026 (שעון ישראל)
+const itemDaysLeft = x => { const t = Date.parse(x.created_at || x.updated_at || ''); if (isNaN(t)) return ITEM_DAYS; return Math.max(0, Math.ceil((Math.max(t + ITEM_DAYS * 864e5, EXPIRY_START) - Date.now()) / 864e5)); };
+const ilDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);   // YYYY-MM-DD לפי שעון ישראל
 Object.assign(Live, {
 async itemsSummary() { const { data, error } = await this.sb.rpc('my_items_summary'); if (error) throw error; return data || []; },
 async deleteListing(id) { const old = await this._oldRow('listings', id); const { error } = await this.sb.from('listings').delete().eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
@@ -6717,8 +6719,9 @@ Object.entries(d.stats || {}).forEach(([k, rows]) => { const m = /^(home|car)(\d
 out.push({ kind: m[1], item_id: +m[2], views: rows.filter(r => r[1] === 'view').length, leads: rows.filter(r => r[1] === 'phone' || r[1] === 'msg').length }); });
 return out;
 },
-async deleteListing(id) { const d = this.db(); d.listings = d.listings.filter(x => x.id !== id); if (d.stats) delete d.stats['home' + id]; this.save(d); },
-async deleteCar(id) { const d = this.db(); d.cars = (d.cars || []).filter(x => x.id !== id); if (d.stats) delete d.stats['car' + id]; this.save(d); }
+async _rmDemo(it) { for (const k of it ? [...(it.photos || []), it.video, it.plan] : []) if (typeof k === 'string' && k.startsWith('idb:')) await DemoDB.photos.del(k).catch(() => {}); },
+async deleteListing(id) { const d = this.db(), it = d.listings.find(x => x.id === id); d.listings = d.listings.filter(x => x.id !== id); if (d.stats) delete d.stats['home' + id]; d.offers = (d.offers || []).filter(o => !(o.kind === 'home' && o.item_id === id)); this.save(d); await this._rmDemo(it); },
+async deleteCar(id) { const d = this.db(), it = (d.cars || []).find(x => x.id === id); d.cars = (d.cars || []).filter(x => x.id !== id); if (d.stats) delete d.stats['car' + id]; d.offers = (d.offers || []).filter(o => !(o.kind === 'car' && o.item_id === id)); this.save(d); await this._rmDemo(it); }
 });
 async function renderItemMeta(root) {
 if (!root || !Backend.user()) return;
@@ -6730,8 +6733,8 @@ const main = $('.acc-main', row), btns = $('.acc-btns', row);
 $$('.it-meta', row).forEach(e => e.remove());
 const left = itemDaysLeft(x), s = by[kind + x.id] || { views: 0, leads: 0 }, low = left <= 5;
 main.insertAdjacentHTML('beforeend', `<div class="it-meta">
-<span class="it-days${low ? ' low' : ''}" title="מודעה נמחקת אוטומטית ${ITEM_DAYS} יום אחרי שפורסמה"><i class="ti ti-hourglass"></i>${left ? `נשארו <b class="num">${left}</b> ימים מתוך ${ITEM_DAYS}` : 'נמחקת הלילה'}
-<i class="it-bar" aria-hidden="true"><i style="width:${Math.round(left / ITEM_DAYS * 100)}%"></i></i></span>
+<span class="it-days${low ? ' low' : ''}" title="מ-31.12.2026 מודעה נמחקת אוטומטית ${ITEM_DAYS} יום אחרי שפורסמה"><i class="ti ti-hourglass"></i>${left === 1 ? 'נשאר יום אחד' : left ? `נשארו <b class="num">${left}</b> ימים מתוך ${ITEM_DAYS}` : 'נמחקת הלילה'}
+<i class="it-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(left / ITEM_DAYS * 100))}%"></i></i></span>
 ${sum ? `<span><i class="ti ti-eye"></i><b class="num">${nf.format(+s.views || 0)}</b> צפיות</span><span><i class="ti ti-message-circle"></i><b class="num">${nf.format(+s.leads || 0)}</b> פניות</span>` : ''}</div>`);
 if (btns && !$('[data-del-item]', btns)) btns.insertAdjacentHTML('beforeend', `<button class="tl it-del" data-del-item="${kind}:${x.id}"><i class="ti ti-trash"></i>מחיקה</button>`);
 });
@@ -6743,14 +6746,14 @@ const b = e.target.closest('[data-del-item]'); if (!b) return;
 const [kind, id] = b.dataset.delItem.split(':');
 if (!confirm('למחוק את המודעה לצמיתות?\nהמודעה, התמונות והנתונים שלה יימחקו, ואי אפשר לשחזר אותם.')) return;
 b.disabled = true;
-try { await (kind === 'car' ? Backend.deleteCar(+id) : Backend.deleteListing(+id)); toast('המודעה נמחקה'); renderAccount(); }
+try { await (kind === 'car' ? Backend.deleteCar(+id) : Backend.deleteListing(+id)); toast('המודעה נמחקה'); renderAccount(); if (kind === 'car' ? typeof loadUserCars === 'function' : typeof loadUserListings === 'function') await (kind === 'car' ? loadUserCars : loadUserListings)(); }
 catch (ex) { b.disabled = false; toast(/blocked/.test(String(ex && ex.message)) ? 'החשבון חסום. לפרטים צרו קשר.' : 'המחיקה לא הצליחה. נסו שוב בעוד רגע.'); }
 });
 function viewsSvg(days) {
-const pts = [...Array(30)].map((_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return [d, +days[d.toISOString().slice(0, 10)] || 0]; });
+const pts = [...Array(30)].map((_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return [d, +days[ilDay(d)] || 0]; });
 const W = 300, H = 110, P = 6, max = Math.max(1, ...pts.map(p => p[1])), x = i => W - P - i * (W - 2 * P) / 29, y = v => H - 18 - v / max * (H - 30);
 const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
-const lbl = i => pts[i][0].toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+const lbl = i => pts[i][0].toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
 return `<svg class="st-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="צפיות ב-30 הימים האחרונים, הכי הרבה ביום: ${max}">
 <line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}" class="st-ax"/>
 <path d="${line}L${x(29)},${H - 18}L${x(0)},${H - 18}Z" class="st-area"/><path d="${line}" class="st-line"/>
@@ -6758,5 +6761,15 @@ ${pts.map((p, i) => p[1] ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixe
 <text x="${x(29)}" y="${H - 4}" text-anchor="start">היום</text><text x="${x(14)}" y="${H - 4}" text-anchor="middle">${lbl(14)}</text><text x="${x(0)}" y="${H - 4}" text-anchor="end">${lbl(0)}</text>
 <text x="${P}" y="10" text-anchor="start">${max}</text></svg>`;
 }
+(function siteNotice() {
+const KEY = 'nadlanplus_notice_t32';
+if (Date.now() >= Date.parse('2026-12-31T00:00:00+02:00')) return;
+try { if (localStorage.getItem(KEY)) return; } catch (e) {}
+const el = document.createElement('div');
+el.className = 'site-note'; el.setAttribute('role', 'note');
+el.innerHTML = '<span><b>עדכון לתקנון ולמדיניות הפרטיות:</b> מ-31.12.2026 מודעות נכס ורכב מוצגות 30 יום ואז נמחקות לגמרי. <a href="?doc=terms">לתקנון המעודכן</a></span><button type="button" class="site-note-x" aria-label="סגירת ההודעה"><i class="ti ti-x"></i></button>';
+el.querySelector('button').onclick = () => { el.remove(); try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+document.body.prepend(el);
+})();
 init();
 })();

@@ -32,6 +32,9 @@ const prjById = id => PRJ.list.find(p => String(p.id) === String(id));
 const unitTitle = u => `דירה ${escH(u.number)} · בניין ${escH(u.building)}`;
 const CUR_SYM = { ILS: '₪', EUR: '€', USD: '$', AED: 'AED ', GBP: '£' };
 const curSym = c => CUR_SYM[c || 'ILS'] || '₪';
+// סוג נכס בפרויקט (חבילה 8). 'mixed' = כמה סוגים באותו פרויקט. העמודה ב-DB: projects.prop_type (מיגרציה 027)
+const PRJ_TYPES = [['apartment', 'דירות'], ['studio', 'סטודיו'], ['penthouse', 'פנטהאוזים'], ['villa', 'וילות / בתים'], ['mixed', 'כמה סוגים']];
+const prjTypeName = k => (PRJ_TYPES.find(t => t[0] === k) || [])[1] || '';
 function moneyIn(cur, n) { if (!cur || cur === 'ILS') return short(n); const s = curSym(cur); return n >= 1e6 ? s + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : s + nf.format(n); }
 const curOf = () => ((typeof PRJ !== 'undefined' && prjById(PRJ.cur)) || {}).currency;
 const unitPrice = u => u.price ? moneyIn(curOf(), u.price) : 'מחיר בפנייה';
@@ -214,6 +217,8 @@ async function openProjectEditor(id) {
     <datalist id="carCitiesP">${Object.keys(CITY_CENTER).map(x => `<option value="${x}">`).join('')}</datalist>
     <div class="adv-2"><label><span>מדינה</span><select name="country">${[['IL', 'ישראל'], ...AB.map(c => [c.code, c.name])].map(([k, t]) => `<option value="${k}"${(p ? p.country || 'IL' : 'IL') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label><span>מטבע המחירים</span><select name="currency">${Object.keys(CUR_SYM).map(k => `<option value="${k}"${(p ? p.currency || 'ILS' : 'ILS') === k ? ' selected' : ''}>${k} ${CUR_SYM[k].trim()}</option>`).join('')}</select></label></div>
+    <div class="adv-2"><label><span>סוג נכס</span><select name="prop_type"><option value="">לא צוין</option>${PRJ_TYPES.map(([k, t]) => `<option value="${k}"${p && p.prop_type === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label><span>תשואה צפויה לפי היזם (%)</span><input name="exp_yield" type="number" min="0" max="30" step="0.1" inputmode="decimal" placeholder="לא חובה" value="${p && p.exp_yield != null ? escH(p.exp_yield) : ''}"></label></div>
     <div class="adv-2"><label><span>כתובת / מתחם</span><input name="address" maxlength="100" value="${v('address')}"></label><label><span>אכלוס משוער</span><input name="delivery" maxlength="40" placeholder="למשל: סוף 2027" value="${v('delivery')}"></label></div>
     <label><span>תיאור</span><textarea name="description" rows="4" maxlength="3000">${v('description')}</textarea></label>
     <fieldset><legend>הדמיות ותמונות (עד 8)</legend><div class="lst-photos" id="lstPhotos"></div>
@@ -233,9 +238,15 @@ async function openProjectEditor(id) {
     if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
     const fd = new FormData(f), b = $('button[type=submit]', f); b.disabled = true;
     const row = { name: fd.get('name').trim(), city: fd.get('city').trim(), hood: fd.get('hood').trim() || null, address: fd.get('address').trim() || null, delivery: fd.get('delivery').trim() || null, description: fd.get('description').trim() || null, country: fd.get('country') || 'IL', currency: fd.get('currency') || 'ILS' };
+    const pt = fd.get('prop_type') || null, ey = fd.get('exp_yield') === '' ? null : Math.min(30, Math.max(0, Math.round(+fd.get('exp_yield') * 10) / 10));
+    if (pt || (p && 'prop_type' in p)) row.prop_type = pt;   // נשלח רק כשיש ערך או כשהעמודה כבר קיימת (לפני מיגרציה 027 השרת לא מכיר אותה)
+    if (ey != null || (p && 'exp_yield' in p)) row.exp_yield = ey;
     try {
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : []; row.photos = [...ACC.keptPhotos, ...up]; if (p) row.id = p.id;
-      const saved = await Backend.saveProject(row); toast(p ? 'נשמר ונשלח לאישור' : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.');
+      let saved, partial = false;
+      try { saved = await Backend.saveProject(row); }
+      catch (e1) { if (!('prop_type' in row || 'exp_yield' in row) || !/prop_type|exp_yield|PGRST204|column/i.test(String(e1 && (e1.message || e1.code)))) throw e1; delete row.prop_type; delete row.exp_yield; saved = await Backend.saveProject(row); partial = true; }
+      toast((p ? 'נשמר ונשלח לאישור' : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.') + (partial ? ' סוג הנכס והתשואה עוד לא נשמרים בשרת.' : ''));
       await renderAccount(); if (!p) setTimeout(() => openUnitsEditor(saved.id), 150);
     } catch (ex) { console.warn(ex); b.disabled = false; err.textContent = 'השמירה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
   });

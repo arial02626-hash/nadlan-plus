@@ -50,6 +50,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(staleWhileRevalidate(req)); return;
   }
   if (CDN.test(req.url)) { e.respondWith(cacheFirst(req, RUNTIME)); return; }
-  if (url.hostname === 'images.unsplash.com') { e.respondWith(cacheFirst(req, IMAGES, MAX_IMAGES)); return; }
+  if (url.hostname === 'images.unsplash.com' || url.hostname === 'upload.wikimedia.org') { e.respondWith(cacheFirst(req, IMAGES, MAX_IMAGES)); return; }
   // כל השאר (אריחי מפה, טפסים, שירותים מוטמעים): ישירות לרשת
 });

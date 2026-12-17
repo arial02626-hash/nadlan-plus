@@ -4,9 +4,9 @@
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = '08f9c7f4a2';
+const VERSION = '232662ec01';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=08f9c7f4a2", "assets/app.js?v=08f9c7f4a2", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=232662ec01", "assets/app.js?v=232662ec01", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {
@@ -50,6 +50,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(staleWhileRevalidate(req)); return;
   }
   if (CDN.test(req.url)) { e.respondWith(cacheFirst(req, RUNTIME)); return; }
-  if (url.hostname === 'images.unsplash.com') { e.respondWith(cacheFirst(req, IMAGES, MAX_IMAGES)); return; }
+  if (url.hostname === 'images.unsplash.com' || url.hostname === 'upload.wikimedia.org') { e.respondWith(cacheFirst(req, IMAGES, MAX_IMAGES)); return; }
   // כל השאר (אריחי מפה, טפסים, שירותים מוטמעים): ישירות לרשת
 });

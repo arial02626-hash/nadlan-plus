@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>לוח מנהל | NexIL</title>
+<style>
+:root{--brand:#9B5470;--brand-d:#7D4159;--brand-rgb:155 84 112;--ink:#2B2326;--muted:#6E6068;--paper:#FCFAF8;--sand:#F5F1EC;--line:#E8E1DB;--white:#fff;--danger:#C2453A;--good:#0B8F4D;--warn:#E8A33D;--r:14px;--font:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--sand);color:var(--ink);line-height:1.5}
+header{background:var(--white);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2}
+header b{font-size:1.1rem}header a{margin-inline-start:auto;color:var(--brand);font-weight:600;text-decoration:none}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h2{font-size:1.05rem;margin:22px 0 10px}
+.msg{max-width:440px;margin:18vh auto;background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:28px;text-align:center}
+.msg a{color:var(--brand);font-weight:600}
+.demo{background:rgb(var(--brand-rgb) / .1);color:var(--brand-d);padding:6px 12px;border-radius:8px;font-size:.85rem;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.card small{color:var(--muted);display:block}
+.card b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.card span{color:var(--muted);font-size:.82rem}
+.status{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--good)}.bar i.mid{background:var(--warn)}.bar i.hi{background:var(--danger)}
+table{width:100%;border-collapse:collapse;background:var(--white);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:.9rem}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--paper);font-weight:600;color:var(--muted);font-size:.8rem}
+tr:last-child td{border-bottom:0}
+.empty{color:var(--muted);background:var(--white);border:1px dashed var(--line);border-radius:var(--r);padding:14px;text-align:center}
+button{font:inherit;min-height:40px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--white);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--brand)}button:disabled{opacity:.5;cursor:default}
+button.ok{background:var(--good);border-color:var(--good);color:var(--white)}
+button.no{color:var(--danger)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+input[type=search]{font:inherit;width:100%;max-width:320px;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--sand);color:var(--muted)}
+.tag.bad{background:rgb(194 69 58 / .12);color:var(--danger)}
+.wrap{overflow-x:auto}
+.toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:360px;background:var(--ink);color:var(--white);padding:10px 14px;border-radius:10px;text-align:center;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:640px){td,th{padding:7px 8px}.card b{font-size:1.35rem}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><b>NexIL · לוח מנהל</b><a href="./">לאתר</a></header>
+<main id="app"><p class="msg">טוען…</p></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+/* חבילה 6 (17.12.2026): לוח מנהל. נפתח רק כש-is_admin() מחזיר true; כל הנתונים נבדקים בשרת (RLS + פונקציות שבודקות is_admin).
+   אין קישור אליו בתפריט. בדיקה מקומית בלי שרת: http://localhost:8765/admin.html?demo  (או ?demo&user — משתמש רגיל) */
+const SB = { url: '__SB_URL__', key: '__SB_KEY__' };
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('he-IL'), day = v => v ? new Date(v).toLocaleDateString('he-IL') : '';
+const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+const deny = t => { app.innerHTML = `<div class="msg"><p><b>${t}</b></p><p>הדף הזה מיועד למנהל האתר בלבד.</p><p><a href="./">חזרה לאתר</a></p></div>`; };
+const DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('demo');
+
+/* ---------- שכבת נתונים: שרת אמיתי, או נתוני הדגמה ב-localhost בלבד ---------- */
+let api;
+if (DEMO) {
+  const q = { homes: [{ id: 41, city: 'חולון', street: 'סוקולוב 12', price: 2350000, mode: 'sale', created_at: new Date().toISOString(), owner: { full_name: 'דוגמה א' } }], cars: [{ id: 7, make: 'טויוטה', model: 'קורולה', year: 2021, price: 98000, created_at: new Date().toISOString(), owner: { full_name: 'דוגמה ב' } }], projects: [], ads: [{ id: 3, advertiser: 'דוגמה למפרסם', headline: 'כותרת לדוגמה', slot: 'mortgage', created_at: new Date().toISOString() }] };
+  const users = [{ id: 'u1', full_name: 'דוגמה א', role: 'owner', created_at: new Date().toISOString(), blocked_at: null }, { id: 'u2', full_name: 'דוגמה ב', role: 'broker', created_at: new Date(Date.now() - 3 * 864e5).toISOString(), blocked_at: null }];
+  const reps = [{ id: 1, reason: 'spam', note: 'שולח קישורים', reported_id: 'u2', created_at: new Date().toISOString(), snapshot: [{ body: 'הודעה לדוגמה' }] }];
+  api = {
+    isAdmin: async () => !new URLSearchParams(location.search).has('user'), signedIn: async () => true,
+    dashboard: async () => ({ listings: { today: 2, week: 9, active: 31 }, users: { today: 1, week: 6, total: 48 }, views: { today: 214, week: 1530 }, leads: { today: 7, week: 40 }, queue: { homes: q.homes.length, cars: q.cars.length, projects: 0, ads: q.ads.length }, reports: reps.length, blocked: users.filter(u => u.blocked_at).length, db_bytes: 13.4 * 1048576, storage_bytes: 182 * 1048576, trash: 0, last_cleanup: new Date().toISOString() }),
+    queue: async () => q, setStatus: async (t, id) => { const k = { listings: 'homes', car_listings: 'cars', projects: 'projects' }[t]; q[k] = q[k].filter(x => x.id !== id); },
+    approveAd: async id => { q.ads = q.ads.filter(x => x.id !== id); },
+    reports: async () => reps, handleReport: async id => { reps.splice(reps.findIndex(r => r.id === id), 1); },
+    users: async () => users, setBlock: async (id, on) => { users.find(u => u.id === id).blocked_at = on ? new Date().toISOString() : null; }
+  };
+} else {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb = createClient(SB.url, SB.key, { auth: { persistSession: true, flowType: 'implicit' } });
+  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  api = {
+    signedIn: async () => !!(await sb.auth.getSession()).data.session,
+    isAdmin: async () => ok(await sb.rpc('is_admin')) === true,
+    dashboard: async () => ok(await sb.rpc('admin_dashboard')),
+    queue: async () => {
+      const who = 'owner:profiles(full_name, phone, role)';
+      const [homes, cars, projects, ads] = await Promise.all([
+        sb.from('listings').select(`id, city, street, price, mode, created_at, ${who}`).eq('status', 'pending').order('created_at').limit(100),
+        sb.from('car_listings').select(`id, make, model, year, price, created_at, ${who}`).eq('status', 'pending').order('created_at').limit(100),
+        sb.from('projects').select(`id, name, city, created_at, ${who}`).eq('status', 'pending').order('created_at').limit(100),
+        sb.from('ads').select('id, advertiser, headline, slot, created_at').eq('approved', false).order('created_at').limit(100)]);
+      return { homes: ok(homes), cars: ok(cars), projects: ok(projects), ads: ok(ads) };
+    },
+    setStatus: async (table, id, status, reason) => ok(await sb.from(table).update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id)),
+    approveAd: async id => ok(await sb.from('ads').update({ approved: true }).eq('id', id)),
+    reports: async () => ok(await sb.from('chat_reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100)),
+    handleReport: async id => ok(await sb.from('chat_reports').update({ status: 'handled' }).eq('id', id)),
+    users: async () => ok(await sb.from('profiles').select('id, full_name, phone, role, company, created_at, blocked_at').order('created_at', { ascending: false }).limit(500)),
+    setBlock: async (id, on) => ok(await sb.rpc('admin_set_block', { p_user: id, p_on: on }))
+  };
+}
+
+const ROLE = { owner: 'בעל נכס', broker: 'מתווך', developer: 'יזם', dealer: 'סוחר רכב', admin: 'מנהל' };
+const SLOT = { listings: 'נכסים', mortgage: 'משכנתא', lawyer: 'עו״ד', abroad: 'חו״ל', cars: 'רכב' };
+let USERS = [];
+
+async function render() {
+  const [d, q, reps] = await Promise.all([api.dashboard(), api.queue(), api.reports()]);
+  USERS = await api.users();
+  const pct = (b, cap) => Math.min(100, Math.round(b / cap * 100)), lvl = p => p >= 85 ? 'hi' : p >= 60 ? 'mid' : '';
+  const db = pct(d.db_bytes, 500 * 1048576), st = pct(d.storage_bytes, 1024 * 1048576);
+  const card = (t, v, sub) => `<div class="card"><small>${t}</small><b>${nf.format(+v || 0)}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const qRows = [
+    ...q.homes.map(x => ['listings', x.id, 'נכס', `${esc(x.street)}, ${esc(x.city)}`, x.price, x]),
+    ...q.cars.map(x => ['car_listings', x.id, 'רכב', `${esc(x.make)} ${esc(x.model)} ${esc(x.year)}`, x.price, x]),
+    ...q.projects.map(x => ['projects', x.id, 'פרויקט', `${esc(x.name)}, ${esc(x.city)}`, null, x])];
+  app.innerHTML = `${DEMO ? '<p class="demo">גרסת הדגמה מקומית — נתונים לדוגמה בלבד</p>' : ''}
+    <h2>היום והשבוע</h2>
+    <div class="grid">${card('מודעות חדשות היום', d.listings.today, `השבוע: ${nf.format(d.listings.week)} · באוויר: ${nf.format(d.listings.active)}`)}
+      ${card('משתמשים חדשים היום', d.users.today, `השבוע: ${nf.format(d.users.week)} · סה״כ: ${nf.format(d.users.total)}`)}
+      ${card('צפיות היום', d.views.today, `השבוע: ${nf.format(d.views.week)}`)}
+      ${card('פניות היום', d.leads.today, `השבוע: ${nf.format(d.leads.week)} (טלפון, צ׳אט וטפסים)`)}
+      ${card('ממתינות לאישור', d.queue.homes + d.queue.cars + d.queue.projects + d.queue.ads, `נכסים ${d.queue.homes} · רכב ${d.queue.cars} · פרויקטים ${d.queue.projects} · פרסומות ${d.queue.ads}`)}
+      ${card('דיווחים פתוחים', d.reports, `משתמשים חסומים: ${nf.format(d.blocked)}`)}</div>
+    <h2>תור אישור מודעות</h2>
+    ${qRows.length ? `<div class="wrap"><table><thead><tr><th>סוג</th><th>מודעה</th><th>מחיר</th><th>מפרסם</th><th>נשלחה</th><th></th></tr></thead><tbody>
+      ${qRows.map(([t, id, k, title, price, x]) => `<tr><td><span class="tag">${k}</span></td><td>${title}</td><td>${price ? nf.format(price) + ' ₪' : ''}</td><td>${esc(x.owner && x.owner.full_name)}${x.owner && x.owner.phone ? `<br><small dir="ltr">${esc(x.owner.phone)}</small>` : ''}</td><td>${day(x.created_at)}</td>
+        <td><div class="acts"><button class="ok" data-st="${t}:${id}:approved">אישור</button><button class="no" data-st="${t}:${id}:rejected">דחייה</button></div></td></tr>`).join('')}</tbody></table></div>
+      <p><small>לתצוגה מלאה של המודעה עם התמונות: <a href="./#admin">ניהול באתר</a>.</small></p>` : '<p class="empty">אין מודעות שממתינות לאישור.</p>'}
+    <h2>תור אישור פרסומות</h2>
+    ${q.ads.length ? `<div class="wrap"><table><thead><tr><th>מפרסם</th><th>כותרת</th><th>מקום</th><th>נשלחה</th><th></th></tr></thead><tbody>
+      ${q.ads.map(a => `<tr><td>${esc(a.advertiser)}</td><td>${esc(a.headline)}</td><td>${SLOT[a.slot] || esc(a.slot)}</td><td>${day(a.created_at)}</td><td><button class="ok" data-ad="${a.id}">אישור</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">אין פרסומות שממתינות לאישור.</p>'}
+    <h2>דיווחים על צ׳אטים</h2>
+    ${reps.length ? `<div class="wrap"><table><thead><tr><th>סיבה</th><th>הערה</th><th>הודעה אחרונה</th><th>מתי</th><th></th></tr></thead><tbody>
+      ${reps.map(r => { const snap = Array.isArray(r.snapshot) ? r.snapshot : []; const last = snap[snap.length - 1];
+        return `<tr><td>${esc(r.reason)}</td><td>${esc(r.note)}</td><td>${esc(last && last.body).slice(0, 120)}</td><td>${day(r.created_at)}</td>
+        <td><div class="acts"><button data-rep="${r.id}">טופל</button>${r.reported_id ? `<button class="no" data-block="${esc(r.reported_id)}:1">חסימת המדוּוח</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">אין דיווחים פתוחים.</p>'}
+    <h2>משתמשים</h2>
+    <input type="search" id="uq" placeholder="חיפוש לפי שם, טלפון או משרד" aria-label="חיפוש משתמש">
+    <div class="wrap" id="users"></div>
+    <h2>מצב השרת</h2>
+    <div class="status"><div class="card"><small>מסד נתונים</small><b>${mb(d.db_bytes)}</b><span> מתוך 500 MB בחבילה החינמית (${db}%)</span><div class="bar"><i class="${lvl(db)}" style="width:${db}%"></i></div></div>
+      <div class="card"><small>אחסון תמונות וסרטונים</small><b>${mb(d.storage_bytes)}</b><span> מתוך 1 GB בחבילה החינמית (${st}%)</span><div class="bar"><i class="${lvl(st)}" style="width:${st}%"></i></div></div>
+      <div class="card"><small>מחיקה אוטומטית (30 יום)</small><b>${d.last_cleanup ? day(d.last_cleanup) : '—'}</b><span> ריצה אחרונה · קבצים בתור למחיקה: ${nf.format(d.trash)}</span></div></div>`;
+  renderUsers('');
+  $('#uq').addEventListener('input', e => renderUsers(e.target.value));
+}
+function renderUsers(s) {
+  s = s.trim();
+  const list = USERS.filter(u => !s || [u.full_name, u.phone, u.company].some(v => String(v || '').includes(s))).slice(0, 100);
+  $('#users').innerHTML = list.length ? `<table><thead><tr><th>שם</th><th>סוג</th><th>טלפון</th><th>נרשם</th><th>מצב</th><th></th></tr></thead><tbody>
+    ${list.map(u => `<tr><td>${esc(u.full_name) || '<small>(בלי שם)</small>'}${u.company ? `<br><small>${esc(u.company)}</small>` : ''}</td><td>${ROLE[u.role] || esc(u.role)}</td><td dir="ltr">${esc(u.phone)}</td><td>${day(u.created_at)}</td>
+      <td>${u.blocked_at ? `<span class="tag bad">חסום מ-${day(u.blocked_at)}</span>` : '<span class="tag">פעיל</span>'}</td>
+      <td>${u.role === 'admin' ? '' : u.blocked_at ? `<button data-block="${esc(u.id)}:0">ביטול חסימה</button>` : `<button class="no" data-block="${esc(u.id)}:1">חסימה</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">לא נמצאו משתמשים.</p>';
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-st],button[data-ad],button[data-rep],button[data-block]'); if (!b) return;
+  try {
+    if (b.dataset.st) { const [t, id, st] = b.dataset.st.split(':'); let reason = '';
+      if (st === 'rejected') { reason = prompt('סיבת הדחייה (המפרסם יראה אותה):', ''); if (reason === null) return; }
+      b.disabled = true; await api.setStatus(t, +id, st, reason); toast(st === 'approved' ? 'אושר ועלה לאתר' : 'נדחה'); }
+    else if (b.dataset.ad) { b.disabled = true; await api.approveAd(+b.dataset.ad); toast('הפרסומת אושרה'); }
+    else if (b.dataset.rep) { b.disabled = true; await api.handleReport(+b.dataset.rep); toast('סומן כטופל'); }
+    else { const [id, on] = b.dataset.block.split(':');
+      if (on === '1' && !confirm('לחסום את המשתמש?\nהוא לא יוכל לפרסם, לערוך או לשלוח הודעות, והמודעות שלו יורדו מהאתר.')) return;
+      b.disabled = true; await api.setBlock(id, on === '1'); toast(on === '1' ? 'המשתמש נחסם' : 'החסימה בוטלה'); }
+    await render();
+  } catch (ex) { console.warn(ex); b.disabled = false; toast('הפעולה לא הצליחה: ' + (ex && ex.message || '')); }
+});
+/* ---------- בדיקת הרשאה: בלי מנהל לא נטען שום נתון ---------- */
+try {
+  if (!(await api.signedIn())) deny('צריך להתחבר כמנהל האתר.');
+  else if (!(await api.isAdmin())) deny('אין הרשאה.');
+  else await render();
+} catch (e) { console.warn(e); deny('אין הרשאה, או שאין חיבור לשרת כרגע.'); }
+</script>
+</body>
+</html>

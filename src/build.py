@@ -16,7 +16,7 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js']
+JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent
@@ -175,6 +175,11 @@ manifest = {
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf8')
 precache = ['./', 'index.html', f'assets/app.css?v={VER}', f'assets/app.js?v={VER}', 'manifest.webmanifest', 'assets/icons/icon-192.png']
 (root / 'sw.js').write_text((d / 'sw.template.js').read_text(encoding='utf8').replace('__VERSION__', VER).replace('__PRECACHE__', json.dumps(precache)), encoding='utf8')
+
+# ===== חבילה 6: לוח מנהל (admin.html, noindex, בלי קישור בתפריט) =====
+_cfg = (root / 'src' / 'app1.js').read_text(encoding='utf8')
+_m = re.search(r"supabase: \{ url: '([^']*)', key: '([^']*)'", _cfg)
+(root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('__SB_URL__', _m.group(1) if _m else '').replace('__SB_KEY__', _m.group(2) if _m else ''), encoding='utf8')
 
 # ===== גוגל: robots, sitemap, 404 =====
 (root / 'robots.txt').write_text('User-agent: *\nAllow: /\n' + (f'Sitemap: {SITE_URL}sitemap.xml\n' if SITE_URL else ''), encoding='utf8')

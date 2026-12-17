@@ -1950,3 +1950,17 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .pg-b:disabled{opacity:.4;cursor:default}
 .pg-gap{color:var(--muted);padding:0 2px}
 @media (max-width:480px){.pg-b span{display:none}}
+.it-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:.84rem;color:var(--muted)}
+.it-meta>span{display:inline-flex;align-items:center;gap:4px}
+.it-meta b{color:var(--ink)}
+.it-days.low,.it-days.low b{color:var(--danger)}
+.it-bar{display:inline-block;width:56px;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-inline-start:4px}
+.it-bar>i{display:block;height:100%;background:var(--brand);border-radius:inherit}
+.it-days.low .it-bar>i{background:var(--danger)}
+.tl.it-del{color:var(--danger)}
+.st-svg{width:100%;height:auto;display:block;margin:4px 0 10px;direction:ltr}
+.st-svg .st-ax{stroke:var(--line);stroke-width:1}
+.st-svg .st-area{fill:rgb(var(--brand-rgb) / .12)}
+.st-svg .st-line{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
+.st-svg .st-dot{fill:var(--brand)}
+.st-svg text{font-size:9px;fill:var(--muted);font-family:var(--font)}

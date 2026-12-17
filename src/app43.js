@@ -37,7 +37,7 @@ Object.assign(Demo, {
     it.auto_bump_until = on ? new Date(tsOf(st.premium_until) + 864e5).toISOString() : null; this.save(d); return it.auto_bump_until;
   },
   async listingStats(kind, id) {
-    const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 14 * 864e5, d30 = Date.now() - 30 * 864e5;
+    const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 30 * 864e5, d30 = Date.now() - 30 * 864e5;
     rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = dt.toISOString().slice(0, 10);
       if (t > d14) days[day] = (days[day] || 0) + 1; if (t > d30) hours[dt.getHours()] = (hours[dt.getHours()] || 0) + 1; });
     return { totals: tot, days, hours };
@@ -94,7 +94,7 @@ async function statsDialog(kind, id) {
   const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;
   openDlg('html', { kind: 'stats', html: `<h3 id="dlgTitle"><i class="ti ti-chart-bar"></i> נתוני המודעה</h3>
     <div class="st-tot"><div><b class="num">${nf.format(+t.view || 0)}</b><span>צפיות</span></div><div><b class="num">${nf.format(+t.phone || 0)}</b><span>הצגות טלפון</span></div><div><b class="num">${nf.format(+t.msg || 0)}</b><span>פניות בצ׳אט</span></div></div>
-    <h4>צפיות ב-14 הימים האחרונים</h4>${bars(dl, maxD, 'st-days')}
+    <h4>צפיות ב-30 הימים האחרונים</h4>${viewsSvg(days)}
     <h4>באיזו שעה צופים (30 יום)</h4>${bars(hl.map(([h, v]) => [h, v]), maxH, 'st-hours')}
     <p class="sm">${top.length ? `השעות עם הכי הרבה צפיות: <b>${top.join(', ')}</b>. כדאי להקפיץ קצת לפני.` : 'עוד אין צפיות. הנתונים מתחילים להיספר מהיום.'}</p>
     <p class="sm tc-note">צפייה נספרת פעם אחת לכל גולש בכל ביקור. הצפיות שלך לא נספרות. לא נשמר מי צפה — רק כמה.</p>` });

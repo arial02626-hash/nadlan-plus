@@ -6206,7 +6206,7 @@ const st = await this.bumpStatus(); if (on && !st.premium) throw new Error('prem
 it.auto_bump_until = on ? new Date(tsOf(st.premium_until) + 864e5).toISOString() : null; this.save(d); return it.auto_bump_until;
 },
 async listingStats(kind, id) {
-const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 14 * 864e5, d30 = Date.now() - 30 * 864e5;
+const d = this.db(), rows = ((d.stats || {})[kind + id]) || [], tot = {}, days = {}, hours = {}, d14 = Date.now() - 30 * 864e5, d30 = Date.now() - 30 * 864e5;
 rows.forEach(([t, ev]) => { tot[ev] = (tot[ev] || 0) + 1; if (ev !== 'view') return; const dt = new Date(t), day = dt.toISOString().slice(0, 10);
 if (t > d14) days[day] = (days[day] || 0) + 1; if (t > d30) hours[dt.getHours()] = (hours[dt.getHours()] || 0) + 1; });
 return { totals: tot, days, hours };
@@ -6259,7 +6259,7 @@ const top = hl.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map
 const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;
 openDlg('html', { kind: 'stats', html: `<h3 id="dlgTitle"><i class="ti ti-chart-bar"></i> נתוני המודעה</h3>
 <div class="st-tot"><div><b class="num">${nf.format(+t.view || 0)}</b><span>צפיות</span></div><div><b class="num">${nf.format(+t.phone || 0)}</b><span>הצגות טלפון</span></div><div><b class="num">${nf.format(+t.msg || 0)}</b><span>פניות בצ׳אט</span></div></div>
-<h4>צפיות ב-14 הימים האחרונים</h4>${bars(dl, maxD, 'st-days')}
+<h4>צפיות ב-30 הימים האחרונים</h4>${viewsSvg(days)}
 <h4>באיזו שעה צופים (30 יום)</h4>${bars(hl.map(([h, v]) => [h, v]), maxH, 'st-hours')}
 <p class="sm">${top.length ? `השעות עם הכי הרבה צפיות: <b>${top.join(', ')}</b>. כדאי להקפיץ קצת לפני.` : 'עוד אין צפיות. הנתונים מתחילים להיספר מהיום.'}</p>
 <p class="sm tc-note">צפייה נספרת פעם אחת לכל גולש בכל ביקור. הצפיות שלך לא נספרות. לא נשמר מי צפה — רק כמה.</p>` });
@@ -6702,6 +6702,61 @@ function reelKindOk(l, k) {
 if (!k) return true;
 if (k === '__com') return nonRes(l.mode);
 return kindOf(l) === k;
+}
+const ITEM_DAYS = 30;
+const itemDaysLeft = x => { const t = Date.parse(x.created_at || x.updated_at || ''); return isNaN(t) ? ITEM_DAYS : Math.max(0, ITEM_DAYS - Math.floor((Date.now() - t) / 864e5)); };
+Object.assign(Live, {
+async itemsSummary() { const { data, error } = await this.sb.rpc('my_items_summary'); if (error) throw error; return data || []; },
+async deleteListing(id) { const old = await this._oldRow('listings', id); const { error } = await this.sb.from('listings').delete().eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
+async deleteCar(id) { const old = await this._oldRow('car_listings', id); const { error } = await this.sb.from('car_listings').delete().eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); }
+});
+Object.assign(Demo, {
+async itemsSummary() {
+const d = this.db(), out = [];
+Object.entries(d.stats || {}).forEach(([k, rows]) => { const m = /^(home|car)(\d+)$/.exec(k); if (!m) return;
+out.push({ kind: m[1], item_id: +m[2], views: rows.filter(r => r[1] === 'view').length, leads: rows.filter(r => r[1] === 'phone' || r[1] === 'msg').length }); });
+return out;
+},
+async deleteListing(id) { const d = this.db(); d.listings = d.listings.filter(x => x.id !== id); if (d.stats) delete d.stats['home' + id]; this.save(d); },
+async deleteCar(id) { const d = this.db(); d.cars = (d.cars || []).filter(x => x.id !== id); if (d.stats) delete d.stats['car' + id]; this.save(d); }
+});
+async function renderItemMeta(root) {
+if (!root || !Backend.user()) return;
+const [homes, cars, sum] = await Promise.all([Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : [], Backend.itemsSummary().catch(() => null)]);
+const by = {}; (sum || []).forEach(s => { by[s.kind + s.item_id] = s; });
+[...homes.map(x => ['home', x]), ...cars.map(x => ['car', x])].forEach(([kind, x]) => {
+const row = $(`.acc-row[data-${kind === 'car' ? 'cid' : 'lid'}="${x.id}"]`, root); if (!row) return;
+const main = $('.acc-main', row), btns = $('.acc-btns', row);
+$$('.it-meta', row).forEach(e => e.remove());
+const left = itemDaysLeft(x), s = by[kind + x.id] || { views: 0, leads: 0 }, low = left <= 5;
+main.insertAdjacentHTML('beforeend', `<div class="it-meta">
+<span class="it-days${low ? ' low' : ''}" title="מודעה נמחקת אוטומטית ${ITEM_DAYS} יום אחרי שפורסמה"><i class="ti ti-hourglass"></i>${left ? `נשארו <b class="num">${left}</b> ימים מתוך ${ITEM_DAYS}` : 'נמחקת הלילה'}
+<i class="it-bar" aria-hidden="true"><i style="width:${Math.round(left / ITEM_DAYS * 100)}%"></i></i></span>
+${sum ? `<span><i class="ti ti-eye"></i><b class="num">${nf.format(+s.views || 0)}</b> צפיות</span><span><i class="ti ti-message-circle"></i><b class="num">${nf.format(+s.leads || 0)}</b> פניות</span>` : ''}</div>`);
+if (btns && !$('[data-del-item]', btns)) btns.insertAdjacentHTML('beforeend', `<button class="tl it-del" data-del-item="${kind}:${x.id}"><i class="ti ti-trash"></i>מחיקה</button>`);
+});
+}
+const _renderBumpUI6 = renderBumpUI;
+renderBumpUI = async function (root) { try { await _renderBumpUI6(root); } finally { await renderItemMeta(root); } };
+document.addEventListener('click', async e => {
+const b = e.target.closest('[data-del-item]'); if (!b) return;
+const [kind, id] = b.dataset.delItem.split(':');
+if (!confirm('למחוק את המודעה לצמיתות?\nהמודעה, התמונות והנתונים שלה יימחקו, ואי אפשר לשחזר אותם.')) return;
+b.disabled = true;
+try { await (kind === 'car' ? Backend.deleteCar(+id) : Backend.deleteListing(+id)); toast('המודעה נמחקה'); renderAccount(); }
+catch (ex) { b.disabled = false; toast(/blocked/.test(String(ex && ex.message)) ? 'החשבון חסום. לפרטים צרו קשר.' : 'המחיקה לא הצליחה. נסו שוב בעוד רגע.'); }
+});
+function viewsSvg(days) {
+const pts = [...Array(30)].map((_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return [d, +days[d.toISOString().slice(0, 10)] || 0]; });
+const W = 300, H = 110, P = 6, max = Math.max(1, ...pts.map(p => p[1])), x = i => W - P - i * (W - 2 * P) / 29, y = v => H - 18 - v / max * (H - 30);
+const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+const lbl = i => pts[i][0].toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+return `<svg class="st-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="צפיות ב-30 הימים האחרונים, הכי הרבה ביום: ${max}">
+<line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}" class="st-ax"/>
+<path d="${line}L${x(29)},${H - 18}L${x(0)},${H - 18}Z" class="st-area"/><path d="${line}" class="st-line"/>
+${pts.map((p, i) => p[1] ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="2.4" class="st-dot"><title>${lbl(i)}: ${p[1]}</title></circle>` : '').join('')}
+<text x="${x(29)}" y="${H - 4}" text-anchor="start">היום</text><text x="${x(14)}" y="${H - 4}" text-anchor="middle">${lbl(14)}</text><text x="${x(0)}" y="${H - 4}" text-anchor="end">${lbl(0)}</text>
+<text x="${P}" y="10" text-anchor="start">${max}</text></svg>`;
 }
 init();
 })();

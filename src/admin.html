@@ -38,6 +38,8 @@ input[type=search]{font:inherit;width:100%;max-width:320px;min-height:42px;paddi
 .tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--sand);color:var(--muted)}
 .tag.bad{background:rgb(var(--danger-rgb) / .12);color:var(--danger)}
 .wrap{overflow-x:auto}
+.stars{color:var(--warn);letter-spacing:1px;white-space:nowrap}
+.rv-body{white-space:pre-line;overflow-wrap:anywhere;max-width:420px}
 .toast{position:fixed;bottom:16px;inset-inline:16px;margin:auto;max-width:360px;background:var(--ink);color:var(--white);padding:10px 14px;border-radius:10px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (max-width:640px){td,th{padding:7px 8px}.card b{font-size:1.35rem}}
@@ -73,7 +75,12 @@ if (DEMO) {
     approveAd: async id => { q.ads = q.ads.filter(x => x.id !== id); },
     handleAdReq: async id => { q.adReqs = q.adReqs.filter(x => x.id !== id); },
     reports: async () => reps, handleReport: async id => { reps.splice(reps.findIndex(r => r.id === id), 1); },
-    users: async () => users, setBlock: async (id, on) => { users.find(u => u.id === id).blocked_at = on ? new Date().toISOString() : null; }
+    users: async () => users, setBlock: async (id, on) => { users.find(u => u.id === id).blocked_at = on ? new Date().toISOString() : null; },
+    /* חבילה 9: המלצות — בהדגמה נקראות מאותו דפדפן (האתר ב-?demo, localStorage). אין המלצות לדוגמה: מתחיל ריק */
+    reviews: async () => { let d = {}; try { d = JSON.parse(localStorage.getItem('nadlanplus_db')) || {}; } catch (e) {}
+      const us = d.users || [], u = id => us.find(x => x.id === id) || {}, row = r => ({ ...r, agent: { full_name: u(r.agent_id).full_name, company: u(r.agent_id).company }, author: { full_name: u(r.author_id).full_name } });
+      return { pending: (d.reviews || []).filter(r => r.status === 'pending').map(row), flagged: (d.reviews || []).filter(r => r.status === 'approved' && r.flagged).map(row) }; },
+    setReview: async (id, patch) => { const d = JSON.parse(localStorage.getItem('nadlanplus_db') || '{}'), r = (d.reviews || []).find(x => x.id === id); if (!r) return; Object.assign(r, patch, { updated_at: new Date().toISOString() }); localStorage.setItem('nadlanplus_db', JSON.stringify(d)); }
   };
 } else try {
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
@@ -99,7 +106,16 @@ if (DEMO) {
     reports: async () => ok(await sb.from('chat_reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100)),
     handleReport: async id => ok(await sb.from('chat_reports').update({ status: 'handled' }).eq('id', id)),
     users: async () => ok(await sb.from('profiles').select('id, full_name, phone, role, company, created_at, blocked_at').order('created_at', { ascending: false }).limit(500)),
-    setBlock: async (id, on) => ok(await sb.rpc('admin_set_block', { p_user: id, p_on: on }))
+    setBlock: async (id, on) => ok(await sb.rpc('admin_set_block', { p_user: id, p_on: on })),
+    /* חבילה 9 (029_agency_reviews_sales.sql). לפני שהקובץ הורץ בשרת — null, והלוח ממשיך לעבוד */
+    reviews: async () => {
+      const sel = 'id, stars, body, show_name, status, flagged, flag_reason, created_at, updated_at, agent:profiles!agency_reviews_agent_id_fkey(full_name, company), author:profiles!agency_reviews_author_id_fkey(full_name)';
+      const [p, f] = await Promise.all([sb.from('agency_reviews').select(sel).eq('status', 'pending').order('updated_at').limit(100),
+        sb.from('agency_reviews').select(sel).eq('status', 'approved').eq('flagged', true).order('updated_at').limit(100)]);
+      if (p.error || f.error) { console.warn(p.error || f.error); return null; }
+      return { pending: p.data || [], flagged: f.data || [] };
+    },
+    setReview: async (id, patch) => ok(await sb.from('agency_reviews').update(patch).eq('id', id))
   };
 } catch (e) { console.warn(e); api = null; deny('אין חיבור לשרת כרגע. נסו לרענן.'); }
 
@@ -110,7 +126,9 @@ const SKIP = ['subject', 'סוג פנייה', 'נשלח', 'עמוד', 'אישר 
 let USERS = [];
 
 async function render() {
-  const [d, q, reps] = await Promise.all([api.dashboard(), api.queue(), api.reports()]);
+  const [d, q, reps, rv] = await Promise.all([api.dashboard(), api.queue(), api.reports(), api.reviews().catch(e => { console.warn(e); return null; })]);
+  const rvN = rv ? rv.pending.length : 0, agName = x => esc((x.agent && (x.agent.company || x.agent.full_name)) || '');
+  const stars = n => `<span class="stars" role="img" aria-label="${n} מתוך 5 כוכבים">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
   USERS = await api.users();
   const pct = (b, cap) => Math.min(100, Math.round(b / cap * 100)), lvl = p => p >= 85 ? 'hi' : p >= 60 ? 'mid' : '';
   const db = pct(d.db_bytes, 500 * 1048576), st = pct(d.storage_bytes, 1024 * 1048576);
@@ -128,13 +146,21 @@ async function render() {
       ${card('משתמשים חדשים היום', d.users.today, `השבוע: ${nf.format(d.users.week)} · סה״כ: ${nf.format(d.users.total)}`)}
       ${card('צפיות היום', d.views.today, `השבוע: ${nf.format(d.views.week)}`)}
       ${card('פניות היום', d.leads.today, `השבוע: ${nf.format(d.leads.week)} (טלפון, צ׳אט וטפסים)`)}
-      ${card('ממתינות לאישור', d.queue.homes + d.queue.cars + d.queue.projects + d.queue.ad_requests, `נכסים ${d.queue.homes} · רכב ${d.queue.cars} · פרויקטים ${d.queue.projects} · בקשות פרסום ${d.queue.ad_requests}`)}
+      ${card('ממתינות לאישור', d.queue.homes + d.queue.cars + d.queue.projects + d.queue.ad_requests + rvN, `נכסים ${d.queue.homes} · רכב ${d.queue.cars} · פרויקטים ${d.queue.projects} · בקשות פרסום ${d.queue.ad_requests}${rv ? ` · המלצות ${rvN}` : ''}`)}
       ${card('דיווחים פתוחים', d.reports, `משתמשים חסומים: ${nf.format(d.blocked)}`)}</div>
     <h2>תור אישור מודעות</h2>
     ${qRows.length ? `<div class="wrap"><table><thead><tr><th>סוג</th><th>מודעה</th><th>מחיר</th><th>מפרסם</th><th>נשלחה</th><th></th></tr></thead><tbody>
       ${qRows.map(([t, id, k, title, price, x]) => `<tr><td><span class="tag">${k}</span></td><td>${title}</td><td>${price ? nf.format(price) + ' ₪' : ''}</td><td>${esc(x.owner && x.owner.full_name)}${x.owner && x.owner.phone ? `<br><small dir="ltr">${esc(x.owner.phone)}</small>` : ''}</td><td>${day(x.created_at)}</td>
         <td><div class="acts"><button class="ok" data-st="${t}:${id}:approved">אישור</button><button class="no" data-st="${t}:${id}:rejected">דחייה</button></div></td></tr>`).join('')}</tbody></table></div>
       <p><small>לתצוגה מלאה של המודעה עם התמונות: <a href="./#admin">ניהול באתר</a>.</small></p>` : '<p class="empty">אין מודעות שממתינות לאישור.</p>'}
+    <h2>המלצות לאישור</h2>
+    ${!rv ? '<p class="empty">ההמלצות עוד לא פעילות בשרת.</p>' : rv.pending.length ? `<div class="wrap"><table><thead><tr><th>עסק</th><th>כתב/ה (רק למנהל)</th><th>דירוג</th><th>טקסט</th><th>נשלחה</th><th></th></tr></thead><tbody>
+      ${rv.pending.map(r => `<tr><td>${agName(r)}</td><td>${esc(r.author && r.author.full_name) || '<small>(בלי שם)</small>'}<br><small>${r.show_name ? 'ביקש/ה להציג שם פרטי' : 'בלי שם בהמלצה'}</small></td><td>${stars(r.stars)}</td><td class="rv-body">${esc(r.body) || '<small>(רק דירוג)</small>'}</td><td>${day(r.updated_at || r.created_at)}</td>
+        <td><div class="acts"><button class="ok" data-rv="${r.id}:approved">אישור</button><button class="no" data-rv="${r.id}:rejected">דחייה</button></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">אין המלצות שממתינות לאישור.</p>'}
+    <h2>המלצות שדווחו</h2>
+    ${!rv ? '' : rv.flagged.length ? `<div class="wrap"><table><thead><tr><th>עסק</th><th>דירוג</th><th>טקסט</th><th>סיבת הדיווח</th><th></th></tr></thead><tbody>
+      ${rv.flagged.map(r => `<tr><td>${agName(r)}</td><td>${stars(r.stars)}</td><td class="rv-body">${esc(r.body) || '<small>(רק דירוג)</small>'}</td><td>${esc(r.flag_reason) || '<small>(בלי סיבה)</small>'}</td>
+        <td><div class="acts"><button data-rvkeep="${r.id}">השארה</button><button class="no" data-rv="${r.id}:rejected">הסרה</button></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">אין המלצות שדווחו.</p>'}
     <h2>בקשות פרסום</h2>
     ${q.adReqs.length ? `<div class="wrap"><table><thead><tr><th>מתי</th><th>פרטים</th><th></th></tr></thead><tbody>
       ${q.adReqs.map(a => { const dd = a.data || {}; return `<tr><td>${day(a.created_at)}</td><td>${Object.entries(dd).filter(([k, v]) => !SKIP.includes(k) && v !== '' && v != null).slice(0, 8).map(([k, v]) => `<div><small>${esc(k)}:</small> ${esc(String(Array.isArray(v) ? v.join(', ') : v).slice(0, 120))}</div>`).join('')}</td><td><button data-areq="${a.id}">טופל</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">אין בקשות פרסום חדשות.</p>'}
@@ -167,12 +193,17 @@ function renderUsers(s) {
 }
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button[data-st],button[data-ad],button[data-areq],button[data-rep],button[data-block]'); if (!b) return;
+  const b = e.target.closest('button[data-st],button[data-ad],button[data-areq],button[data-rep],button[data-block],button[data-rv],button[data-rvkeep]'); if (!b) return;
   try {
     if (b.dataset.st) { const [t, id, st] = b.dataset.st.split(':'); let reason = '';
       if (st === 'rejected') { reason = prompt('סיבת הדחייה (המפרסם יראה אותה):', ''); if (reason === null) return; }
       reason = String(reason || '').trim().slice(0, 300) || null;
       b.disabled = true; await api.setStatus(t, +id, st, reason); toast(st === 'approved' ? 'אושר ועלה לאתר' : 'נדחה'); }
+    else if (b.dataset.rv) { const [id, st] = b.dataset.rv.split(':'); let reason = null;
+      if (st === 'rejected') { reason = prompt('סיבת הדחייה (הכותב/ת יראו אותה, לא חובה):', ''); if (reason === null) return; reason = reason.trim().slice(0, 300) || null; }
+      b.disabled = true; await api.setReview(+id, st === 'approved' ? { status: 'approved', reject_reason: null } : { status: 'rejected', reject_reason: reason, flagged: false, flag_reason: null });
+      toast(st === 'approved' ? 'ההמלצה אושרה ופורסמה' : 'ההמלצה נדחתה'); }
+    else if (b.dataset.rvkeep) { b.disabled = true; await api.setReview(+b.dataset.rvkeep, { flagged: false, flag_reason: null }); toast('ההמלצה נשארת באתר'); }
     else if (b.dataset.ad) { b.disabled = true; await api.approveAd(+b.dataset.ad); toast('הפרסומת אושרה'); }
     else if (b.dataset.areq) { b.disabled = true; await api.handleAdReq(+b.dataset.areq); toast('סומן כטופל'); }
     else if (b.dataset.rep) { b.disabled = true; await api.handleReport(+b.dataset.rep); toast('סומן כטופל'); }

@@ -2179,3 +2179,78 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 @media (max-width:600px){.ab-tiles .ab-tile{flex-basis:112px;width:112px;grid-template-rows:112px auto auto}.abt-ph{width:112px;height:112px}}
 @media (prefers-reduced-motion:reduce){.ab-tiles .ab-tile{transition:none}}
 .ab-credits .abc-i{white-space:nowrap}
+/* ===== חבילה 9: דף עסק — דירוג, המלצות, נכסים שנמכרו/הושכרו, קישור לדף המשרד (app50) ===== */
+.ag-facts{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem;color:var(--ink-2)}
+.ag-facts li{display:inline-flex;align-items:center;gap:6px}
+.ag-facts .ti{color:var(--brand)}
+.ag-sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.ag-sec>h4{margin:0 0 8px}
+.ag-sec>.tc-note{margin:-4px 0 8px}
+.rv-st{display:inline-flex;gap:1px;color:var(--line);font-size:1rem;vertical-align:middle}
+.rv-st .on{color:var(--warn)}
+.rv-st.lg{font-size:1.25rem}
+[dir=rtl] .rv-st .ti-star-half-filled{transform:scaleX(-1)}
+.rv-sum{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;align-items:center}
+.rv-avg{display:grid;justify-items:center;gap:2px;min-width:110px}
+.rv-avg>b{font-size:2.2rem;line-height:1;color:var(--ink-h)}
+.rv-avg small{color:var(--muted);font-size:.8rem}
+.rv-dist{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.8rem;color:var(--ink-3)}
+.rv-dist li{display:grid;grid-template-columns:2.4em 1fr 2.2em;gap:8px;align-items:center}
+.rv-dist li>span:first-child{display:inline-flex;align-items:center;gap:2px}
+.rv-dist li>span:first-child .ti{color:var(--warn);font-size:.85em}
+.rv-bar{display:block;height:8px;border-radius:6px;background:var(--sand);overflow:hidden}
+.rv-bar>i{display:block;height:100%;background:var(--warn);border-radius:6px}
+.ag-cta{margin-top:12px}
+.ag-why{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-size:.88rem;color:var(--ink-2)}
+.ag-why:focus{outline:2px solid var(--brand);outline-offset:2px}
+.ag-own{display:flex;gap:6px;align-items:flex-start}
+.rv-mine{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.rv-mine-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rv-mine:focus{outline:2px solid var(--brand);outline-offset:2px}
+.rv-body{margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.rv-form{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.rv-form-h{margin:0}
+.rv-pick-f{border:0;margin:0;padding:0}
+.rv-pick-f legend{font-weight:800;color:var(--ink-h);padding:0;margin-bottom:4px}
+.rv-pick{display:flex;gap:2px}
+.rv-star{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:10px;cursor:pointer;font-size:1.7rem;color:var(--line)}
+.rv-star.on{color:var(--warn)}
+.rv-star input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.rv-star:has(input:focus-visible){outline:3px solid var(--brand);outline-offset:1px}
+.rv-text{display:grid;gap:4px;font-weight:700;font-size:.9rem}
+.rv-text textarea{font:inherit;font-weight:400;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--white);color:var(--ink);resize:vertical}
+.rv-text textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.rv-count{justify-self:end;color:var(--muted);font-weight:400;font-size:.76rem}
+.rv-chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:.88rem;cursor:pointer}
+.rv-chk input{width:20px;height:20px;accent-color:var(--brand);flex:none;margin:0}
+.dlg .rv-form label.rv-chk{display:flex;flex-direction:row;align-items:center;gap:10px}
+.dlg .sold-form label.sold-opt{display:inline-flex;flex-direction:row;align-items:center}
+.dlg .rv-pick label.rv-star{display:grid;font-size:1.7rem;gap:0}
+.dlg .rv-form label.rv-text{display:grid}
+.rv-form .tc-note a{color:var(--brand-d);text-decoration:underline}
+.rv-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rv-item{display:grid;gap:4px;justify-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--white)}
+.rv-meta{color:var(--muted);font-size:.78rem}
+.rv-flag{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 .8em;border-radius:999px;background:var(--sand);color:var(--ink-3);font-size:.8rem;font-weight:700}
+.ag-sold-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.ag-sold{display:grid;gap:2px;align-content:start;justify-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--white);font-size:.86rem;color:var(--ink-2)}
+.ag-sold b{color:var(--ink-h)}
+.ag-sold .ag-out{margin-top:4px}
+.ag-sold .it-del,.acc-btns .it-sold{min-height:44px}
+.ag-sold .it-del{margin-top:6px;display:inline-flex;gap:4px;align-items:center;padding:0 .8em;border-radius:999px;background:var(--sand);color:var(--ink-3);font-size:.8rem;font-weight:700}
+.ag-card{min-height:44px;margin:4px 0 0;display:flex;align-items:center;visibility:hidden}
+.ag-card.on{visibility:visible}
+.ag-card a{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;color:var(--brand-d);font-weight:700;font-size:.88rem;text-decoration:none}
+.ag-card a:hover .ag-card-t,.ag-card a:focus-visible .ag-card-t{text-decoration:underline}
+.ag-card-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ag-card-r{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--ink-2)}
+.ag-card-r .ti{color:var(--warn)}
+.prj-head .ag-card{margin-top:8px}
+.sold-form{display:grid;gap:10px}
+.sold-pick{border:0;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.sold-pick legend{font-weight:800;color:var(--ink-h);padding:0;margin-bottom:6px;width:100%}
+.sold-opt{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-weight:700}
+.sold-opt:has(input:checked){border-color:var(--brand);background:var(--mint)}
+.sold-opt input{accent-color:var(--brand);width:18px;height:18px;margin:0}
+@media (max-width:520px){.rv-sum{grid-template-columns:1fr}.rv-avg{justify-items:start}}
+@media (prefers-reduced-motion:reduce){.rv-star,.sold-opt{transition:none}}

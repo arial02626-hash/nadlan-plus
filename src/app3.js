@@ -143,7 +143,7 @@ function listingHTML(l) {
   let insight;
   if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
     const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
+    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${typeof agCardSlot === 'function' ? agCardSlot('home', String(l.id).slice(1), l.owner_role) : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
     if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
     if (l.mode === 'buy' && typeof offerBtnHTML === 'function') insight += offerBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`, l.price);
   } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה

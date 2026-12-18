@@ -79,7 +79,7 @@ function renderProjects() {
   root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#projects" data-prj-back>פרויקטים חדשים</a><i class="ti ti-chevron-left"></i>${escH(p.name)}</p>
       <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
       <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
-      <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>
+      <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>${!p.sample && typeof agCardSlot === 'function' ? agCardSlot('project', String(p.id).slice(1)) : ''}
       ${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
       ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
     <div class="unit-board panel">

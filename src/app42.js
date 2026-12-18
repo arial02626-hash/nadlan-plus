@@ -36,7 +36,7 @@ async function openAgencyFromUrl() {
   if (LISTINGS.some(l => l.user) || !a.homes.length) show(); else addEventListener('np:listings', function h() { removeEventListener('np:listings', h); show(); });
 }
 document.addEventListener('click', e => { const c = e.target.closest('[data-open-car]'); if (c) { closeDlg(); goTo('cars'); openCar(c.dataset.openCar); } });
-setTimeout(openAgencyFromUrl, 0);
+setTimeout(() => openAgencyFromUrl(), 0);   // חבילה 9: app50 מחליף את הפונקציה (ממתין לשרת)
 
 // ---- (2) ערכת שיתוף ----
 const siteUrl = () => location.origin + location.pathname;

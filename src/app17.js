@@ -208,7 +208,7 @@ const Live = {
     const { data } = await this.sb.auth.getSession(); this.session = data.session; await this.loadProfile();
     this.sb.auth.onAuthStateChange(async (ev, s) => { this.session = s; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user()));
       if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
-      if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => afterLogin(), 300); });
+      if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => { if (sessionStorage.getItem('np_next')) afterLogin(); }, 300); });   // החלון כבר המשיך? לא פעמיים
   },
   async loadProfile() { this.prof = null; if (!this.session) return; const { data } = await this.sb.from('profiles').select('*').eq('id', this.session.user.id).maybeSingle(); this.prof = data ? { ...data, email: this.session.user.email } : null; },
   user() { return this.session ? (this.prof || { id: this.session.user.id, email: this.session.user.email, role: 'owner' }) : null; },

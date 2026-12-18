@@ -397,5 +397,68 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-18",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "אורך לא תקין (590 מילים; צריך 600–1600)"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: אין היום חומר חדש ומהימן שלא כוסה: הדירות החדשות פורסמו אתמול, והמשכנתאות נדרשות למקור רשמי לנובמבר שעדיין לא נמצא"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: אין היום חומר חדש ומהימן שלא כוסה: הדירות החדשות פורסמו אתמול, והמשכנתאות נדרשות למקור רשמי לנובמבר שעדיין לא נמצא"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "אורך לא תקין (360 מילים; צריך 600–1600)"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-18",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "מספרים בגוף שלא מופיעים בטענות: ['0.1', '0.2', '0.3', '0.5']"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-18",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "market",
+    "status": "published",
+    "reason": null
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

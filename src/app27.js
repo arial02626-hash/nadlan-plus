@@ -31,7 +31,7 @@ function renderFcBanner() {
   const host = $('#fcGate'); if (!host) return;
   if (!FC_PAID) { host.innerHTML = ''; return; }
   const u = Backend.user();
-  host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
+  host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString(LOCALE)}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
     : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ${fmtPrice(FC_PLAN.price)} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {

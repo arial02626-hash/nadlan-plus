@@ -20,7 +20,7 @@ function toggleFav(id) {
 }
 function openFavs() {
   const ls = LISTINGS.filter(l => S.fav.has(l.id));
-  const rows = ls.map(l => `<li><button class="fav-open" data-open-listing="${l.id}"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}<span>${l.street}, ${l.city}</span></button><button class="fav-del" data-fav="${l.id}" aria-label="הסרה מהמועדפים"><i class="ti ti-x"></i></button></li>`).join('');
+  const rows = ls.map(l => `<li><button class="fav-open" data-open-listing="${l.id}"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}<span>${escH(l.street)}, ${escH(l.city)}</span></button><button class="fav-del" data-fav="${l.id}" aria-label="הסרה מהמועדפים"><i class="ti ti-x"></i></button></li>`).join('');
   openDlg('html', { kind: 'favs', html: `<h3 id="dlgTitle">המועדפים שלי</h3>${ls.length ? `<ul class="fav-list">${rows}</ul><p style="font-size:.82rem;color:var(--muted)">המועדפים נשמרים בדפדפן הזה בלבד.</p><button class="btn btn-line" data-show-favs><i class="ti ti-list-details"></i>הצג אותם ברשימה</button>` : '<div class="empty"><b>עוד לא שמרתם נכסים</b><br>לחצו על הלב בכרטיס נכס כדי לשמור אותו כאן.</div>'}` });
 }
 
@@ -40,7 +40,7 @@ function cmpSync() {
   $$('[data-cmp][aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(S.cmp.includes(b.dataset.cmp))));
   const tray = $('#cmpTray'); if (!tray) return;
   tray.hidden = !S.cmp.length;
-  $('#cmpItems').innerHTML = S.cmp.map(id => { const l = LISTINGS.find(x => x.id === id); return `<span class="cmp-chip">${l.street}<button type="button" data-cmp="${id}" aria-label="הסרה מההשוואה: ${l.street}"><i class="ti ti-x"></i></button></span>`; }).join('');
+  $('#cmpItems').innerHTML = S.cmp.map(id => { const l = LISTINGS.find(x => x.id === id); return `<span class="cmp-chip">${escH(l.street)}<button type="button" data-cmp="${id}" aria-label="הסרה מההשוואה: ${escH(l.street)}"><i class="ti ti-x"></i></button></span>`; }).join('');
   const go = $('#cmpGo'); go.disabled = S.cmp.length < 2; go.textContent = S.cmp.length < 2 ? 'בחרו עוד נכס' : `השוואה (${S.cmp.length})`;
 }
 function openCompare() {
@@ -59,7 +59,7 @@ function openCompare() {
     const v = val ? ls.map(val) : [], best = val && dir ? (dir > 0 ? Math.max(...v) : Math.min(...v)) : null, tie = val && v.every(x => x === v[0]);
     return `<tr><th scope="row">${lab}</th>${ls.map((l, i) => `<td class="${best !== null && !tie && v[i] === best ? 'best' : ''}"><span class="num">${show(l)}</span></td>`).join('')}</tr>`;
   }).join('');
-  openDlg('html', { wide: true, kind: 'cmp', html: `<h3 id="dlgTitle">השוואת נכסים</h3><div class="cmp-wrap"><table class="cmp-table"><thead><tr><td></td>${ls.map(l => `<th scope="col"><button data-open-listing="${l.id}">${l.street}<small>${l.hood}, ${l.city}</small></button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div><p style="font-size:.82rem;color:var(--muted)">הערך הטוב ביותר בכל שורה מסומן. נתוני הדגמה.</p>` });
+  openDlg('html', { wide: true, kind: 'cmp', html: `<h3 id="dlgTitle">השוואת נכסים</h3><div class="cmp-wrap"><table class="cmp-table"><thead><tr><td></td>${ls.map(l => `<th scope="col"><button data-open-listing="${l.id}">${escH(l.street)}<small>${escH(l.hood)}, ${escH(l.city)}</small></button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div><p style="font-size:.82rem;color:var(--muted)">הערך הטוב ביותר בכל שורה מסומן. נתוני הדגמה.</p>` });
 }
 
 /* ----- עמוד נכס: תכנית, מחיר באזור ושכונה במספרים (דוגמה) ----- */

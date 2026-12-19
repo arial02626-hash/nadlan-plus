@@ -413,7 +413,7 @@ class PlanViewer {
 }
 function plan3dShell(p, o) {
   const d = p.designs ? p.designs[p.cur || 0] : null, isModel = p.kind === 'model';
-  return `<div class="tv" dir="rtl"><div class="tv-stage pv-stage" tabindex="0" aria-label="מודל תלת־ממדי. במבט מלמעלה גוררים לסיבוב; בהליכה גוררים כדי להסתכל, חצים או הכפתורים כדי ללכת">
+  return `<div class="tv" dir="${DIR}"><div class="tv-stage pv-stage" tabindex="0" aria-label="מודל תלת־ממדי. במבט מלמעלה גוררים לסיבוב; בהליכה גוררים כדי להסתכל, חצים או הכפתורים כדי ללכת">
     <div class="tv-load" role="status"><span class="tv-spin"></span>בונה מודל…</div>
     <div class="tv-top"><span class="tv-badge">הדמיה — לא צילום</span>${p.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>
     <div class="tv-ctrl"><button class="tv-fs" type="button" aria-label="מסך מלא"><i class="ti ti-maximize"></i></button><button class="pv-home" type="button" aria-label="חזרה לנקודת ההתחלה"><i class="ti ti-focus-centered"></i></button></div>

@@ -27,7 +27,7 @@ async function openAgencyFromUrl() {
     const homes = a.homes.map(id => LISTINGS.find(l => l.id === 'u' + id)).filter(Boolean), cars = a.cars.map(id => (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(c => c.id === 'uc' + id)).filter(Boolean);
     const role = { broker: 'משרד תיווך', developer: 'יזם / קבלן', dealer: 'סוכנות רכב', admin: 'NexIL' }[a.role] || '';
     openDlg('html', { wide: true, kind: 'agency', html: `<div class="ag-head"><span class="ag-ic"><i class="ti ti-building-store"></i></span><div><h3 id="dlgTitle">${escH(a.name)}</h3><p class="sm">${role}${a.license ? ` · רישיון תיווך <span dir="ltr">${escH(a.license)}</span>` : ''}${a.person && a.person !== a.name ? ' · ' + escH(a.person) : ''}</p></div></div>
-      ${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
+      ${a.about ? `<p class="ag-about"${UC(true)}>${escH(a.about)}</p>` : ''}
       <h4>${homes.length + cars.length} מודעות</h4>
       <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
         ${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">${fmtPrice(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
@@ -44,7 +44,7 @@ function shareText(x, kind) {
   const url = `${siteUrl()}?${kind === 'car' ? 'car=uc' : 'l=u'}${x.id}&utm_source=social&utm_medium=post&utm_campaign=listing`;
   const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
     : `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ${fmtPrice(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
-  return { url, text: `${t}\n\nכל הפרטים והתמונות:\n${url}` };
+  return { url, text: `${t.split('\n').map(s => I18N.tr(s)).join('\n')}\n\n${I18N.tr('כל הפרטים והתמונות:')}\n${url}` };   // בשפת האתר (רחוב שמשתמש כתב נשאר כמו שהוא)
 }
 async function shareImage(x, kind, story) {
   const W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');

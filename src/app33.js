@@ -37,6 +37,7 @@ const SMART_KINDS = [
 ];
 let SMART_CACHE = { k: null, v: null };
 function smartParse(raw) {
+  raw = I18N.toHe(raw);   // חבילה 11: "Haifa 3 rooms" → "חיפה 3 חדרים"
   const key = raw + '|' + LISTINGS.length + '|' + S.mode;
   if (SMART_CACHE.k === key) return SMART_CACHE.v;
   let t = ' ' + smartNorm(raw) + ' ';

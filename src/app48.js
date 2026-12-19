@@ -17,7 +17,7 @@ function loadList(kind) {
     if (kind === 'cities') {
       const big = new Set([...d.cities.filter(c => c.c).map(c => c.n), ...Object.keys(CITY_CENTER)]);   // עיר / מועצה מקומית קודם
       const names = new Set([...d.cities.map(c => c.n), ...Object.keys(CITY_CENTER)]);
-      LISTS.cities = [...names].map(n => ({ v: n, k: normHe(n), big: big.has(n) }));
+      LISTS.cities = [...names].map(n => ({ v: n, k: normHe(n), a: '', big: big.has(n) }));
     } else {
       LISTS.makers = d.makers.map(m => ({ v: m.he, sub: m.en && m.en !== m.he ? m.en : '', k: normHe(m.he + ' ' + m.en) }));
     }
@@ -27,9 +27,13 @@ function loadList(kind) {
     return kind === 'cities' ? Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) })) : CAR_MAKES.map(n => ({ v: n, k: normHe(n) }));
   }));
 }
+function itemAlt(it) {   // באנגלית/ערבית מוצאים גם לפי השם המתורגם — מחושב כשצריך, כי המילון יכול להגיע אחרי הרשימה
+  if (it.a || LANG === 'he') return it.a || '';
+  const t = I18N.get(it.v); return t ? (it.a = normHe(t)) : '';
+}
 function cityKnownName(v) {
   const k = normHe(v); if (!k) return null;
-  const hit = (LISTS.cities || Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) }))).find(c => c.k === k);
+  const hit = (LISTS.cities || Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) }))).find(c => c.k === k || itemAlt(c) === k);
   return hit ? hit.v : null;
 }
 
@@ -38,7 +42,8 @@ function acMatch(list, q, max = 8) {
   const k = normHe(q); if (!k) return [];
   const out = [];
   for (const it of list) {
-    const r = it.k.startsWith(k) ? 0 : (' ' + it.k).includes(' ' + k) ? 1 : it.k.includes(k) ? 2 : -1;
+    const rk = s => !s ? -1 : s.startsWith(k) ? 0 : (' ' + s).includes(' ' + k) ? 1 : s.includes(k) ? 2 : -1;
+    const r0 = rk(it.k), r1 = rk(itemAlt(it)), r = r0 < 0 ? r1 : r1 < 0 ? r0 : Math.min(r0, r1);
     if (r >= 0) out.push([r, it]);
   }
   return out.sort((a, b) => a[0] - b[0] || (b[1].big ? 1 : 0) - (a[1].big ? 1 : 0) || a[1].v.length - b[1].v.length || a[1].v.localeCompare(b[1].v, 'he')).slice(0, max).map(x => x[1]);
@@ -92,7 +97,7 @@ function acAttach(inp) {
     } else items = normHe(q).length >= (inp.dataset.ac === 'comm' ? 0 : 1) ? acMatch(list, q) : [];
     if (inp.dataset.ac === 'comm' && !normHe(q)) items = list.slice(0, 8);
     if (!items.length || (items.length === 1 && items[0].v === val.slice(tailFrom))) { close(); return; }
-    ul.innerHTML = items.map((it, i) => `<li id="${id}-${i}" role="option" aria-selected="false" data-i="${i}">${escH(it.v)}${it.sub ? `<small dir="ltr">${escH(it.sub)}</small>` : ''}</li>`).join('');
+    ul.innerHTML = items.map((it, i) => `<li id="${id}-${i}" role="option" aria-selected="false" data-i="${i}">${escH(it.v)}${it.sub && it.sub !== (LANG === 'he' ? '' : I18N.get(it.v)) ? `<small dir="ltr">${escH(it.sub)}</small>` : ''}</li>`).join('');
     ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); cur = -1;
   };
   inp.addEventListener('input', show);

@@ -7,7 +7,7 @@
    ===================================================================== */
 const MSG = { cid: null, timer: null, unread: 0 };
 const KIND_ICON = { home: 'ti-home', car: 'ti-car', project: 'ti-building-skyscraper' };
-const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); };
+const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' }); };
 
 function msgBtnHTML(kind, id, title) {   // צ׳אט + טלפון המפרסם (הטלפון נשלף רק בלחיצה)
   const who = { car: 'המוכר', project: 'היזם' }[kind] || 'המפרסם';
@@ -52,7 +52,7 @@ async function renderChat() {
   const box = $('#chatBody'); if (!box || !MSG.cid) return;
   const me = Backend.user(), ms = await Backend.messages(MSG.cid);
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  box.innerHTML = ms.length ? ms.map(m => `<div class="bub ${m.sender_id === me.id ? 'me' : 'them'}"><p>${escH(m.body)}</p><small>${msgTime(m.created_at)}${m.sender_id === me.id ? (m.read_at ? ' · נקרא' : '') : ''}</small></div>`).join('')
+  box.innerHTML = ms.length ? ms.map(m => `<div class="bub ${m.sender_id === me.id ? 'me' : 'them'}"><p translate="no" dir="auto">${escH(m.body)}</p><small>${msgTime(m.created_at)}${m.sender_id === me.id ? (m.read_at ? ' · נקרא' : '') : ''}</small></div>`).join('')
     : '<p class="chat-empty">עוד אין הודעות. אפשר לשאול על המחיר, על מועד ביקור או על מצב ' + 'המודעה.</p>';
   if (atEnd || box.dataset.n !== String(ms.length)) box.scrollTop = box.scrollHeight;
   box.dataset.n = ms.length;

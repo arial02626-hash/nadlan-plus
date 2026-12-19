@@ -65,7 +65,7 @@ async function renderBumpUI(root) {
   if (!Backend.user() || !Backend.bumpStatus) return;
   const [st, homes, cars] = await Promise.all([Backend.bumpStatus().catch(() => null), Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : []]);
   if (!st) return;
-  const free = tsOf(st.free_until) > Date.now(), fmt = v => new Date(v).toLocaleDateString('he-IL');
+  const free = tsOf(st.free_until) > Date.now(), fmt = v => new Date(v).toLocaleDateString(LOCALE);
   const msg = st.premium ? `<b>מנוי פעיל</b> עד ${fmt(st.premium_until)} — הקפצה כל ${BUMP_H} שעות, או הקפצה אוטומטית.`
     : free ? `<b>הקפצה בחינם</b> כל ${BUMP_H} שעות עד ${fmt(st.free_until)} (30 יום מההרשמה).`
     : st.credits > 0 ? `<b>חבילת הקפצות:</b> נשארו ${st.credits} הקפצות.`
@@ -88,7 +88,7 @@ async function renderBumpUI(root) {
 async function statsDialog(kind, id) {
   let s; try { s = await Backend.listingStats(kind, id); } catch (e) { toast('לא הצלחנו לטעון את הנתונים'); return; }
   const t = s.totals || {}, days = s.days || {}, hours = s.hours || {};
-  const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
+  const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString(LOCALE, { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
   const hl = [...Array(24)].map((_, h) => [h, +hours[h] || 0]), maxD = Math.max(1, ...dl.map(x => x[1])), maxH = Math.max(1, ...hl.map(x => x[1]));
   const top = hl.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${String(x[0]).padStart(2, '0')}:00–${String((x[0] + 1) % 24).padStart(2, '0')}:00`);
   const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;

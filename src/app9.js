@@ -265,7 +265,7 @@ class TourViewer {
   }
 }
 function viewerShell(tour, extra = '') {
-  return `<div class="tv" dir="rtl">
+  return `<div class="tv" dir="${DIR}">
     <div class="tv-stage" tabindex="0" aria-label="תצוגת 360 מעלות. גוררים או משתמשים בחצים כדי להסתובב, + ו- לזום"><div class="tv-hs"></div>
       <div class="tv-load" role="status"><span class="tv-spin"></span>טוען חדר…</div>
       <div class="tv-top"><span class="tv-room"></span>${tour.demo ? '<span class="tv-badge">הדמיה לדוגמה</span>' : ''}${tour.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>

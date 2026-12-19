@@ -11,11 +11,11 @@
 function shareItem(kind, id) {
   const base = location.origin + location.pathname, key = { l: 'listing', c: 'car', p: 'prj' }[kind];   // חבילה 3ג: ?listing=
   if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
-    return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
+    return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: I18N.tr(`${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')}${LANG === 'he' ? ' ב' : ' · '}${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}`) + (l.user ? '' : I18N.tr(' (נכס לדוגמה)')) }; }
   if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
-    return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
+    return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: I18N.tr(`${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}`) + (c.user ? '' : I18N.tr(' (רכב לדוגמה)')) }; }
   if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
-    return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${p.city}${p.sample ? ' (פרויקט לדוגמה)' : ''}` }; }
+    return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${I18N.tr(p.city)}` + (p.sample ? I18N.tr(' (פרויקט לדוגמה)') : '') }; }
   return null;
 }
 const SHARE_NETS = [

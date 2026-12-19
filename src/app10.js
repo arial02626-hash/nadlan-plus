@@ -127,7 +127,7 @@ class SplatViewer {
   }
 }
 function splatShell(tour) {
-  return `<div class="tv" dir="rtl"><div class="tv-stage" tabindex="0" aria-label="סיור תלת־ממדי. גוררים כדי להסתובב, גלגלת או צביטה לזום, חצים להליכה">
+  return `<div class="tv" dir="${DIR}"><div class="tv-stage" tabindex="0" aria-label="סיור תלת־ממדי. גוררים כדי להסתובב, גלגלת או צביטה לזום, חצים להליכה">
     <div class="tv-load" role="status"><span class="tv-spin"></span>טוען סיור תלת־ממדי…</div>
     <div class="tv-top">${tour.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>
     <div class="tv-ctrl"><button class="tv-fs" type="button" aria-label="מסך מלא"><i class="ti ti-maximize"></i></button>

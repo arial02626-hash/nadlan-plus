@@ -56,7 +56,7 @@ function viewsSvg(days) {
   const pts = [...Array(30)].map((_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return [d, +days[ilDay(d)] || 0]; });
   const W = 300, H = 110, P = 6, max = Math.max(1, ...pts.map(p => p[1])), x = i => W - P - i * (W - 2 * P) / 29, y = v => H - 18 - v / max * (H - 30);
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
-  const lbl = i => pts[i][0].toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
+  const lbl = i => pts[i][0].toLocaleDateString(LOCALE, { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
   return `<svg class="st-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="צפיות ב-30 הימים האחרונים, הכי הרבה ביום: ${max}">
     <line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}" class="st-ax"/>
     <path d="${line}L${x(29)},${H - 18}L${x(0)},${H - 18}Z" class="st-area"/><path d="${line}" class="st-line"/>

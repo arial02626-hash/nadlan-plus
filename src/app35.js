@@ -109,7 +109,7 @@ const OVERPASS = [['https://overpass-api.de/api/interpreter', 12000], ['https://
 function walkMin(m) { return Math.max(1, Math.round(m * 1.25 / 80)); }   // מרחק אווירי × 1.25 ≈ מסלול, 80 מ׳ לדקה
 function distM(a, b, c, d) { const R = 6371e3, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
 async function fetchNearby(lat, lng) {
-  const key = 'nadlanplus_near_' + lat.toFixed(3) + ',' + lng.toFixed(3);
+  const key = 'nadlanplus_near_' + (LANG === 'he' ? '' : LANG + '_') + lat.toFixed(3) + ',' + lng.toFixed(3);
   try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < NEAR_TTL) return c.d; } catch (e) {}
   const a = (r) => `(around:${r},${lat},${lng})`;
   const q = `[out:json][timeout:20];(nwr${a(1200)}[amenity~"^(school|kindergarten|clinic|doctors|hospital|pharmacy)$"];nwr${a(1500)}[railway~"^(station|halt|tram_stop)$"];node${a(500)}[highway=bus_stop];nwr${a(1000)}[leisure~"^(park|playground)$"];nwr${a(1200)}[shop=supermarket];);out center tags;`;
@@ -124,7 +124,7 @@ async function fetchNearby(lat, lng) {
   }
   if (!els) throw new Error('overpass unavailable');
   const d = NEAR_CATS.map(c => {
-    const items = els.filter(e => c.test(e.tags || {})).map(e => { const p = e.center || e; return { n: (e.tags || {})['name:he'] || (e.tags || {}).name || '', m: distM(lat, lng, p.lat, p.lon) }; }).sort((x, y) => x.m - y.m);
+    const items = els.filter(e => c.test(e.tags || {})).map(e => { const p = e.center || e; const tg = e.tags || {}; return { n: tg['name:' + LANG] || (LANG === 'ar' ? tg.name || tg['name:he'] : tg['name:he'] || tg.name) || '', m: distM(lat, lng, p.lat, p.lon) }; }).sort((x, y) => x.m - y.m);
     return { k: c.k, n: items.length, near: items[0] ? { n: items[0].n, m: Math.round(items[0].m) } : null };
   });
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) {}

@@ -65,8 +65,8 @@ ADM_RENDER.reports = async () => {
   const list = await Backend.chatReports(), open = list.filter(r => r.status === 'open');
   const item = r => `<article class="adm-item rep-item${r.status === 'open' ? '' : ' done'}"><div class="adm-main">
       <b><i class="ti ti-flag"></i> ${escH(REPORT_REASONS[r.reason] || r.reason)} <small>· ${fmtDate(r.created_at)}${r.status === 'open' ? '' : ' · טופל'}</small></b>
-      ${r.note ? `<p>${escH(r.note)}</p>` : ''}
-      <details><summary>ההודעות שצורפו (${r.snapshot.length})</summary><div class="rep-snap">${r.snapshot.map(m => `<p class="${m.from}"><b>${m.from === 'reporter' ? 'המדווח' : 'המדוּוח'}:</b> ${escH(m.body)}</p>`).join('') || '<p class="tv-hint">אין הודעות</p>'}</div></details>
+      ${r.note ? `<p translate="no" dir="auto">${escH(r.note)}</p>` : ''}
+      <details><summary>ההודעות שצורפו (${r.snapshot.length})</summary><div class="rep-snap">${r.snapshot.map(m => `<p class="${m.from}"><b>${m.from === 'reporter' ? 'המדווח' : 'המדוּוח'}:</b> <span translate="no" dir="auto">${escH(m.body)}</span></p>`).join('') || '<p class="tv-hint">אין הודעות</p>'}</div></details>
       <small class="tv-hint">מזהה המשתמש המדוּוח: ${escH(String(r.reported_id || '—'))}</small></div>
       <div class="adm-acts"><button class="btn ${r.status === 'open' ? 'btn-primary' : 'btn-line'}" data-rep-status="${r.status === 'open' ? 'handled' : 'open'}" data-rep-id="${r.id}">${r.status === 'open' ? '<i class="ti ti-check"></i>טופל' : 'פתיחה מחדש'}</button></div></article>`;
   return `<h2 class="acc-h2"><i class="ti ti-flag"></i> דיווחים על שיחות <small>${open.length} פתוחים</small></h2>

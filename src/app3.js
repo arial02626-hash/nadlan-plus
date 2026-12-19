@@ -98,7 +98,7 @@ function openDlg(type, data = {}) {
   prevView = view; view = { type, data };
   let h = '';
   if (type === 'legal') {
-    const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3><div class="legal">${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
+    const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal"${HE_ONLY}>${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
   } else if (type === 'listing') {
     h = listingHTML(data.l);
   } else if (type === 'html') {
@@ -143,7 +143,7 @@ function listingHTML(l) {
   let insight;
   if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
     const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-    insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${typeof agCardSlot === 'function' ? agCardSlot('home', String(l.id).slice(1), l.owner_role) : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
+    insight = `<div class="kv">${l.description ? `<p class="ld-desc"${UC(l.user)}>${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${typeof agCardSlot === 'function' ? agCardSlot('home', String(l.id).slice(1), l.owner_role) : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
     if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
     if (l.mode === 'buy' && typeof offerBtnHTML === 'function') insight += offerBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`, l.price);
   } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
@@ -160,7 +160,7 @@ function listingHTML(l) {
   <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
     <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>${phThumbs(l.photos)}${vidHTML(l)}
     <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
-    <h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
+    <h3 id="dlgTitle"${UC(l.user)}>${escH(l.street)}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
     <div class="facts">${factsHTML(l)}</div>${l.community ? `<p class="ld-comm"><i class="ti ti-users-group" aria-hidden="true"></i>אזור קהילתי: ${escH(l.community)}</p>` : ''}<div class="tags">${l.tags.map(tagHTML).join('')}</div>
     ${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
     ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>

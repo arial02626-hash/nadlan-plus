@@ -27,7 +27,7 @@ function renderMarket() {
     <div class="uf-chips mkt-chips" role="group" aria-label="אזור">${D.series.map(x => `<button type="button" data-mkt="${x.code}" aria-pressed="${x.code === s.code}">${x.code === '40010' ? 'כל הארץ' : escH(x.name)}</button>`).join('')}</div>
     <div class="mkt-kpis"><div><span>שינוי בחודש</span><b class="num">${fmtPct(last.pct)}</b></div><div><span>שינוי בשנה</span><b class="num">${fmtPct(last.yoy != null ? last.yoy : chgOver(s.points, 12))}</b></div><div><span>שינוי ב-5 שנים</span><b class="num">${fmtPct(chgOver(s.points, 60))}</b></div><div><span>ערך המדד</span><b class="num">${last.v}</b><small>בסיס ${escH(s.base)}</small></div></div>
     ${mktChart(s)}
-    <p class="sm">מקור: <a href="${escH(D.sourceUrl)}" target="_blank" rel="noopener">${escH(D.source)}</a> · עודכן אצלנו ${new Date(D.updated).toLocaleDateString('he-IL')}. המדד משקף שינוי במחירים, לא מחיר של דירה מסוימת.</p></article>`;
+    <p class="sm">מקור: <a href="${escH(D.sourceUrl)}" target="_blank" rel="noopener">${escH(D.source)}</a> · עודכן אצלנו ${new Date(D.updated).toLocaleDateString(LOCALE)}. המדד משקף שינוי במחירים, לא מחיר של דירה מסוימת.</p></article>`;
 }
 async function initMarket() {
   const yieldSec = $('#yield .page-head'); if (yieldSec && !$('#mktPanel')) yieldSec.insertAdjacentHTML('afterend', '<div id="mktPanel"></div>');

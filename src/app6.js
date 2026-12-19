@@ -66,11 +66,11 @@ function renderArticles() {
   tabs.innerHTML = [{ id: 'all', name: 'הכל', icon: 'ti-layout-grid' }, ...ART_CATS.filter(c => have.has(c.id))].map(c => `<button type="button" role="tab" class="ct" data-artcat="${c.id}" aria-selected="${c.id === ART_CAT}"><i class="ti ${c.icon}"></i>${c.name}</button>`).join('');
   const list = ARTS.list.filter(a => ART_CAT === 'all' || a.category === ART_CAT).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   box.classList.toggle('few', list.length < 3);
-  box.innerHTML = list.length ? list.map((a, i) => `<article class="post"><div class="art">${artArt(a, i)}</div>
+  box.innerHTML = (list.length && LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>הכתבות באתר כתובות בעברית.</p>' : '') + (list.length ? list.map((a, i) => `<article class="post"><div class="art">${artArt(a, i)}</div>
     <div class="body"><div class="meta"><span class="ccat"><i class="ti ${artCat(a.category).icon}"></i>${artCat(a.category).name}</span><span class="${a.sample ? 'sample' : ''}">${artDate(a)}</span><span>${a.readMin || 3} דקות קריאה</span></div>
-    <h3><button type="button" class="post-link" data-art="${escH(a.id)}">${escH(a.title)}</button></h3><p>${escH(a.dek || '')}</p>
+    <h3${HE_ONLY}><button type="button" class="post-link" data-art="${escH(a.id)}">${escH(a.title)}</button></h3><p${HE_ONLY}>${escH(a.dek || '')}</p>
     <div class="acts"><span class="vbadge">${vSummary(a)}</span><span class="sp"><button class="act" data-share-art="${escH(a.id)}" data-k="wa" aria-label="שיתוף בוואטסאפ"><i class="ti ti-brand-whatsapp"></i></button><button class="act" data-share-art="${escH(a.id)}" data-k="copy" aria-label="העתקת קישור"><i class="ti ti-link"></i></button></span></div></div></article>`).join('')
-    : '<p class="empty">עוד אין כתבות בקטגוריה הזו.</p>';
+    : '<p class="empty">עוד אין כתבות בקטגוריה הזו.</p>');
   const st = $('#artStatus');
   if (ARTS.sample) { st.hidden = false; st.innerHTML = '<i class="ti ti-info-circle"></i>אלה כתבות לדוגמה, כדי להראות איך תיראה התצוגה. כשהמערכת היומית תופעל, כאן יופיעו כתבות אמיתיות עם מקורות.'; }
   else if (ARTS.updated) { st.hidden = false; st.innerHTML = `<i class="ti ti-refresh"></i>עודכן ${dateLabel(daysSince(ARTS.updated.slice(0, 10)))[0]}. הכתבות נכתבות אוטומטית ונבדקות מול מקורות לפני פרסום.`; }
@@ -90,7 +90,7 @@ function openArticle(id) {
   const html = `<h3 id="dlgTitle">${escH(a.title)}</h3>
     <div class="a-meta"><span class="ccat"><i class="ti ${cat.icon}"></i>${cat.name}</span><span class="${a.sample ? 'sample' : ''}">${artDate(a)}</span><span>${a.readMin || 3} דקות קריאה</span></div>
     ${a.sample ? '<p class="a-flag"><i class="ti ti-info-circle"></i>כתבה לדוגמה, כדי להראות את התצוגה. אין להסתמך עליה כייעוץ.</p>' : ''}
-    <p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div>
+    ${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>הכתבות באתר כתובות בעברית.</p>' : ''}<div${HE_ONLY}><p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div></div>
     <section class="a-verify"><h4><i class="ti ti-shield-check"></i>מה נבדק בכתבה</h4>${claims ? `<ul>${claims}</ul>` : '<p class="a-none">הכתבה לא כוללת נתונים מספריים שדורשים בדיקה.</p>'}</section>
     ${src.length ? `<section class="a-src"><h4><i class="ti ti-links"></i>מקורות</h4><ol>${src.map((s, n) => `<li id="a-src-${n + 1}"><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>${s.publisher ? `<span>${escH(s.publisher)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
     <p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="?open=contact" data-open="contact">כתבו לנו</a> ונתקן.</p>
@@ -191,7 +191,7 @@ function initVoice() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#micBtn'); if (!SR || !b) return; b.hidden = false; let rec = null;
   b.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
-    rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec = new SR(); rec.lang = { he: 'he-IL', en: 'en-US', ar: 'ar-IL' }[LANG]; rec.interimResults = false; rec.maxAlternatives = 1;
     rec.onresult = e => { const q = $('#q'); q.value = e.results[0][0].transcript.replace(/[.,!?]+$/, ''); q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); };
     rec.onerror = () => toast('לא הצלחנו לשמוע. נסו שוב או הקלידו.');
     rec.onend = () => { rec = null; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); };

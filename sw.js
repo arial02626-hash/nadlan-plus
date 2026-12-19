@@ -4,9 +4,9 @@
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = 'ee82435ed0';
+const VERSION = '5fad0daffa';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=ee82435ed0", "assets/app.js?v=ee82435ed0", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=5fad0daffa", "assets/app.js?v=5fad0daffa", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {
@@ -41,11 +41,20 @@ async function staleWhileRevalidate(req) {
   return hit || net;
 }
 
+async function i18nFirst(req) {   // עותק אחד לכל שפה: גרסה חדשה מוחקת את הקודמת; בלי רשת — העותק האחרון
+  const c = await caches.open(RUNTIME);
+  try {
+    const res = await fetch(req);
+    if (res.ok) { const old = await c.keys(req, { ignoreSearch: true }); await Promise.all(old.map(k => c.delete(k))); await c.put(req, res.clone()); }
+    return res;
+  } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+    if (url.pathname.includes('/i18n/')) { e.respondWith(i18nFirst(req)); return; }   // חבילה 11: מילון התרגום
     if (url.pathname.endsWith('.json')) { e.respondWith(networkFirst(req)); return; }   // כתבות: תמיד עדכני כשיש רשת
     e.respondWith(staleWhileRevalidate(req)); return;
   }

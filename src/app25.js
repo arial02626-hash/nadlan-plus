@@ -35,7 +35,7 @@ function tuneStyle(gl) {   // שמות מקומיים (עברית) וצבעים 
   const water = col('--blue-soft');
   (gl.getStyle().layers || []).forEach(ly => {
     try {
-      if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name_en']]);
+      if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', LANG === 'en' ? ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']] : LANG === 'ar' ? ['coalesce', ['get', 'name:ar'], ['get', 'name']] : ['coalesce', ['get', 'name'], ['get', 'name_en']]);   // שמות מקומות בשפת האתר
       if (ly.type === 'fill' && ly.id === 'water' && water) gl.setPaintProperty(ly.id, 'fill-color', water);
       if (ly.id === 'poi_r20' || ly.id === 'poi_r7') gl.setLayoutProperty(ly.id, 'visibility', 'none');   // פחות אייקונים קטנים שמתחרים בסימוני המחיר
     } catch (e) { /* שכבה שלא תומכת — מדלגים */ }

@@ -58,7 +58,7 @@ function prjCardHTML(p) {
   const c = prjCounts(p), av = p.units.filter(u => u.status === 'available' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
   return `<article class="card prj-card${p.premium ? ' prem' : ''}" data-prj="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}">
     <div class="prj-ph">${p.photos && p.photos[0] ? phImg(p.photos[0], "card") : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
-    <div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</p>
+    <div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</p>
       <div class="prj-stats"><span class="st-dot ok">${c.available} פנויות</span><span class="st-dot mid">${c.reserved} בהרשמה</span><span class="st-dot no">${c.sold} נמכרו</span></div>
       <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${moneyIn(p.currency, min)}</b>` : ''}</div></div></article>`;
 }
@@ -81,11 +81,11 @@ function renderProjects() {
       <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
       <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
       <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>${!p.sample && typeof agCardSlot === 'function' ? agCardSlot('project', String(p.id).slice(1)) : ''}
-      ${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
+      ${p.description ? `<p class="prj-desc"${UC(!p.sample)}>${escH(p.description)}</p>` : ''}
       ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
     <div class="unit-board panel">
       <div class="ub-top"><div class="ub-counts"><span class="ub-c"><i class="ti ti-list"></i>סה״כ <b>${c.total}</b></span><span class="ub-c st-dot ok">פנוי <b>${c.available}</b></span><span class="ub-c st-dot mid">בהרשמה <b>${c.reserved}</b></span><span class="ub-c st-dot no">נמכר <b>${c.sold}</b></span></div>
-        <span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString('he-IL') : ''}`}</span></div>
+        <span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString(LOCALE) : ''}`}</span></div>
       <div class="ub-filters">
         ${blds.length > 1 ? seg('b', blds.map(b => [b, b]), '<i class="ti ti-building"></i>בניין') : ''}
         ${seg('r', rooms.map(r => [r, r]), '<i class="ti ti-bed"></i>חדרים')}
@@ -177,7 +177,7 @@ function openUnitLead(u) {
 async function loadProjects() {
   try {
     const rows = await Backend.publicProjects();
-    PRJ.list = [...rows.map(p => ({ ...p, id: 'p' + p.id, sample: false, country: p.country || 'IL', currency: p.currency || 'ILS', units: (p.units || []).map(u => ({ ...u, rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS, ...SAMPLE_ABROAD];   // SAMPLE_ABROAD מוגדר ב-app28.js (נטען לפני שהפונקציה רצה)
+    PRJ.list = [...rows.map(p => ({ ...noTags(p), id: 'p' + p.id, sample: false, country: p.country || 'IL', currency: p.currency || 'ILS', units: (p.units || []).map(u => ({ ...noTags(u), rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS, ...SAMPLE_ABROAD];   // SAMPLE_ABROAD מוגדר ב-app28.js (נטען לפני שהפונקציה רצה)
     dispatchEvent(new Event('np:projects'));
     if (curView === 'projects') renderProjects();
   } catch (e) { console.warn('טעינת פרויקטים נכשלה', e); }
@@ -305,7 +305,7 @@ async function admProjectsBlock(status) {
   if (!list.length) return '';
   return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
     return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}</div>
-      <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
+      <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
         <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
         <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
       <div class="adm-btns">${p.status === 'approved' ? `<button class="btn btn-line" data-adm-prj-status="${p.id}:removed">הורדה</button>` : `<button class="btn btn-primary" data-adm-prj-approve="${p.id}"><i class="ti ti-check"></i>אישור</button>${p.status === 'pending' ? `<button class="btn btn-line" data-adm-prj-reject="${p.id}"><i class="ti ti-x"></i>דחייה</button>` : ''}`}</div></article>`; }).join('');

@@ -41,11 +41,20 @@ async function staleWhileRevalidate(req) {
   return hit || net;
 }
 
+async function i18nFirst(req) {   // עותק אחד לכל שפה: גרסה חדשה מוחקת את הקודמת; בלי רשת — העותק האחרון
+  const c = await caches.open(RUNTIME);
+  try {
+    const res = await fetch(req);
+    if (res.ok) { const old = await c.keys(req, { ignoreSearch: true }); await Promise.all(old.map(k => c.delete(k))); await c.put(req, res.clone()); }
+    return res;
+  } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+    if (url.pathname.includes('/i18n/')) { e.respondWith(i18nFirst(req)); return; }   // חבילה 11: מילון התרגום
     if (url.pathname.endsWith('.json')) { e.respondWith(networkFirst(req)); return; }   // כתבות: תמיד עדכני כשיש רשת
     e.respondWith(staleWhileRevalidate(req)); return;
   }

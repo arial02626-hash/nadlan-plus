@@ -51,12 +51,17 @@ const creditHTML = c => `צילום: <a href="https://unsplash.com/@${c.handle}$
 const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const nf = new Intl.NumberFormat('he-IL');
+const nf = new Intl.NumberFormat(LOCALE);   // חבילה 11: מספרים לפי השפה (LOCALE ב-app0.js)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /* חבילה 3ג: פונקציה אחת למחיר בכל האתר — 2,850,000 ₪ / 2.85 מיליון ₪. עטוף בבידוד RTL (U+2067…U+2069) כדי שיוצג נכון גם בתוך .num */
-function fmtPrice(n) { return '\u2067' + nf.format(Math.round(+n || 0)) + '\u00a0₪\u2069'; }
-function short(n) { return n >= 1e6 ? '\u2067' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + ' מיליון\u00a0₪\u2069' : fmtPrice(n); }
+// באנגלית: ₪2,850,000 / ₪2.85M (בבידוד LTR). בערבית: כמו בעברית, עם "مليون"
+function fmtPrice(n) { const v = nf.format(Math.round(+n || 0)); return LANG === 'en' ? '\u2066₪' + v + '\u2069' : '\u2067' + v + '\u00a0₪\u2069'; }
+function short(n) {
+  if (!(n >= 1e6)) return fmtPrice(n);
+  const m = (n / 1e6).toFixed(2).replace(/\.?0+$/, '');
+  return LANG === 'en' ? '\u2066₪' + m + 'M\u2069' : '\u2067' + m + (LANG === 'ar' ? ' مليون' : ' מיליון') + '\u00a0₪\u2069';
+}
 function pctTxt(v, signed) { const x = +v || 0; return '\u2066' + (signed && x > 0 ? '+' : '') + x + '%\u2069'; }   // 34% ולא %34
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
 function money(l) { return l.unit === 'month' ? fmtPrice(l.price) : short(l.price); }
@@ -268,6 +273,7 @@ function initSearch() {
   tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
   window.addEventListener('resize', movePill);
   document.fonts && document.fonts.ready.then(movePill);
+  document.addEventListener('np-i18n-ready', movePill);   // חבילה 11: אחרי התרגום הרוחב של הלשוניות משתנה
 
   // תת-בחירה למסחרי
   const sub = document.createElement('div'); sub.className = 'full'; sub.id = 'subWrap'; sub.style.display = 'none';

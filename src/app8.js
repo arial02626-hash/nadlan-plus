@@ -178,7 +178,7 @@ const FC = [
 const FC_ST = { offers: 'פתוח להצעות', auction: 'התמחרות קרובה', sold: 'נמכר' };
 function fcCard(f) {
   if (typeof fcLocked === 'function' && fcLocked()) return fcTeaserCard(f);
-  const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+  const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
   const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
   const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
   return `<article class="fc st-${f.status}">

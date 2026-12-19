@@ -10,7 +10,7 @@ const REVIEW_ROLES = ['broker', 'developer', 'dealer'];
 const RV_MAX = 600;
 const RV_STATUS = { pending: 'ממתינה לאישור', approved: 'מפורסמת', rejected: 'נדחתה' };
 const ilMonth = t => ilDay(new Date(t)).slice(0, 7) + '-01';
-const monthTxt = m => { if (!m) return ''; const d = new Date(String(m).slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+const monthTxt = m => { if (!m) return ''; const d = new Date(String(m).slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 const starsWord = n => n === 1 ? 'כוכב אחד' : `${n} כוכבים`;
 function starsHTML(v, cls = '') {
   const h = Math.round((+v || 0) * 2) / 2;
@@ -142,7 +142,7 @@ function agCtaHTML() {
   if (me && me.is_agent) return '<p class="tc-note ag-own"><i class="ti ti-info-circle" aria-hidden="true"></i>זה דף העסק שלך. המלצות מתפרסמות אחרי בדיקה של NexIL. אם המלצה לא עומדת בכללים, אפשר לדווח עליה.</p>';
   if (AG.edit) return reviewFormHTML(mr);
   if (mr) return `<div class="rv-mine"><div class="rv-mine-h"><b>ההמלצה שלך</b><span class="st st-${escH(mr.status)}">${RV_STATUS[mr.status] || ''}</span></div>${starsHTML(mr.stars)}
-    ${mr.body ? `<p class="rv-body">${escH(mr.body)}</p>` : ''}${mr.status === 'rejected' && mr.reject_reason ? `<small class="tv-err">סיבה: ${escH(mr.reject_reason)}</small>` : ''}
+    ${mr.body ? `<p class="rv-body" translate="no" dir="auto">${escH(mr.body)}</p>` : ''}${mr.status === 'rejected' && mr.reject_reason ? `<small class="tv-err">סיבה: ${escH(mr.reject_reason)}</small>` : ''}
     <div class="offer-acts"><button type="button" class="btn btn-line sm" data-rv-edit><i class="ti ti-pencil"></i>עריכה</button><button type="button" class="btn btn-ghost sm" data-rv-del="${mr.id}"><i class="ti ti-trash"></i>מחיקה</button></div>
     <p class="tc-note">עריכה שולחת את ההמלצה שוב לבדיקה.</p></div>`;
   return `<button type="button" class="btn btn-primary" data-rv-start><i class="ti ti-star"></i>דירוג והמלצה</button>
@@ -171,7 +171,7 @@ function renderAgency() {
   const me = x && x.me, sales = (x && x.sales) || [], reviews = (x && x.reviews) || [], active = a.homes.length + a.cars.length;
   const html = `<div class="ag-page"><div class="ag-head"><span class="ag-ic"><i class="ti ti-building-store"></i></span><div><h3 id="dlgTitle">${escH(a.name)}</h3><p class="sm">${role}${a.license ? ` · רישיון תיווך <span dir="ltr">${escH(a.license)}</span>` : ''}${a.person && a.person !== a.name ? ' · ' + escH(a.person) : ''}</p></div></div>
     <ul class="ag-facts">${x && x.since ? `<li><i class="ti ti-calendar" aria-hidden="true"></i>פעילים ב-NexIL מאז ${monthTxt(x.since)}</li>` : ''}<li><i class="ti ti-home" aria-hidden="true"></i><b class="num">${nf.format(active)}</b> ${active === 1 ? 'מודעה פעילה' : 'מודעות פעילות'}</li>${x ? `<li><i class="ti ti-circle-check" aria-hidden="true"></i><b class="num">${nf.format(sales.length)}</b> נמכרו או הושכרו</li>` : ''}</ul>
-    ${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
+    ${a.about ? `<p class="ag-about"${UC(true)}>${escH(a.about)}</p>` : ''}
     ${x && a.role !== 'admin' ? `<section class="ag-sec" aria-labelledby="agRateH"><h4 id="agRateH">דירוג</h4>${agRatingHTML(x.rating)}<div class="ag-cta" id="agCta">${agCtaHTML()}</div></section>` : ''}
     <section class="ag-sec" aria-labelledby="agListH"><h4 id="agListH">${cars.length && !homes.length ? 'רכבים למכירה' : 'נכסים למכירה ולהשכרה'}</h4>
       <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
@@ -180,7 +180,7 @@ function renderAgency() {
     ${x && (a.role !== 'dealer' || sales.length) ? `<section class="ag-sec" aria-labelledby="agSoldH"><h4 id="agSoldH">נכסים שנמכרו או הושכרו</h4><p class="tc-note">לפי המשרד. בלי כתובת ובלי מחיר.</p>
       ${sales.length ? `<ul class="ag-sold-list">${sales.map(s => `<li class="ag-sold">${saleInner(s)}</li>`).join('')}</ul>` : '<p class="tv-hint">עדיין לא סומנו נכסים שנמכרו או הושכרו.</p>'}</section>` : ''}
     ${x && a.role !== 'admin' && reviews.length ? `<section class="ag-sec" aria-labelledby="agRvH"><h4 id="agRvH">המלצות</h4>
-      ${reviews.length ? `<ul class="rv-list">${reviews.map(r => `<li class="rv-item">${starsHTML(r.stars)}${r.mine ? ' <span class="tag">ההמלצה שלך</span>' : ''}${r.body ? `<p class="rv-body">${escH(r.body)}</p>` : ''}
+      ${reviews.length ? `<ul class="rv-list">${reviews.map(r => `<li class="rv-item">${starsHTML(r.stars)}${r.mine ? ' <span class="tag">ההמלצה שלך</span>' : ''}${r.body ? `<p class="rv-body" translate="no" dir="auto">${escH(r.body)}</p>` : ''}
         <small class="rv-meta">${r.name ? `<b>${escH(r.name)}</b> · ` : ''}פנה/תה דרך NexIL · ${monthTxt(r.month)}</small>${me && me.is_agent ? (r.flagged ? '<small class="rv-meta"><i class="ti ti-flag" aria-hidden="true"></i> דיווחת על ההמלצה. היא תיבדק.</small>' : `<button type="button" class="tl rv-flag" data-rv-flag="${r.id}"><i class="ti ti-flag"></i>דיווח על ההמלצה</button>`) : ''}</li>`).join('')}</ul>` : '<p class="tv-hint">עדיין אין המלצות.</p>'}</section>` : ''}</div>`;
   const cur = dlg.open && $('.ag-page', dlgBody);
   if (cur) { const st = [dlg.scrollTop, dlgBody.scrollTop]; cur.outerHTML = html; dlg.scrollTop = st[0]; dlgBody.scrollTop = st[1]; }

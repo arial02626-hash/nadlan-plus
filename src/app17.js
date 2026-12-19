@@ -344,7 +344,14 @@ let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
 
 /* ----- מודעות מאושרות של משתמשים → נכסים באתר ----- */
+// שדות שמשתמש הקליד (רחוב, עיר, יצרן, שם פרויקט…): בלי < > — שלא יהפכו לקוד בדף גם אם במקום כלשהו חסר escH (התיאור תמיד עם escH)
+function noTags(r) {
+  const o = {}, c = v => typeof v === 'string' ? v.replace(/[<>]/g, '') : v;
+  for (const k in r) o[k] = k === 'description' ? r[k] : Array.isArray(r[k]) && k === 'tags' ? r[k].map(c) : c(r[k]);
+  return o;
+}
 function toSiteListing(r) {
+  r = noTags(r);
   const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).replace(/\D/g, '')) || 1) * 2654435761 % 1000 / 1000;
   const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
   return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
@@ -365,6 +372,7 @@ async function loadUserListings() {
 /* ----- מודעות רכב מאושרות של משתמשים → מדור רכב ו-Reels ----- */
 const CAR_COLORS = ['#C9CED6', '#2F3A4A', '#7A1F2B', '#3D6E8C', '#55606E', '#F2F2F0'];
 function toSiteCar(r) {
+  r = noTags(r);
   const n = Number(r.id) || 1;
   return { id: 'uc' + r.id, user: true, make: r.make, model: r.model, year: r.year, hand: r.hand != null ? r.hand : 1, km: r.km || 0, price: r.price, city: r.city,
     body: r.body || 'family', fuel: r.fuel || '', gear: r.gear || '', plate: r.plate || '', description: r.description || '', color: CAR_COLORS[n % CAR_COLORS.length],

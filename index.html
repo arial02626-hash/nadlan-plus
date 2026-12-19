@@ -6,6 +6,7 @@
 <title>NexIL | דירות למכירה ולהשכרה בכל הארץ</title>
 <meta name="description" content="NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.">
 <link rel="canonical" href="https://arial02626-hash.github.io/nadlan-plus/">
+<link rel="alternate" hreflang="he" href="https://arial02626-hash.github.io/nadlan-plus/"><link rel="alternate" hreflang="en" href="https://arial02626-hash.github.io/nadlan-plus/en.html"><link rel="alternate" hreflang="ar" href="https://arial02626-hash.github.io/nadlan-plus/ar.html"><link rel="alternate" hreflang="x-default" href="https://arial02626-hash.github.io/nadlan-plus/">
 <meta name="theme-color" content="#9B5470">
 <meta property="og:title" content="NexIL | דירות למכירה ולהשכרה בכל הארץ">
 <meta property="og:description" content="NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.">
@@ -21,13 +22,14 @@
 <!-- סיור תלת־ממדי (app10.js): Spark (MIT) ו-three.js 0.180. נטענים רק כשפותחים סיור כזה -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "NexIL", "description": "פלטפורמת נדל״ן: חיפוש חכם, ניתוח מחיר וכל המידע על נכסים במקום אחד.", "sameAs": ["https://www.facebook.com/profile.php?id=61597513767816"]}, {"@type": "WebSite", "name": "NexIL", "inLanguage": "he", "url": "https://arial02626-hash.github.io/nadlan-plus/"}]}</script>
+<script>/* חבילה 11: שפה — דף השפה (en.html / ar.html), אחרת ?lang=he|en|ar, אחרת מה שנשמר. בשפה שאינה עברית: כיוון, ומילון התרגום נטען מיד (הדף מוסתר עד שהוא מתורגם, לכל היותר 3 שניות) */(function(){var d=document.documentElement,P='',q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=P||(q&&q[1]);try{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}catch(e){}if(l!=='en'&&l!=='ar')l='he';window.NP_LANG=l;if(l==='he')return;d.lang=l;d.dir=l==='en'?'ltr':'rtl';d.classList.add('i18n-wait');window.NP_I18N_P=fetch('i18n/'+l+'.json?v=6c85929cff').then(function(r){return r.ok?r.json():null}).catch(function(){return null});setTimeout(function(){d.classList.remove('i18n-wait')},3000)})();</script><style>html.i18n-wait body{visibility:hidden}</style>
 <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}</script>
 
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Secular+One&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/app.css?v=ee82435ed0">
+<link rel="stylesheet" href="assets/app.css?v=5fad0daffa">
 </head>
 <body>
 <a class="sr-only" href="#main">דלג לתוכן הראשי</a>
@@ -66,6 +68,14 @@
       </div>
     </nav>
     <div class="hdr-actions">
+      <div class="lang-sw" id="langSw">
+        <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-controls="langList" aria-label="שפה · Language · اللغة" translate="no"><i class="ti ti-world" aria-hidden="true"></i><span id="langCur">עב</span></button>
+        <div class="lang-list" id="langList" hidden translate="no">
+          <a href="./" hreflang="he" lang="he" dir="rtl" data-lang="he">עברית</a>
+          <a href="en.html" hreflang="en" lang="en" dir="ltr" data-lang="en">English</a>
+          <a href="ar.html" hreflang="ar" lang="ar" dir="rtl" data-lang="ar">العربية</a>
+        </div>
+      </div>
       <button class="btn btn-ghost hdr-fav" id="favBtn" aria-label="המועדפים שלי"><i class="ti ti-heart"></i><span class="fav-count" data-favcount hidden>0</span></button>
       <button class="btn btn-ghost" data-open="login"><i class="ti ti-user"></i>כניסה</button>
       <button class="btn btn-primary" data-open="publish"><i class="ti ti-pencil-plus"></i><span>פרסום נכס</span></button>
@@ -741,7 +751,7 @@
       <div><h2>נכס חדש מתאים לך? נודיע לך ראשונים.</h2><p>מגדירים תקציב, אזור וגודל — ומקבלים התראה כשנכס מתאים עולה.</p></div>
       <div>
         <form id="ctaForm"><input type="email" required placeholder="האימייל שלך" aria-label="אימייל" autocomplete="email"><button class="btn btn-primary" type="submit" style="background:var(--night)">עדכנו אותי</button></form>
-        <p class="fine">בשליחה את/ה מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ו<a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>.</p>
+        <p class="fine">בשליחה את/ה מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a>.</p>
       </div>
     </div>
   </div>
@@ -786,6 +796,6 @@
 
 <script>window.NP_PAGE={"cities": [{"name": "תל אביב-יפו", "href": "tel-aviv.html"}, {"name": "רמת גן", "href": "ramat-gan.html"}, {"name": "גבעתיים", "href": "givatayim.html"}, {"name": "הרצליה", "href": "herzliya.html"}, {"name": "בת ים", "href": "bat-yam.html"}, {"name": "חולון", "href": "holon.html"}]};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/app.js?v=ee82435ed0"></script>
+<script src="assets/app.js?v=5fad0daffa"></script>
 </body>
 </html>

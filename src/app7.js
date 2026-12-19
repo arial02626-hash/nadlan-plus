@@ -126,7 +126,7 @@ const loadRecent = () => { try { return (JSON.parse(localStorage.getItem(RECENT_
 function renderRecent() {
   const ids = loadRecent(), wrap = $('#recentWrap'); wrap.hidden = !ids.length; if (!ids.length) return;
   $('#recentRow').innerHTML = ids.map(id => { const l = LISTINGS.find(x => x.id === id);
-    return `<button type="button" class="rc" data-open="${l.id}"><span class="rc-art">${art(l, 'rc')}</span><span class="rc-t"><b class="num">${money(l)}</b><span>${l.street}</span><small>${l.hood}</small></span></button>`; }).join('');
+    return `<button type="button" class="rc" data-open="${l.id}"><span class="rc-art">${art(l, 'rc')}</span><span class="rc-t"><b class="num">${money(l)}</b><span>${escH(l.street)}</span><small>${escH(l.hood)}</small></span></button>`; }).join('');
 }
 function noteRecent(id) {
   const ids = [id, ...loadRecent().filter(x => x !== id)].slice(0, 8);

@@ -16,7 +16,7 @@ const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // t
 const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
 const daysLeft = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 864e5));
-const heDate = iso => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+const heDate = iso => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 function subState(s) {   // מצב בפועל (תאריכים שעברו = הסתיים)
   if (!s) return 'none';
   if (s.status === 'trialing' && new Date(s.trial_ends_at) <= new Date()) return 'trial_over';

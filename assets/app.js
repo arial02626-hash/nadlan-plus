@@ -1,6 +1,220 @@
 (() => {
 'use strict';
 const SOCIAL_LINKS = {"facebook": "https://www.facebook.com/profile.php?id=61597513767816", "instagram": "", "tiktok": "", "youtube": "", "linkedin": "", "x": "", "whatsapp": ""};
+const LANG = /^(en|ar)$/.test(window.NP_LANG) ? window.NP_LANG : 'he';
+const LOCALE = { he: 'he-IL', en: 'en-IL', ar: 'ar-IL-u-nu-latn' }[LANG];   // בערבית ספרות 0–9 (כמקובל בישראל)
+const DIR = LANG === 'en' ? 'ltr' : 'rtl';
+const HE_ONLY = LANG === 'he' ? '' : ' lang="he" dir="rtl" translate="no"';   // טקסט שנשאר בעברית (כתבות, מסמכים משפטיים)
+const UC = own => LANG !== 'he' && own ? ' translate="no" dir="auto"' : '';
+const I18N = (() => {
+const HEB = /[\u0590-\u05FF]/, BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+const norm = s => s.replace(/\u00a0/g, ' ').replace(BIDI, '').replace(/\s+/g, ' ').trim();
+const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext', 'data-title', 'data-tip'];
+const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE']);
+const debug = /[?&]i18n-debug\b/.test(location.search);
+const missing = new Set();
+let T = null, PATS = [];
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function load(d) {
+T = new Map(Object.entries(Object.assign({}, d.cities || {}, d.makers || {}, d.extra || {}, d.t || {})).filter(([, v]) => typeof v === 'string' && v));
+PATS = [];
+for (const [k, v] of T) {
+if (!/\{\d+\}/.test(k)) continue;
+const lits = k.split(/\{\d+\}/), order = (k.match(/\{\d+\}/g) || []).map(x => +x.slice(1, -1));
+const anchor = lits.reduce((a, b) => b.trim().length > a.length ? b.trim() : a, '');
+const hw = lits.join(' ').split(/\s+/).filter(x => HEB.test(x)).length;   // כמה מילים עבריות קבועות בדפוס
+PATS.push({ a: anchor, hw, re: new RegExp('^' + lits.map(esc).join('(.*?)') + '$'), order, v });
+}
+PATS.sort((x, y) => y.a.length - x.a.length);   // הדפוס הספציפי ביותר קודם
+}
+const one = s => {   // התאמה מלאה; אם לא — בלי סימני פיסוק בסוף, ומחזירים אותם אחרי התרגום
+let v = T.get(s); if (v != null) return v;
+const core = s.replace(/[\s.,:;!?)]+$/, '');
+return core !== s && (v = T.get(core)) != null ? v + s.slice(core.length) : null;
+};
+function pat(k) {
+for (const p of PATS) {
+if (p.a && !k.includes(p.a)) continue;
+const m = p.re.exec(k); if (!m) continue;
+const vals = {}; let bad = false;
+p.order.forEach((n, i) => { const g = m[i + 1] || ''; if (!HEB.test(g)) { vals[n] = g; return; }
+const v = one(norm(g)) ?? frag(norm(g)) ?? toks(norm(g));
+if (v != null) vals[n] = g.match(/^\s*/)[0] + v + g.match(/\s*$/)[0];
+else if (p.hw >= 3 && norm(g).split(' ').length <= 6) vals[n] = g;   // שם (שכונה, רחוב, מקום קרוב) בתוך משפט — נשאר בעברית
+else bad = true; });
+if (bad) continue;   // ערך עברי שלא תורגם בדפוס קצר: הדפוס לא מתאים ("דירה בחיפה" ≠ "דירה {0}")
+return p.v.replace(/\{(\d+)\}/g, (x, n) => vals[n] ?? x);
+}
+return null;
+}
+const CH = /[\u05D0-\u05EA](?:[\u0590-\u05FF\s"'׳״\-־.,:;?!()/]*[\u0590-\u05FF"'׳״.!?)])?/g;
+function seg(c) {   // "טויוטה קורולה היברידית" (יצרן + דגם): הצירוף הארוך ביותר שמוכר, מילה אחר מילה, עד 4 מילים
+const w = c.split(' '); if (w.length < 2 || w.length > 4) return null;
+const out = [];
+for (let i = 0; i < w.length;) {
+let j = w.length, v = null;
+for (; j > i; j--) if ((v = one(w.slice(i, j).join(' '))) != null) break;
+if (v == null) return null;
+out.push(v); i = j;
+}
+return out.join(' ');
+}
+const NAME = s => s.split(' ').length <= 3;   // ברשימה "שכונה, עיר": שם מקום שלא במילון נשאר בעברית אם השאר מתורגם
+const COUNT_W = /^(Rooms?|Floors?|Years?|Days?|Months?|Hours?|Minutes?|Units?|Apartments?|Properties|Property|Listings?|Photos?|Views?|Cars?|Projects?|Offers?|Messages?|Contacts?|Reviews?|Deals?|Results?|Items?|Bumps?)\b/;   // אחרי מספר באות קטנה
+function frag(k) {
+let ok = true, any = false, keep = 0;
+const out = k.replace(CH, (c, at) => {
+any = true;
+let v = one(c);
+if (v == null && /[,;:/–—]/.test(c)) {   // "נווה צדק, תל אביב-יפו" — כל חלק לבד
+const parts = c.split(/(\s*[,;:/–—]\s*)/);
+let kept = 0;
+const tp = parts.map((x, i) => { if (i % 2 || !x.trim()) return x; const y = one(x.trim()) ?? seg(x.trim()); if (y != null) return x.replace(x.trim(), y); if (NAME(x.trim())) { kept++; return x; } return null; });
+if (tp.every(x => x != null) && kept < parts.filter((x, i) => !(i % 2) && x.trim()).length) { v = tp.join(''); keep += kept; }
+}
+if (v == null) v = seg(c);
+if (v == null) { ok = false; return c; }
+if (/\d\s$/.test(k.slice(0, at))) {   // אחרי מספר: "4 rooms", "4 غرف" (גם "3 rooms, נווה שאנן")
+if (LANG === 'en') v = v.replace(COUNT_W, w => w.toLowerCase());
+else if (LANG === 'ar') v = v.replace(/^ال(?=\S{2,})/, '');
+}
+return v;
+});
+return any && ok && (keep === 0 || k.split(' ').length <= 12) ? out : null;
+}
+function toks(k) {
+const w = k.split(' ');
+if (w.filter(x => HEB.test(x)).length > 8) return null;
+const out = [];
+for (let i = 0; i < w.length;) {
+if (!HEB.test(w[i])) { out.push(w[i++]); continue; }
+let j = Math.min(w.length, i + 4), v = null;
+for (; j > i; j--) if ((v = one(w.slice(i, j).join(' '))) != null) break;
+if (v == null) return null;
+out.push(v); i = j;
+}
+return out.join(' ');
+}
+function tr(s) {
+if (LANG === 'he' || !T || s == null) return s;
+s = String(s);
+if (!HEB.test(s)) return s;
+const k = norm(s);
+const v = one(k) ?? pat(k) ?? frag(k) ?? toks(k);
+if (v == null) { if (!missing.has(k)) { missing.add(k); if (debug) console.warn('[i18n] חסר תרגום:', k); } return s; }
+return (s.match(/^\s*/)[0]) + v + (s.match(/\s*$/)[0]);
+}
+const skipped = el => !!el.closest('[translate="no"],script,style,noscript,code,pre,[contenteditable="true"]');
+const mine = new WeakMap();   // מה שהתרגום עצמו כתב — כדי לא לתרגם שוב
+function txt(n) {
+const v = n.nodeValue;
+if (!v || !HEB.test(v) || mine.get(n) === v || (n.parentElement && n.parentElement.tagName === 'TEXTAREA')) return;
+const t = tr(v);
+if (t !== v) {
+const p = n.parentElement;   // <option> בלי value: הערך נשאר בעברית (סינון ושמירה בקוד), רק הטקסט מתורגם
+if (p && p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value);
+n.nodeValue = t; mine.set(n, t);
+} else if (debug && n.parentElement) n.parentElement.setAttribute('data-i18n-miss', '');
+}
+const mineA = new WeakMap();
+function attr(el, a) {
+const v = el.getAttribute(a);
+if (!v || !HEB.test(v)) return;
+const m = mineA.get(el); if (m && m[a] === v) return;
+const t = tr(v); if (t !== v) { el.setAttribute(a, t); (m || mineA.set(el, {}).get(el))[a] = t; }
+}
+const want = (el, a) => a === 'value' ? el.tagName === 'INPUT' && /^(submit|button|reset)$/.test(el.type)
+: a === 'content' ? el.tagName === 'META' && /^(description|og:title|og:description|twitter:title|twitter:description)$/.test(el.getAttribute('name') || el.getAttribute('property') || '')
+: ATTRS.includes(a);
+function attrs(el) {
+for (const a of ATTRS) if (el.hasAttribute(a)) attr(el, a);
+if (want(el, 'value')) attr(el, 'value');
+if (want(el, 'content')) attr(el, 'content');
+}
+const filter = { acceptNode: n => n.nodeType === 1 && (SKIP.has(n.tagName) || n.getAttribute('translate') === 'no' || n.isContentEditable) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT };
+function walk(root) {
+if (!T) return;
+if (root.nodeType === 3) { if (root.parentElement && !skipped(root.parentElement)) txt(root); return; }
+if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+if (root.nodeType === 1) { if (skipped(root)) return; attrs(root); }
+const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, filter);
+for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? txt(n) : attrs(n);
+}
+if (LANG !== 'he') {
+new MutationObserver(recs => {
+if (!T) return;   // עד שהמילון נטען: מעבר אחד על כל הדף כשהוא מגיע
+for (const r of recs) {
+if (r.type === 'childList') r.addedNodes.forEach(walk);
+else if (r.type === 'characterData') { if (r.target.parentElement && !skipped(r.target.parentElement)) txt(r.target); }
+else if (r.target.nodeType === 1 && want(r.target, r.attributeName) && !skipped(r.target)) attr(r.target, r.attributeName);
+}
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS.concat(['value', 'content']) });
+const C = window.confirm.bind(window), P = window.prompt.bind(window), A = window.alert.bind(window);
+window.confirm = m => C(tr(m)); window.prompt = (m, d) => P(tr(m), d); window.alert = m => A(tr(m));
+[HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement].forEach(K => { const sv = K.prototype.setCustomValidity; K.prototype.setCustomValidity = function (m) { return sv.call(this, tr(m)); }; });
+const reveal = () => document.documentElement.classList.remove('i18n-wait');
+(window.NP_I18N_P || fetch('i18n/' + LANG + '.json').then(r => r.ok ? r.json() : null).catch(() => null))
+.then(d => {
+if (d) { load(d); walk(document.documentElement); document.dispatchEvent(new Event('np-i18n-ready')); }
+else { const h = document.documentElement; h.lang = 'he'; h.dir = 'rtl'; }   // בלי מילון (בלי רשת / קובץ חסר): האתר בעברית, מימין לשמאל
+reveal();
+}, () => { const h = document.documentElement; h.lang = 'he'; h.dir = 'rtl'; reveal(); });
+if (debug) { const st = document.createElement('style'); st.textContent = '[data-i18n-miss]{outline:2px dashed #d33!important}'; document.head.appendChild(st); }
+}
+const get = s => T && s != null ? T.get(norm(String(s))) ?? null : null;   // התאמה מלאה בלבד, בלי לרשום כחסר
+let REV = null;
+const STOP = new Set(['in', 'on', 'at', 'to', 'for', 'of', 'the', 'a', 'an', 'and', 'with', 'from', 'near', 'في', 'من', 'على', 'إلى', 'مع', 'و']);
+const rn = s => s.toLowerCase().replace(/[’']/g, '').replace(/[-‐–—]/g, ' ').replace(/[.,:;!?()"״]/g, '').replace(/\s+/g, ' ').trim();
+function toHe(q) {
+if (LANG === 'he' || !T || !q || HEB.test(q)) return q;
+if (!REV) {
+REV = new Map();
+const add = (e, k) => { if (e.length >= 2 && !STOP.has(e) && !/\d/.test(e) && !REV.has(e)) REV.set(e, k); };
+for (const [k, v] of T) {   // הערים והיצרנים ראשונים במילון, ולכן הם קודמים
+if (/\{\d+\}/.test(k) || k.split(' ').length > 3 || !HEB.test(k)) continue;
+const e = rn(v); if (!e || e.split(' ').length > 3) continue;
+add(e, k);
+if (v.includes('-')) add(rn(v.split('-')[0]), k);   // "Tel Aviv-Yafo" → גם "tel aviv"
+}
+}
+const w = q.trim().split(/\s+/), out = [];
+for (let i = 0; i < w.length;) {
+let j = Math.min(w.length, i + 3), h;
+for (; j > i; j--) if ((h = REV.get(rn(w.slice(i, j).join(' ')))) != null) break;
+if (j > i) { out.push(h); i = j; } else out.push(w[i++]);
+}
+return out.join(' ');
+}
+window.NP_I18N = { lang: LANG, tr, missing, ready: () => !!T };   // לבדיקה מהקונסול
+return { tr, get, toHe, lang: LANG, locale: LOCALE, dir: DIR };
+})();
+function initLangSwitch() {
+const btn = document.getElementById('langBtn'), list = document.getElementById('langList');
+if (!btn || !list) return;
+const cur = document.getElementById('langCur'); if (cur) cur.textContent = { he: 'עב', en: 'EN', ar: 'عر' }[LANG];
+list.querySelectorAll('[data-lang]').forEach(a => { if (a.dataset.lang === LANG) a.setAttribute('aria-current', 'true'); });
+const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+btn.addEventListener('click', e => { e.stopPropagation(); const open = list.hidden; list.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) (list.querySelector('[aria-current]') || list.querySelector('a')).focus(); });
+document.addEventListener('click', e => { if (!list.hidden && !e.target.closest('#langSw')) close(); });
+list.addEventListener('keydown', e => {
+const as = [...list.querySelectorAll('a')], i = as.indexOf(document.activeElement);
+if (e.key === 'Escape') { close(); btn.focus(); }
+else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); as[(i + (e.key === 'ArrowDown' ? 1 : as.length - 1)) % as.length].focus(); }
+});
+list.addEventListener('click', e => {
+const a = e.target.closest('[data-lang]'); if (!a) return;
+e.preventDefault();
+const l = a.dataset.lang;
+try { localStorage.setItem('nadlanplus_lang', l); } catch (x) {}
+const u = new URL(location.href);
+if (/\/(?:index\.html|en\.html|ar\.html)?$/.test(u.pathname)) {   // דף הבית: לכל שפה דף משלו (גם לגוגל ולתצוגה המקדימה בוואטסאפ)
+u.searchParams.delete('lang');
+u.pathname = u.pathname.replace(/[^/]*$/, '') + { he: '', en: 'en.html', ar: 'ar.html' }[l];
+} else u.searchParams.set('lang', l);
+location.assign(u.pathname + u.search + u.hash);
+});
+}
+document.addEventListener('DOMContentLoaded', initLangSwitch);
 const UNS = id => 'https://images.unsplash.com/photo-' + id;   // תמונות חינמיות מ-Unsplash (רישיון Unsplash: שימוש חופשי, כולל מסחרי)
 const CONFIG = {
 demoMode: true,        // false = מסתיר את סרגל "גרסת הדגמה" (לכבות רק כשיש נכסים אמיתיים!)
@@ -44,11 +258,15 @@ const creditHTML = c => `צילום: <a href="https://unsplash.com/@${c.handle}$
 const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const nf = new Intl.NumberFormat('he-IL');
+const nf = new Intl.NumberFormat(LOCALE);   // חבילה 11: מספרים לפי השפה (LOCALE ב-app0.js)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function fmtPrice(n) { return '\u2067' + nf.format(Math.round(+n || 0)) + '\u00a0₪\u2069'; }
-function short(n) { return n >= 1e6 ? '\u2067' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + ' מיליון\u00a0₪\u2069' : fmtPrice(n); }
+function fmtPrice(n) { const v = nf.format(Math.round(+n || 0)); return LANG === 'en' ? '\u2066₪' + v + '\u2069' : '\u2067' + v + '\u00a0₪\u2069'; }
+function short(n) {
+if (!(n >= 1e6)) return fmtPrice(n);
+const m = (n / 1e6).toFixed(2).replace(/\.?0+$/, '');
+return LANG === 'en' ? '\u2066₪' + m + 'M\u2069' : '\u2067' + m + (LANG === 'ar' ? ' مليون' : ' מיליון') + '\u00a0₪\u2069';
+}
 function pctTxt(v, signed) { const x = +v || 0; return '\u2066' + (signed && x > 0 ? '+' : '') + x + '%\u2069'; }   // 34% ולא %34
 function whereTxt(l) { return escH(l.hood && l.hood !== l.city ? l.hood + ', ' + l.city : l.city); }   // בלי "תל אביב, תל אביב" כשאין שכונה
 function money(l) { return l.unit === 'month' ? fmtPrice(l.price) : short(l.price); }
@@ -244,6 +462,7 @@ initSearch.movePill = movePill;
 tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 window.addEventListener('resize', movePill);
 document.fonts && document.fonts.ready.then(movePill);
+document.addEventListener('np-i18n-ready', movePill);   // חבילה 11: אחרי התרגום הרוחב של הלשוניות משתנה
 const sub = document.createElement('div'); sub.className = 'full'; sub.id = 'subWrap'; sub.style.display = 'none';
 sub.innerHTML = '<div class="lbl"><span>סוג עסקה</span></div><div class="chips"><button class="chip" type="button" data-s="rent" aria-pressed="true">להשכרה</button><button class="chip" type="button" data-s="sale" aria-pressed="false">למכירה</button></div>';
 $('.adv-inner').appendChild(sub);
@@ -336,14 +555,14 @@ return out.join('');
 }
 function cardHTML(l, ctx) {
 const [lab, hot] = dateLabel(l.days);
-return `<article class="card ${nonRes(l.mode) ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${l.street}, ${l.city} — ${money(l)}">
+return `<article class="card ${nonRes(l.mode) ? 'commercial' : ''}${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
 <div class="art">${art(l, ctx)}<span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag" title="מודעה מקודמת של מנוי פרימיום"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}
 <button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button>
 ${shrBtn('l', l.id)}
 <button class="cmp" aria-label="הוספה להשוואה" title="הוספה להשוואה" aria-pressed="${S.cmp.includes(l.id)}" data-cmp="${l.id}"><i class="ti ti-scale"></i></button>
 ${l.match != null ? `<span class="match" title="התאמה לחיפוש שלך"><i class="ti ti-robot"></i><span class="num">${l.match}%</span></span>` : ''}</div>
 <div class="body"><div class="price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop" title="המחיר ירד בחודש האחרון (נתוני דוגמה)"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}</div>
-${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}${typeof invChipHTML === 'function' ? invChipHTML(l) : ''}<h3>${l.street}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
+${typeof priceChipHTML === 'function' ? priceChipHTML(l) : ''}${typeof invChipHTML === 'function' ? invChipHTML(l) : ''}<h3${UC(l.user)}>${escH(l.street)}</h3><div class="where">${whereTxt(l)}</div>${S.commute ? `<div class="commute"><i class="ti ${COMMUTE_MODES[S.commute.mode].icon}"></i>כ-${commuteMin(l)} דק׳ ל${COMMUTE_DEST[S.commute.dest].short}</div>` : ''}<div class="facts">${factsHTML(l)}</div>
 <div class="tags">${l.tags.map(tagHTML).join('')}</div></div></article>`;
 }
 const SORTS = { new: (a, b) => sortKey(b) - sortKey(a), match: (a, b) => (b.match || 0) - (a.match || 0), 'p-asc': (a, b) => a.price - b.price, 'p-desc': (a, b) => b.price - a.price, size: (a, b) => b.sqm - a.sqm };
@@ -560,7 +779,7 @@ function openDlg(type, data = {}) {
 prevView = view; view = { type, data };
 let h = '';
 if (type === 'legal') {
-const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3><div class="legal">${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
+const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal"${HE_ONLY}>${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
 } else if (type === 'listing') {
 h = listingHTML(data.l);
 } else if (type === 'html') {
@@ -603,7 +822,7 @@ const [lab] = dateLabel(l.days), rent = l.mode === 'rent' || (l.mode === 'commer
 let insight;
 if (l.user) {   // מודעה של משתמש: פרטים אמיתיים, בלי הערכות לדוגמה
 const who = { broker: 'מתווך', developer: 'יזם / קבלן' }[l.owner_role] || 'בעל הנכס';
-insight = `<div class="kv">${l.description ? `<p class="ld-desc">${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${typeof agCardSlot === 'function' ? agCardSlot('home', String(l.id).slice(1), l.owner_role) : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
+insight = `<div class="kv">${l.description ? `<p class="ld-desc"${UC(l.user)}>${escH(l.description)}</p>` : ''}<div><span>מפרסם</span><b>${who}${l.company ? ' · ' + escH(l.company) : ''}</b></div>${l.broker_license ? `<div><span>רישיון תיווך</span><b dir="ltr">${escH(l.broker_license)}</b></div>` : ''}${typeof agCardSlot === 'function' ? agCardSlot('home', String(l.id).slice(1), l.owner_role) : ''}${l.sqm ? `<div><span>מחיר למ״ר</span><b class="num">${fmtPrice(Math.round(l.price / l.sqm))}</b></div>` : ''}<div><span>מיקום במפה</span><b>${!l.approx ? 'מדויק' : l.locArea ? 'משוער (כ-300 מ׳)' : 'משוער, לפי העיר'}</b></div></div>`;
 if (typeof msgBtnHTML === 'function') insight += msgBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`);
 if (l.mode === 'buy' && typeof offerBtnHTML === 'function') insight += offerBtnHTML('home', String(l.id).slice(1), `${l.street}, ${l.city}`, l.price);
 } else if (l.mode === 'business') {   // עסק לדוגמה — בלי הערכת שכירות/תשואה
@@ -620,7 +839,7 @@ return `<button class="x x-ov" aria-label="סגירה" data-close><i class="ti t
 <div class="listing-dlg"><div style="display:grid;gap:12px;align-content:start">
 <div class="ld-photo" style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10">${art(l, 'd')}${l.photos && l.photos.length ? '' : '<span class="ld-ph-note">תמונה להמחשה</span>'}${tb.photo}</div>${phThumbs(l.photos)}${vidHTML(l)}
 <div class="price" style="font-size:2rem"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</div>
-<h3 id="dlgTitle">${l.street}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
+<h3 id="dlgTitle"${UC(l.user)}>${escH(l.street)}</h3><div class="where" style="color:var(--muted)">${whereTxt(l)}</div><div><span class="tag">${lab}</span></div>
 <div class="facts">${factsHTML(l)}</div>${l.community ? `<p class="ld-comm"><i class="ti ti-users-group" aria-hidden="true"></i>אזור קהילתי: ${escH(l.community)}</p>` : ''}<div class="tags">${l.tags.map(tagHTML).join('')}</div>
 ${typeof priceCheckHTML === 'function' ? priceCheckHTML(l) : ''}${typeof descCheckHTML === 'function' ? descCheckHTML(l) : ''}${typeof trueCostHTML === 'function' ? trueCostHTML(l) : ''}${typeof investCardHTML === 'function' ? investCardHTML(l) : ''}
 ${l.user ? '' : '<p class="sm" style="font-size:.8rem;color:var(--muted)">נכס לדוגמה להמחשה. הנתונים והחישובים בגרסת ההדגמה אינם אמיתיים.</p>'}</div>
@@ -756,7 +975,7 @@ toast(on ? 'נשמר במועדפים (במכשיר זה)' : 'הוסר מהמו�
 }
 function openFavs() {
 const ls = LISTINGS.filter(l => S.fav.has(l.id));
-const rows = ls.map(l => `<li><button class="fav-open" data-open-listing="${l.id}"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}<span>${l.street}, ${l.city}</span></button><button class="fav-del" data-fav="${l.id}" aria-label="הסרה מהמועדפים"><i class="ti ti-x"></i></button></li>`).join('');
+const rows = ls.map(l => `<li><button class="fav-open" data-open-listing="${l.id}"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}<span>${escH(l.street)}, ${escH(l.city)}</span></button><button class="fav-del" data-fav="${l.id}" aria-label="הסרה מהמועדפים"><i class="ti ti-x"></i></button></li>`).join('');
 openDlg('html', { kind: 'favs', html: `<h3 id="dlgTitle">המועדפים שלי</h3>${ls.length ? `<ul class="fav-list">${rows}</ul><p style="font-size:.82rem;color:var(--muted)">המועדפים נשמרים בדפדפן הזה בלבד.</p><button class="btn btn-line" data-show-favs><i class="ti ti-list-details"></i>הצג אותם ברשימה</button>` : '<div class="empty"><b>עוד לא שמרתם נכסים</b><br>לחצו על הלב בכרטיס נכס כדי לשמור אותו כאן.</div>'}` });
 }
 function toggleCmp(id) {
@@ -774,7 +993,7 @@ function cmpSync() {
 $$('[data-cmp][aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(S.cmp.includes(b.dataset.cmp))));
 const tray = $('#cmpTray'); if (!tray) return;
 tray.hidden = !S.cmp.length;
-$('#cmpItems').innerHTML = S.cmp.map(id => { const l = LISTINGS.find(x => x.id === id); return `<span class="cmp-chip">${l.street}<button type="button" data-cmp="${id}" aria-label="הסרה מההשוואה: ${l.street}"><i class="ti ti-x"></i></button></span>`; }).join('');
+$('#cmpItems').innerHTML = S.cmp.map(id => { const l = LISTINGS.find(x => x.id === id); return `<span class="cmp-chip">${escH(l.street)}<button type="button" data-cmp="${id}" aria-label="הסרה מההשוואה: ${escH(l.street)}"><i class="ti ti-x"></i></button></span>`; }).join('');
 const go = $('#cmpGo'); go.disabled = S.cmp.length < 2; go.textContent = S.cmp.length < 2 ? 'בחרו עוד נכס' : `השוואה (${S.cmp.length})`;
 }
 function openCompare() {
@@ -793,7 +1012,7 @@ const body = rows.map(([lab, show, val, dir]) => {
 const v = val ? ls.map(val) : [], best = val && dir ? (dir > 0 ? Math.max(...v) : Math.min(...v)) : null, tie = val && v.every(x => x === v[0]);
 return `<tr><th scope="row">${lab}</th>${ls.map((l, i) => `<td class="${best !== null && !tie && v[i] === best ? 'best' : ''}"><span class="num">${show(l)}</span></td>`).join('')}</tr>`;
 }).join('');
-openDlg('html', { wide: true, kind: 'cmp', html: `<h3 id="dlgTitle">השוואת נכסים</h3><div class="cmp-wrap"><table class="cmp-table"><thead><tr><td></td>${ls.map(l => `<th scope="col"><button data-open-listing="${l.id}">${l.street}<small>${l.hood}, ${l.city}</small></button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div><p style="font-size:.82rem;color:var(--muted)">הערך הטוב ביותר בכל שורה מסומן. נתוני הדגמה.</p>` });
+openDlg('html', { wide: true, kind: 'cmp', html: `<h3 id="dlgTitle">השוואת נכסים</h3><div class="cmp-wrap"><table class="cmp-table"><thead><tr><td></td>${ls.map(l => `<th scope="col"><button data-open-listing="${l.id}">${escH(l.street)}<small>${escH(l.hood)}, ${escH(l.city)}</small></button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div><p style="font-size:.82rem;color:var(--muted)">הערך הטוב ביותר בכל שורה מסומן. נתוני הדגמה.</p>` });
 }
 function planSVG(l) {
 const beds = Math.max(1, Math.min(4, Math.round(l.rooms) - 1)), rc = [], tx = [];
@@ -919,11 +1138,11 @@ const have = new Set(ARTS.list.map(a => a.category));
 tabs.innerHTML = [{ id: 'all', name: 'הכל', icon: 'ti-layout-grid' }, ...ART_CATS.filter(c => have.has(c.id))].map(c => `<button type="button" role="tab" class="ct" data-artcat="${c.id}" aria-selected="${c.id === ART_CAT}"><i class="ti ${c.icon}"></i>${c.name}</button>`).join('');
 const list = ARTS.list.filter(a => ART_CAT === 'all' || a.category === ART_CAT).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 box.classList.toggle('few', list.length < 3);
-box.innerHTML = list.length ? list.map((a, i) => `<article class="post"><div class="art">${artArt(a, i)}</div>
+box.innerHTML = (list.length && LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>הכתבות באתר כתובות בעברית.</p>' : '') + (list.length ? list.map((a, i) => `<article class="post"><div class="art">${artArt(a, i)}</div>
 <div class="body"><div class="meta"><span class="ccat"><i class="ti ${artCat(a.category).icon}"></i>${artCat(a.category).name}</span><span class="${a.sample ? 'sample' : ''}">${artDate(a)}</span><span>${a.readMin || 3} דקות קריאה</span></div>
-<h3><button type="button" class="post-link" data-art="${escH(a.id)}">${escH(a.title)}</button></h3><p>${escH(a.dek || '')}</p>
+<h3${HE_ONLY}><button type="button" class="post-link" data-art="${escH(a.id)}">${escH(a.title)}</button></h3><p${HE_ONLY}>${escH(a.dek || '')}</p>
 <div class="acts"><span class="vbadge">${vSummary(a)}</span><span class="sp"><button class="act" data-share-art="${escH(a.id)}" data-k="wa" aria-label="שיתוף בוואטסאפ"><i class="ti ti-brand-whatsapp"></i></button><button class="act" data-share-art="${escH(a.id)}" data-k="copy" aria-label="העתקת קישור"><i class="ti ti-link"></i></button></span></div></div></article>`).join('')
-: '<p class="empty">עוד אין כתבות בקטגוריה הזו.</p>';
+: '<p class="empty">עוד אין כתבות בקטגוריה הזו.</p>');
 const st = $('#artStatus');
 if (ARTS.sample) { st.hidden = false; st.innerHTML = '<i class="ti ti-info-circle"></i>אלה כתבות לדוגמה, כדי להראות איך תיראה התצוגה. כשהמערכת היומית תופעל, כאן יופיעו כתבות אמיתיות עם מקורות.'; }
 else if (ARTS.updated) { st.hidden = false; st.innerHTML = `<i class="ti ti-refresh"></i>עודכן ${dateLabel(daysSince(ARTS.updated.slice(0, 10)))[0]}. הכתבות נכתבות אוטומטית ונבדקות מול מקורות לפני פרסום.`; }
@@ -943,7 +1162,7 @@ return `<li class="cl ${v.k}"><span class="chip-v"><i class="ti ${v.i}"></i>${v.
 const html = `<h3 id="dlgTitle">${escH(a.title)}</h3>
 <div class="a-meta"><span class="ccat"><i class="ti ${cat.icon}"></i>${cat.name}</span><span class="${a.sample ? 'sample' : ''}">${artDate(a)}</span><span>${a.readMin || 3} דקות קריאה</span></div>
 ${a.sample ? '<p class="a-flag"><i class="ti ti-info-circle"></i>כתבה לדוגמה, כדי להראות את התצוגה. אין להסתמך עליה כייעוץ.</p>' : ''}
-<p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div>
+${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>הכתבות באתר כתובות בעברית.</p>' : ''}<div${HE_ONLY}><p class="a-dek">${escH(a.dek || '')}</p><div class="a-body">${body}</div></div>
 <section class="a-verify"><h4><i class="ti ti-shield-check"></i>מה נבדק בכתבה</h4>${claims ? `<ul>${claims}</ul>` : '<p class="a-none">הכתבה לא כוללת נתונים מספריים שדורשים בדיקה.</p>'}</section>
 ${src.length ? `<section class="a-src"><h4><i class="ti ti-links"></i>מקורות</h4><ol>${src.map((s, n) => `<li id="a-src-${n + 1}"><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>${s.publisher ? `<span>${escH(s.publisher)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
 <p class="a-note">${a.sample ? '' : 'הכתבה נכתבה אוטומטית על בסיס המקורות שלמעלה ונבדקה מולם. '}אין בה ייעוץ השקעות, משפטי או מיסוי. מצאתם טעות? <a href="?open=contact" data-open="contact">כתבו לנו</a> ונתקן.</p>
@@ -1036,7 +1255,7 @@ function initVoice() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#micBtn'); if (!SR || !b) return; b.hidden = false; let rec = null;
 b.addEventListener('click', () => {
 if (rec) { rec.stop(); return; }
-rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = false; rec.maxAlternatives = 1;
+rec = new SR(); rec.lang = { he: 'he-IL', en: 'en-US', ar: 'ar-IL' }[LANG]; rec.interimResults = false; rec.maxAlternatives = 1;
 rec.onresult = e => { const q = $('#q'); q.value = e.results[0][0].transcript.replace(/[.,!?]+$/, ''); q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); };
 rec.onerror = () => toast('לא הצלחנו לשמוע. נסו שוב או הקלידו.');
 rec.onend = () => { rec = null; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); };
@@ -1172,7 +1391,7 @@ const loadRecent = () => { try { return (JSON.parse(localStorage.getItem(RECENT_
 function renderRecent() {
 const ids = loadRecent(), wrap = $('#recentWrap'); wrap.hidden = !ids.length; if (!ids.length) return;
 $('#recentRow').innerHTML = ids.map(id => { const l = LISTINGS.find(x => x.id === id);
-return `<button type="button" class="rc" data-open="${l.id}"><span class="rc-art">${art(l, 'rc')}</span><span class="rc-t"><b class="num">${money(l)}</b><span>${l.street}</span><small>${l.hood}</small></span></button>`; }).join('');
+return `<button type="button" class="rc" data-open="${l.id}"><span class="rc-art">${art(l, 'rc')}</span><span class="rc-t"><b class="num">${money(l)}</b><span>${escH(l.street)}</span><small>${escH(l.hood)}</small></span></button>`; }).join('');
 }
 function noteRecent(id) {
 const ids = [id, ...loadRecent().filter(x => x !== id)].slice(0, 8);
@@ -1354,7 +1573,7 @@ const FC = [
 const FC_ST = { offers: 'פתוח להצעות', auction: 'התמחרות קרובה', sold: 'נמכר' };
 function fcCard(f) {
 if (typeof fcLocked === 'function' && fcLocked()) return fcTeaserCard(f);
-const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.days), dd = d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
 const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
 const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
 return `<article class="fc st-${f.status}">
@@ -1700,7 +1919,7 @@ if (TOUR_VIEW === this) TOUR_VIEW = null;
 }
 }
 function viewerShell(tour, extra = '') {
-return `<div class="tv" dir="rtl">
+return `<div class="tv" dir="${DIR}">
 <div class="tv-stage" tabindex="0" aria-label="תצוגת 360 מעלות. גוררים או משתמשים בחצים כדי להסתובב, + ו- לזום"><div class="tv-hs"></div>
 <div class="tv-load" role="status"><span class="tv-spin"></span>טוען חדר…</div>
 <div class="tv-top"><span class="tv-room"></span>${tour.demo ? '<span class="tv-badge">הדמיה לדוגמה</span>' : ''}${tour.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>
@@ -2003,7 +2222,7 @@ if (SPLAT_VIEW === this) SPLAT_VIEW = null;
 }
 }
 function splatShell(tour) {
-return `<div class="tv" dir="rtl"><div class="tv-stage" tabindex="0" aria-label="סיור תלת־ממדי. גוררים כדי להסתובב, גלגלת או צביטה לזום, חצים להליכה">
+return `<div class="tv" dir="${DIR}"><div class="tv-stage" tabindex="0" aria-label="סיור תלת־ממדי. גוררים כדי להסתובב, גלגלת או צביטה לזום, חצים להליכה">
 <div class="tv-load" role="status"><span class="tv-spin"></span>טוען סיור תלת־ממדי…</div>
 <div class="tv-top">${tour.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>
 <div class="tv-ctrl"><button class="tv-fs" type="button" aria-label="מסך מלא"><i class="ti ti-maximize"></i></button>
@@ -2431,7 +2650,7 @@ if (PLAN_VIEW === this) PLAN_VIEW = null;
 }
 function plan3dShell(p, o) {
 const d = p.designs ? p.designs[p.cur || 0] : null, isModel = p.kind === 'model';
-return `<div class="tv" dir="rtl"><div class="tv-stage pv-stage" tabindex="0" aria-label="מודל תלת־ממדי. במבט מלמעלה גוררים לסיבוב; בהליכה גוררים כדי להסתכל, חצים או הכפתורים כדי ללכת">
+return `<div class="tv" dir="${DIR}"><div class="tv-stage pv-stage" tabindex="0" aria-label="מודל תלת־ממדי. במבט מלמעלה גוררים לסיבוב; בהליכה גוררים כדי להסתכל, חצים או הכפתורים כדי ללכת">
 <div class="tv-load" role="status"><span class="tv-spin"></span>בונה מודל…</div>
 <div class="tv-top"><span class="tv-badge">הדמיה — לא צילום</span>${p.status === 'pending' ? '<span class="tv-badge warn">טיוטה — ממתין לאישור</span>' : ''}</div>
 <div class="tv-ctrl"><button class="tv-fs" type="button" aria-label="מסך מלא"><i class="ti ti-maximize"></i></button><button class="pv-home" type="button" aria-label="חזרה לנקודת ההתחלה"><i class="ti ti-focus-centered"></i></button></div>
@@ -3271,7 +3490,13 @@ async setUser(id, patch) { const { error } = await this.sb.from('profiles').upda
 };
 let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
+function noTags(r) {
+const o = {}, c = v => typeof v === 'string' ? v.replace(/[<>]/g, '') : v;
+for (const k in r) o[k] = k === 'description' ? r[k] : Array.isArray(r[k]) && k === 'tags' ? r[k].map(c) : c(r[k]);
+return o;
+}
 function toSiteListing(r) {
+r = noTags(r);
 const c = CITY_CENTER[r.city] || [32.0853, 34.7818], h = (Number(String(r.id).replace(/\D/g, '')) || 1) * 2654435761 % 1000 / 1000;
 const mode = r.mode, rent = mode === 'rent' || (mode === 'commercial' && r.sub === 'rent');
 return { id: 'u' + r.id, user: true, mode, sub: mode === 'commercial' ? (r.sub || 'rent') : mode === 'business' ? 'sale' : undefined, kind: r.kind || undefined, unit: rent ? 'month' : undefined,
@@ -3291,6 +3516,7 @@ dispatchEvent(new Event('np:listings'));
 }
 const CAR_COLORS = ['#C9CED6', '#2F3A4A', '#7A1F2B', '#3D6E8C', '#55606E', '#F2F2F0'];
 function toSiteCar(r) {
+r = noTags(r);
 const n = Number(r.id) || 1;
 return { id: 'uc' + r.id, user: true, make: r.make, model: r.model, year: r.year, hand: r.hand != null ? r.hand : 1, km: r.km || 0, price: r.price, city: r.city,
 body: r.body || 'family', fuel: r.fuel || '', gear: r.gear || '', plate: r.plate || '', description: r.description || '', color: CAR_COLORS[n % CAR_COLORS.length],
@@ -3418,7 +3644,7 @@ const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars 
 if (stale()) return;
 const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
-<p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString('he-IL')}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
+<p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString(LOCALE)}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
 <div class="acc-actions">${u.role === 'admin' ? '<a class="btn btn-line" href="#admin"><i class="ti ti-shield-check"></i>ניהול האתר</a>' : ''}<button class="btn btn-primary" data-new-listing><i class="ti ti-home-plus"></i>מודעת נכס</button><button class="btn btn-primary" data-new-car><i class="ti ti-car"></i>מודעת רכב</button><button class="btn btn-line" data-signout><i class="ti ti-logout"></i>יציאה</button></div></div>
 ${backendLive() ? '' : '<p class="demo-note"><i class="ti ti-info-circle"></i>גרסת הדגמה: החשבון והמודעות נשמרים רק בדפדפן הזה. כשיחובר השרת הם יישמרו באמת.</p>'}
 ${profileIncomplete(u) ? `<div class="panel acc-warn"><b><i class="ti ti-alert-circle"></i>השלימו את הפרופיל לפני פרסום</b>${u.role === 'broker' ? '<span>למתווך חובה מספר רישיון תיווך — הוא יופיע במודעות, כפי שהחוק דורש.</span>' : ''}</div>` : ''}
@@ -3621,7 +3847,7 @@ ${backendLive() ? '' : '<p class="demo-note"><i class="ti ti-info-circle"></i>ג
 const body = $('#admBody');
 try { body.innerHTML = await ADM_RENDER[ADM_TAB](); await hydrateThumbs(body); } catch (e) { console.warn(e); body.innerHTML = '<p class="tv-err">הטעינה נכשלה. בדקו חיבור והרשאות.</p>'; }
 }
-const fmtDate = d => d ? new Date(d).toLocaleDateString('he-IL') : '';
+const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE) : '';
 const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? fmtPrice(l.price) + ' לחודש' : short(l.price);
 function admListingHTML(l, actions) {
 const o = l.owner || {};
@@ -3794,7 +4020,7 @@ openDlg('html', { wide: true, ovX: true, html: `<div class="car-dlg">${carGaller
 <div><p class="eyebrow">${CAR_BODY[c.body] || ''} · ${escH(c.city)}</p><h3 id="dlgTitle">${escH(c.make)} ${escH(c.model)} ${c.year}</h3>
 <div class="car-price num">${fmtPrice(c.price)}</div>
 <dl class="car-spec"><div><dt>שנה</dt><dd>${c.year}</dd></div><div><dt>יד</dt><dd>${handTxt(c.hand)}</dd></div><div><dt>קילומטראז׳</dt><dd>${kmF(c.km || 0)}</dd></div>${c.fuel ? `<div><dt>מנוע</dt><dd>${escH(c.fuel)}</dd></div>` : ''}${c.gear ? `<div><dt>תיבה</dt><dd>${escH(c.gear)}</dd></div>` : ''}<div><dt>עלה</dt><dd>${dateLabel(c.days)[0]}</dd></div></dl>
-${c.description ? `<p class="car-desc">${escH(c.description)}</p>` : ''}${typeof car360HTML === 'function' ? car360HTML(c) : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
+${c.description ? `<p class="car-desc"${UC(c.user)}>${escH(c.description)}</p>` : ''}${typeof car360HTML === 'function' ? car360HTML(c) : ''}${typeof carCostHTML === 'function' ? carCostHTML(c) : ''}
 ${c.user && typeof msgBtnHTML === 'function' ? msgBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`) : ''}${c.user && typeof offerBtnHTML === 'function' ? offerBtnHTML('car', String(c.id).slice(2), `${c.make} ${c.model} ${c.year}`, c.price) : ''}
 ${c.user ? `<p class="sm">מפרסם: ${c.company ? escH(c.company) + ' · ' : ''}${ROLE_LABEL[c.owner_role] || 'פרטי'}</p>${typeof agCardSlot === 'function' ? agCardSlot('car', String(c.id).slice(2), c.owner_role) : ''}` : ''}
 ${c.plate ? `<div class="car-plate"><button type="button" class="btn btn-line" data-car-plate="${escH(c.plate)}"><i class="ti ti-id"></i>בדיקת הרכב במאגר משרד התחבורה</button><div id="carPlateOut" aria-live="polite"></div></div>` : ''}
@@ -4336,7 +4562,7 @@ function prjCardHTML(p) {
 const c = prjCounts(p), av = p.units.filter(u => u.status === 'available' && u.price), min = av.length ? Math.min(...av.map(u => u.price)) : 0;
 return `<article class="card prj-card${p.premium ? ' prem' : ''}" data-prj="${escH(p.id)}" tabindex="0" role="button" aria-label="${escH(p.name)}">
 <div class="prj-ph">${p.photos && p.photos[0] ? phImg(p.photos[0], "card") : '<i class="ti ti-building-skyscraper"></i>'}${p.sample ? '<span class="rl-chip dark">דוגמה</span>' : ''}${p.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}</div>
-<div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</p>
+<div class="prj-body"><h3>${escH(p.name)}</h3><p class="where">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</p>
 <div class="prj-stats"><span class="st-dot ok">${c.available} פנויות</span><span class="st-dot mid">${c.reserved} בהרשמה</span><span class="st-dot no">${c.sold} נמכרו</span></div>
 <div class="prj-foot"><small>${escH(p.company || '')}</small>${min ? `<b>החל מ-${moneyIn(p.currency, min)}</b>` : ''}</div></div></article>`;
 }
@@ -4359,11 +4585,11 @@ root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#pr
 <h1>${escH(p.name)}${p.sample ? ' <span class="sample">דוגמה</span>' : ''}</h1>
 <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
 <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>${!p.sample && typeof agCardSlot === 'function' ? agCardSlot('project', String(p.id).slice(1)) : ''}
-${p.description ? `<p class="prj-desc">${escH(p.description)}</p>` : ''}
+${p.description ? `<p class="prj-desc"${UC(!p.sample)}>${escH(p.description)}</p>` : ''}
 ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
 <div class="unit-board panel">
 <div class="ub-top"><div class="ub-counts"><span class="ub-c"><i class="ti ti-list"></i>סה״כ <b>${c.total}</b></span><span class="ub-c st-dot ok">פנוי <b>${c.available}</b></span><span class="ub-c st-dot mid">בהרשמה <b>${c.reserved}</b></span><span class="ub-c st-dot no">נמכר <b>${c.sold}</b></span></div>
-<span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString('he-IL') : ''}`}</span></div>
+<span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString(LOCALE) : ''}`}</span></div>
 <div class="ub-filters">
 ${blds.length > 1 ? seg('b', blds.map(b => [b, b]), '<i class="ti ti-building"></i>בניין') : ''}
 ${seg('r', rooms.map(r => [r, r]), '<i class="ti ti-bed"></i>חדרים')}
@@ -4455,7 +4681,7 @@ f.outerHTML = `<p class="form-ok"><i class="ti ti-circle-check"></i>${OK[r] || O
 async function loadProjects() {
 try {
 const rows = await Backend.publicProjects();
-PRJ.list = [...rows.map(p => ({ ...p, id: 'p' + p.id, sample: false, country: p.country || 'IL', currency: p.currency || 'ILS', units: (p.units || []).map(u => ({ ...u, rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS, ...SAMPLE_ABROAD];   // SAMPLE_ABROAD מוגדר ב-app28.js (נטען לפני שהפונקציה רצה)
+PRJ.list = [...rows.map(p => ({ ...noTags(p), id: 'p' + p.id, sample: false, country: p.country || 'IL', currency: p.currency || 'ILS', units: (p.units || []).map(u => ({ ...noTags(u), rooms: u.rooms != null ? +u.rooms : null })) })), ...SAMPLE_PROJECTS, ...SAMPLE_ABROAD];   // SAMPLE_ABROAD מוגדר ב-app28.js (נטען לפני שהפונקציה רצה)
 dispatchEvent(new Event('np:projects'));
 if (curView === 'projects') renderProjects();
 } catch (e) { console.warn('טעינת פרויקטים נכשלה', e); }
@@ -4579,7 +4805,7 @@ const list = Backend.allProjects ? await Backend.allProjects(status).catch(() =>
 if (!list.length) return '';
 return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
 return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}</div>
-<div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס ' + escH(p.delivery) : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
+<div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
 <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
 <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
 <div class="adm-btns">${p.status === 'approved' ? `<button class="btn btn-line" data-adm-prj-status="${p.id}:removed">הורדה</button>` : `<button class="btn btn-primary" data-adm-prj-approve="${p.id}"><i class="ti ti-check"></i>אישור</button>${p.status === 'pending' ? `<button class="btn btn-line" data-adm-prj-reject="${p.id}"><i class="ti ti-x"></i>דחייה</button>` : ''}`}</div></article>`; }).join('');
@@ -4641,7 +4867,7 @@ if (r && r.id) { try { await Backend.setUnitStatus(r.id, s.value); r.status = s.
 }
 const MSG = { cid: null, timer: null, unread: 0 };
 const KIND_ICON = { home: 'ti-home', car: 'ti-car', project: 'ti-building-skyscraper' };
-const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); };
+const msgTime = d => { const t = new Date(d), today = new Date().toDateString() === t.toDateString(); return today ? t.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' }); };
 function msgBtnHTML(kind, id, title) {   // צ׳אט + טלפון המפרסם (הטלפון נשלף רק בלחיצה)
 const who = { car: 'המוכר', project: 'היזם' }[kind] || 'המפרסם';
 return `<div class="contact-acts"><button type="button" class="btn btn-primary msg-start" data-msg-start="${kind}:${escH(id)}" data-msg-title="${escH(title)}"><i class="ti ti-message-2"></i>צ׳אט עם ${who}</button><button type="button" class="btn btn-line" data-phone="${kind}:${escH(id)}" data-phone-title="${escH(title)}"><i class="ti ti-phone"></i>הצגת מספר טלפון</button></div>`;
@@ -4685,7 +4911,7 @@ async function renderChat() {
 const box = $('#chatBody'); if (!box || !MSG.cid) return;
 const me = Backend.user(), ms = await Backend.messages(MSG.cid);
 const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-box.innerHTML = ms.length ? ms.map(m => `<div class="bub ${m.sender_id === me.id ? 'me' : 'them'}"><p>${escH(m.body)}</p><small>${msgTime(m.created_at)}${m.sender_id === me.id ? (m.read_at ? ' · נקרא' : '') : ''}</small></div>`).join('')
+box.innerHTML = ms.length ? ms.map(m => `<div class="bub ${m.sender_id === me.id ? 'me' : 'them'}"><p translate="no" dir="auto">${escH(m.body)}</p><small>${msgTime(m.created_at)}${m.sender_id === me.id ? (m.read_at ? ' · נקרא' : '') : ''}</small></div>`).join('')
 : '<p class="chat-empty">עוד אין הודעות. אפשר לשאול על המחיר, על מועד ביקור או על מצב ' + 'המודעה.</p>';
 if (atEnd || box.dataset.n !== String(ms.length)) box.scrollTop = box.scrollHeight;
 box.dataset.n = ms.length;
@@ -4748,7 +4974,7 @@ const col = n => (typeof cssVar === 'function' ? cssVar(n) : '') || null;
 const water = col('--blue-soft');
 (gl.getStyle().layers || []).forEach(ly => {
 try {
-if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name_en']]);
+if (ly.layout && ly.layout['text-field']) gl.setLayoutProperty(ly.id, 'text-field', LANG === 'en' ? ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']] : LANG === 'ar' ? ['coalesce', ['get', 'name:ar'], ['get', 'name']] : ['coalesce', ['get', 'name'], ['get', 'name_en']]);   // שמות מקומות בשפת האתר
 if (ly.type === 'fill' && ly.id === 'water' && water) gl.setPaintProperty(ly.id, 'fill-color', water);
 if (ly.id === 'poi_r20' || ly.id === 'poi_r7') gl.setLayoutProperty(ly.id, 'visibility', 'none');   // פחות אייקונים קטנים שמתחרים בסימוני המחיר
 } catch (e) { /* שכבה שלא תומכת — מדלגים */ }
@@ -4776,7 +5002,7 @@ const FC_PLAN = { name: 'כונס נכסים', price: 49, trialDays: 0 };   // t
 const planInfo = k => k === 'fc' ? FC_PLAN : PLANS[k];
 const SUB_LABEL = { trialing: 'בתקופת ניסיון', active: 'פעיל', past_due: 'תשלום נכשל', canceled: 'בוטל', expired: 'הסתיים' };
 const daysLeft = iso => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 864e5));
-const heDate = iso => new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+const heDate = iso => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 function subState(s) {   // מצב בפועל (תאריכים שעברו = הסתיים)
 if (!s) return 'none';
 if (s.status === 'trialing' && new Date(s.trial_ends_at) <= new Date()) return 'trial_over';
@@ -4892,7 +5118,7 @@ function renderFcBanner() {
 const host = $('#fcGate'); if (!host) return;
 if (!FC_PAID) { host.innerHTML = ''; return; }
 const u = Backend.user();
-host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString('he-IL')}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
+host.innerHTML = !fcLocked() ? (u && u.role === 'admin' ? '' : `<div class="fc-gate ok"><i class="ti ti-circle-check"></i><span>יש לך גישה מלאה לכונס נכסים${FCA.sub ? ` עד ${new Date(FCA.sub.current_period_end).toLocaleDateString(LOCALE)}${FCA.sub.cancel_at_period_end ? ' (לא יחודש)' : ''}` : ''}.</span></div>`)
 : `<div class="fc-gate"><div><b><i class="ti ti-lock"></i>מנוי כונס נכסים · ${fmtPrice(FC_PLAN.price)} לחודש</b><span>כתובות מלאות, מחיר מינימלי מדויק, מועדי הצעות והתמחרות, תיק הנכס, והתראה על נכסים חדשים. ביטול בכל עת.</span></div><button type="button" class="btn btn-primary" data-fc-sub><i class="ti ti-lock-open"></i>להצטרפות</button></div>`;
 }
 function openFcSubscribe() {
@@ -4977,7 +5203,7 @@ localStorage.setItem('np_fx', JSON.stringify(ABX.rates));
 return ABX.rates;
 }
 const toILS = (cur, n) => ABX.rates && ABX.rates[cur] ? n * ABX.rates[cur] : null;
-const rateNote = () => ABX.rates ? `שער יציג ${new Date(ABX.rates.date).toLocaleDateString('he-IL')} (הבנק המרכזי האירופי). להמחשה — העסקה עצמה בשער של יום ההעברה.` : 'שער המטבע לא נטען כרגע.';
+const rateNote = () => ABX.rates ? `שער יציג ${new Date(ABX.rates.date).toLocaleDateString(LOCALE)} (הבנק המרכזי האירופי). להמחשה — העסקה עצמה בשער של יום ההעברה.` : 'שער המטבע לא נטען כרגע.';
 const abProjects = code => (typeof PRJ !== 'undefined' ? PRJ.list : []).filter(p => p.country && p.country !== 'IL' && (!code || p.country === code));
 const abSorted = () => AB.slice().sort((a, b) => (AB_ORDER.indexOf(a.code) + 1 || 99) - (AB_ORDER.indexOf(b.code) + 1 || 99));
 function renderAbTabs() {   // חבילה 8: ריבוע לכל מדינה, שורה נגללת לרוחב (הצמדה), לשוניות עם חיצים במקלדת
@@ -5000,7 +5226,7 @@ const host = $('#abHero'); if (!host) return;
 const c = AB.find(x => x.code === ABX.country), x = AB_EXTRA[c.code] || {}, r = ABX.rates && ABX.rates[x.curc];
 const n = abProjects(c.code).length;
 host.innerHTML = `<div class="ab-hero">
-<div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') + `</h2></div>
+<div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${LANG === 'he' ? `${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') : new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format([['yield', 'השקעה'], ['holiday', 'נופש'], ['move', 'מעבר לגור']].filter(([g]) => c.goals.includes(g)).map(([, t]) => LANG === 'en' ? I18N.tr(t).toLowerCase() : I18N.tr(t)))}` + `</h2></div>
 ${n ? `<a class="btn btn-primary" href="#abProjects"><i class="ti ti-building"></i>${n} פרויקטים</a>` : `<button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי על פרויקטים</button>`}</div>
 <div class="abh-kpis">
 ${DEMO_MODE ? `<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
@@ -5009,7 +5235,7 @@ ${DEMO_MODE ? `<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב 
 <div><b class="num">0%</b><span>מס רכישה בישראל</span><small>מס רכישה הישראלי לא חל על דירה בחו״ל. במדינה עצמה יש מסים ועלויות משלה.</small></div>
 <div><b class="num">${r ? '₪' + r.toFixed(2) : '—'}</b><span>1 ${x.curc} בשקלים</span><small>${ABX.rates ? 'שער יציג היום' : 'לא נטען'}</small></div>
 </div>
-<p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
+<p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · <span>הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.</span>' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
 }
 const convAmt = (from, n, to) => {   // המרה בין מטבעות דרך השקל (שער יציג). null כשאין שער
 from = from || 'ILS'; if (from === to) return n;
@@ -5200,7 +5426,7 @@ host.innerHTML = `<article class="panel mkt">
 <div class="uf-chips mkt-chips" role="group" aria-label="אזור">${D.series.map(x => `<button type="button" data-mkt="${x.code}" aria-pressed="${x.code === s.code}">${x.code === '40010' ? 'כל הארץ' : escH(x.name)}</button>`).join('')}</div>
 <div class="mkt-kpis"><div><span>שינוי בחודש</span><b class="num">${fmtPct(last.pct)}</b></div><div><span>שינוי בשנה</span><b class="num">${fmtPct(last.yoy != null ? last.yoy : chgOver(s.points, 12))}</b></div><div><span>שינוי ב-5 שנים</span><b class="num">${fmtPct(chgOver(s.points, 60))}</b></div><div><span>ערך המדד</span><b class="num">${last.v}</b><small>בסיס ${escH(s.base)}</small></div></div>
 ${mktChart(s)}
-<p class="sm">מקור: <a href="${escH(D.sourceUrl)}" target="_blank" rel="noopener">${escH(D.source)}</a> · עודכן אצלנו ${new Date(D.updated).toLocaleDateString('he-IL')}. המדד משקף שינוי במחירים, לא מחיר של דירה מסוימת.</p></article>`;
+<p class="sm">מקור: <a href="${escH(D.sourceUrl)}" target="_blank" rel="noopener">${escH(D.source)}</a> · עודכן אצלנו ${new Date(D.updated).toLocaleDateString(LOCALE)}. המדד משקף שינוי במחירים, לא מחיר של דירה מסוימת.</p></article>`;
 }
 async function initMarket() {
 const yieldSec = $('#yield .page-head'); if (yieldSec && !$('#mktPanel')) yieldSec.insertAdjacentHTML('afterend', '<div id="mktPanel"></div>');
@@ -5211,11 +5437,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-mkt]
 function shareItem(kind, id) {
 const base = location.origin + location.pathname, key = { l: 'listing', c: 'car', p: 'prj' }[kind];   // חבילה 3ג: ?listing=
 if (kind === 'l') { const l = LISTINGS.find(x => String(x.id) === String(id)); if (!l) return null;
-return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: `${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')} ב${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}${l.user ? '' : ' (נכס לדוגמה)'}` }; }
+return { url: `${base}?${key}=${encodeURIComponent(l.id)}#listings`, title: `${l.street}, ${l.city}`, text: I18N.tr(`${nonRes(l.mode) ? l.kind || (l.mode === 'business' ? 'עסק למכירה' : 'נכס מסחרי') : (l.rooms ? l.rooms + ' חד׳ · ' : '') + (l.sqm ? l.sqm + ' מ״ר' : '')}${LANG === 'he' ? ' ב' : ' · '}${l.city} — ${money(l)}${l.unit === 'month' ? ' לחודש' : ''}`) + (l.user ? '' : I18N.tr(' (נכס לדוגמה)')) }; }
 if (kind === 'c') { const c = (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(x => String(x.id) === String(id)); if (!c) return null;
-return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: `${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}${c.user ? '' : ' (רכב לדוגמה)'}` }; }
+return { url: `${base}?${key}=${encodeURIComponent(c.id)}#cars`, title: `${c.make} ${c.model} ${c.year}`, text: I18N.tr(`${c.make} ${c.model} ${c.year}, ${kmF(c.km || 0)} — ${fmtPrice(c.price)}`) + (c.user ? '' : I18N.tr(' (רכב לדוגמה)')) }; }
 if (kind === 'p') { const p = (typeof PRJ !== 'undefined' ? PRJ.list : []).find(x => String(x.id) === String(id)); if (!p) return null;
-return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${p.city}${p.sample ? ' (פרויקט לדוגמה)' : ''}` }; }
+return { url: `${base}?${key}=${encodeURIComponent(p.id)}#projects`, title: p.name, text: `${p.name} — ${I18N.tr(p.city)}` + (p.sample ? I18N.tr(' (פרויקט לדוגמה)') : '') }; }
 return null;
 }
 const SHARE_NETS = [
@@ -5462,6 +5688,7 @@ const SMART_KINDS = [
 ];
 let SMART_CACHE = { k: null, v: null };
 function smartParse(raw) {
+raw = I18N.toHe(raw);   // חבילה 11: "Haifa 3 rooms" → "חיפה 3 חדרים"
 const key = raw + '|' + LISTINGS.length + '|' + S.mode;
 if (SMART_CACHE.k === key) return SMART_CACHE.v;
 let t = ' ' + smartNorm(raw) + ' ';
@@ -5740,7 +5967,7 @@ const OVERPASS = [['https://overpass-api.de/api/interpreter', 12000], ['https://
 function walkMin(m) { return Math.max(1, Math.round(m * 1.25 / 80)); }   // מרחק אווירי × 1.25 ≈ מסלול, 80 מ׳ לדקה
 function distM(a, b, c, d) { const R = 6371e3, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; }
 async function fetchNearby(lat, lng) {
-const key = 'nadlanplus_near_' + lat.toFixed(3) + ',' + lng.toFixed(3);
+const key = 'nadlanplus_near_' + (LANG === 'he' ? '' : LANG + '_') + lat.toFixed(3) + ',' + lng.toFixed(3);
 try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < NEAR_TTL) return c.d; } catch (e) {}
 const a = (r) => `(around:${r},${lat},${lng})`;
 const q = `[out:json][timeout:20];(nwr${a(1200)}[amenity~"^(school|kindergarten|clinic|doctors|hospital|pharmacy)$"];nwr${a(1500)}[railway~"^(station|halt|tram_stop)$"];node${a(500)}[highway=bus_stop];nwr${a(1000)}[leisure~"^(park|playground)$"];nwr${a(1200)}[shop=supermarket];);out center tags;`;
@@ -5755,7 +5982,7 @@ if (j && j.elements) { els = j.elements; break; }
 }
 if (!els) throw new Error('overpass unavailable');
 const d = NEAR_CATS.map(c => {
-const items = els.filter(e => c.test(e.tags || {})).map(e => { const p = e.center || e; return { n: (e.tags || {})['name:he'] || (e.tags || {}).name || '', m: distM(lat, lng, p.lat, p.lon) }; }).sort((x, y) => x.m - y.m);
+const items = els.filter(e => c.test(e.tags || {})).map(e => { const p = e.center || e; const tg = e.tags || {}; return { n: tg['name:' + LANG] || (LANG === 'ar' ? tg.name || tg['name:he'] : tg['name:he'] || tg.name) || '', m: distM(lat, lng, p.lat, p.lon) }; }).sort((x, y) => x.m - y.m);
 return { k: c.k, n: items.length, near: items[0] ? { n: items[0].n, m: Math.round(items[0].m) } : null };
 });
 try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
@@ -5876,8 +6103,8 @@ ADM_RENDER.reports = async () => {
 const list = await Backend.chatReports(), open = list.filter(r => r.status === 'open');
 const item = r => `<article class="adm-item rep-item${r.status === 'open' ? '' : ' done'}"><div class="adm-main">
 <b><i class="ti ti-flag"></i> ${escH(REPORT_REASONS[r.reason] || r.reason)} <small>· ${fmtDate(r.created_at)}${r.status === 'open' ? '' : ' · טופל'}</small></b>
-${r.note ? `<p>${escH(r.note)}</p>` : ''}
-<details><summary>ההודעות שצורפו (${r.snapshot.length})</summary><div class="rep-snap">${r.snapshot.map(m => `<p class="${m.from}"><b>${m.from === 'reporter' ? 'המדווח' : 'המדוּוח'}:</b> ${escH(m.body)}</p>`).join('') || '<p class="tv-hint">אין הודעות</p>'}</div></details>
+${r.note ? `<p translate="no" dir="auto">${escH(r.note)}</p>` : ''}
+<details><summary>ההודעות שצורפו (${r.snapshot.length})</summary><div class="rep-snap">${r.snapshot.map(m => `<p class="${m.from}"><b>${m.from === 'reporter' ? 'המדווח' : 'המדוּוח'}:</b> <span translate="no" dir="auto">${escH(m.body)}</span></p>`).join('') || '<p class="tv-hint">אין הודעות</p>'}</div></details>
 <small class="tv-hint">מזהה המשתמש המדוּוח: ${escH(String(r.reported_id || '—'))}</small></div>
 <div class="adm-acts"><button class="btn ${r.status === 'open' ? 'btn-primary' : 'btn-line'}" data-rep-status="${r.status === 'open' ? 'handled' : 'open'}" data-rep-id="${r.id}">${r.status === 'open' ? '<i class="ti ti-check"></i>טופל' : 'פתיחה מחדש'}</button></div></article>`;
 return `<h2 class="acc-h2"><i class="ti ti-flag"></i> דיווחים על שיחות <small>${open.length} פתוחים</small></h2>
@@ -6221,7 +6448,7 @@ const acts = o.mine === 'seller' && o.status === 'pending' ? `<button class="btn
 : o.mine === 'buyer' && o.status === 'pending' ? `<button class="btn btn-ghost sm" data-of-act="withdraw" data-of="${o.id}">ביטול ההצעה</button>` : '';
 return `<div class="of-row"><div class="of-main"><b>${escH(o.title)}</b><small>${o.mine === 'seller' ? 'על המודעה שלך · מאת ' : 'ההצעה שלך · למוכר/ת '}${escH(o.other_name)} · ${msgTime(o.updated_at)}</small>
 <span><span class="num">${fmtPrice(o.amount)}</span>${pc} · ${escH(OFFER_READY[o.readiness] || '')}${o.move_date ? ' · ' + escH(o.move_date.split('-').reverse().join('.')) : ''}</span>
-${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">${fmtPrice(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note">"${escH(o.note)}"</span>` : ''}</div>
+${o.counter_amount && o.status === 'countered' ? `<span>הצעה נגדית: <b class="num">${fmtPrice(o.counter_amount)}</b></span>` : ''}${o.note ? `<span class="of-note" translate="no" dir="auto">"${escH(o.note)}"</span>` : ''}</div>
 <div class="of-side"><span class="pc-chip ${lv}">${st}</span><div class="of-acts">${acts}</div></div></div>`;
 };
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-gavel"></i> הצעות מחיר <small>${list.length}</small></h2>${list.length ? list.map(row).join('') : '<p class="tv-hint">עוד אין הצעות. הצעות שתגישו, או שיגישו על המודעות שלכם, יופיעו כאן.</p>'}
@@ -6259,7 +6486,7 @@ const show = () => {
 const homes = a.homes.map(id => LISTINGS.find(l => l.id === 'u' + id)).filter(Boolean), cars = a.cars.map(id => (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(c => c.id === 'uc' + id)).filter(Boolean);
 const role = { broker: 'משרד תיווך', developer: 'יזם / קבלן', dealer: 'סוכנות רכב', admin: 'NexIL' }[a.role] || '';
 openDlg('html', { wide: true, kind: 'agency', html: `<div class="ag-head"><span class="ag-ic"><i class="ti ti-building-store"></i></span><div><h3 id="dlgTitle">${escH(a.name)}</h3><p class="sm">${role}${a.license ? ` · רישיון תיווך <span dir="ltr">${escH(a.license)}</span>` : ''}${a.person && a.person !== a.name ? ' · ' + escH(a.person) : ''}</p></div></div>
-${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
+${a.about ? `<p class="ag-about"${UC(true)}>${escH(a.about)}</p>` : ''}
 <h4>${homes.length + cars.length} מודעות</h4>
 <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
 ${cars.map(c => `<li><button data-open-car="${c.id}"><b class="num">${fmtPrice(c.price)}</b><span>${escH(c.make)} ${escH(c.model)} ${c.year} · ${escH(c.city || '')}</span></button></li>`).join('')}</ul>
@@ -6274,7 +6501,7 @@ function shareText(x, kind) {
 const url = `${siteUrl()}?${kind === 'car' ? 'car=uc' : 'l=u'}${x.id}&utm_source=social&utm_medium=post&utm_campaign=listing`;
 const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
 : `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ${fmtPrice(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
-return { url, text: `${t}\n\nכל הפרטים והתמונות:\n${url}` };
+return { url, text: `${t.split('\n').map(s => I18N.tr(s)).join('\n')}\n\n${I18N.tr('כל הפרטים והתמונות:')}\n${url}` };   // בשפת האתר (רחוב שמשתמש כתב נשאר כמו שהוא)
 }
 async function shareImage(x, kind, story) {
 const W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -6414,7 +6641,7 @@ async function renderBumpUI(root) {
 if (!Backend.user() || !Backend.bumpStatus) return;
 const [st, homes, cars] = await Promise.all([Backend.bumpStatus().catch(() => null), Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : []]);
 if (!st) return;
-const free = tsOf(st.free_until) > Date.now(), fmt = v => new Date(v).toLocaleDateString('he-IL');
+const free = tsOf(st.free_until) > Date.now(), fmt = v => new Date(v).toLocaleDateString(LOCALE);
 const msg = st.premium ? `<b>מנוי פעיל</b> עד ${fmt(st.premium_until)} — הקפצה כל ${BUMP_H} שעות, או הקפצה אוטומטית.`
 : free ? `<b>הקפצה בחינם</b> כל ${BUMP_H} שעות עד ${fmt(st.free_until)} (30 יום מההרשמה).`
 : st.credits > 0 ? `<b>חבילת הקפצות:</b> נשארו ${st.credits} הקפצות.`
@@ -6437,7 +6664,7 @@ ${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1
 async function statsDialog(kind, id) {
 let s; try { s = await Backend.listingStats(kind, id); } catch (e) { toast('לא הצלחנו לטעון את הנתונים'); return; }
 const t = s.totals || {}, days = s.days || {}, hours = s.hours || {};
-const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
+const dl = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); return [d.toLocaleDateString(LOCALE, { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }), +days[k] || 0]; });
 const hl = [...Array(24)].map((_, h) => [h, +hours[h] || 0]), maxD = Math.max(1, ...dl.map(x => x[1])), maxH = Math.max(1, ...hl.map(x => x[1]));
 const top = hl.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${String(x[0]).padStart(2, '0')}:00–${String((x[0] + 1) % 24).padStart(2, '0')}:00`);
 const bars = (list, max, cls) => `<div class="st-bars ${cls}">${list.map(([l, v]) => `<span title="${l}: ${v}"><i style="height:${Math.round(v / max * 100)}%"></i><small>${l}</small></span>`).join('')}</div>`;
@@ -6745,7 +6972,7 @@ return (LISTS.p[kind] = fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.
 if (kind === 'cities') {
 const big = new Set([...d.cities.filter(c => c.c).map(c => c.n), ...Object.keys(CITY_CENTER)]);   // עיר / מועצה מקומית קודם
 const names = new Set([...d.cities.map(c => c.n), ...Object.keys(CITY_CENTER)]);
-LISTS.cities = [...names].map(n => ({ v: n, k: normHe(n), big: big.has(n) }));
+LISTS.cities = [...names].map(n => ({ v: n, k: normHe(n), a: '', big: big.has(n) }));
 } else {
 LISTS.makers = d.makers.map(m => ({ v: m.he, sub: m.en && m.en !== m.he ? m.en : '', k: normHe(m.he + ' ' + m.en) }));
 }
@@ -6755,16 +6982,21 @@ LISTS.p[kind] = null;
 return kind === 'cities' ? Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) })) : CAR_MAKES.map(n => ({ v: n, k: normHe(n) }));
 }));
 }
+function itemAlt(it) {   // באנגלית/ערבית מוצאים גם לפי השם המתורגם — מחושב כשצריך, כי המילון יכול להגיע אחרי הרשימה
+if (it.a || LANG === 'he') return it.a || '';
+const t = I18N.get(it.v); return t ? (it.a = normHe(t)) : '';
+}
 function cityKnownName(v) {
 const k = normHe(v); if (!k) return null;
-const hit = (LISTS.cities || Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) }))).find(c => c.k === k);
+const hit = (LISTS.cities || Object.keys(CITY_CENTER).map(n => ({ v: n, k: normHe(n) }))).find(c => c.k === k || itemAlt(c) === k);
 return hit ? hit.v : null;
 }
 function acMatch(list, q, max = 8) {
 const k = normHe(q); if (!k) return [];
 const out = [];
 for (const it of list) {
-const r = it.k.startsWith(k) ? 0 : (' ' + it.k).includes(' ' + k) ? 1 : it.k.includes(k) ? 2 : -1;
+const rk = s => !s ? -1 : s.startsWith(k) ? 0 : (' ' + s).includes(' ' + k) ? 1 : s.includes(k) ? 2 : -1;
+const r0 = rk(it.k), r1 = rk(itemAlt(it)), r = r0 < 0 ? r1 : r1 < 0 ? r0 : Math.min(r0, r1);
 if (r >= 0) out.push([r, it]);
 }
 return out.sort((a, b) => a[0] - b[0] || (b[1].big ? 1 : 0) - (a[1].big ? 1 : 0) || a[1].v.length - b[1].v.length || a[1].v.localeCompare(b[1].v, 'he')).slice(0, max).map(x => x[1]);
@@ -6815,7 +7047,7 @@ if (m.length) { items = m; tailFrom = val.length - part.length; }
 } else items = normHe(q).length >= (inp.dataset.ac === 'comm' ? 0 : 1) ? acMatch(list, q) : [];
 if (inp.dataset.ac === 'comm' && !normHe(q)) items = list.slice(0, 8);
 if (!items.length || (items.length === 1 && items[0].v === val.slice(tailFrom))) { close(); return; }
-ul.innerHTML = items.map((it, i) => `<li id="${id}-${i}" role="option" aria-selected="false" data-i="${i}">${escH(it.v)}${it.sub ? `<small dir="ltr">${escH(it.sub)}</small>` : ''}</li>`).join('');
+ul.innerHTML = items.map((it, i) => `<li id="${id}-${i}" role="option" aria-selected="false" data-i="${i}">${escH(it.v)}${it.sub && it.sub !== (LANG === 'he' ? '' : I18N.get(it.v)) ? `<small dir="ltr">${escH(it.sub)}</small>` : ''}</li>`).join('');
 ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); cur = -1;
 };
 inp.addEventListener('input', show);
@@ -6938,7 +7170,7 @@ function viewsSvg(days) {
 const pts = [...Array(30)].map((_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5); return [d, +days[ilDay(d)] || 0]; });
 const W = 300, H = 110, P = 6, max = Math.max(1, ...pts.map(p => p[1])), x = i => W - P - i * (W - 2 * P) / 29, y = v => H - 18 - v / max * (H - 30);
 const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
-const lbl = i => pts[i][0].toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
+const lbl = i => pts[i][0].toLocaleDateString(LOCALE, { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
 return `<svg class="st-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="צפיות ב-30 הימים האחרונים, הכי הרבה ביום: ${max}">
 <line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}" class="st-ax"/>
 <path d="${line}L${x(29)},${H - 18}L${x(0)},${H - 18}Z" class="st-area"/><path d="${line}" class="st-line"/>
@@ -6960,7 +7192,7 @@ const REVIEW_ROLES = ['broker', 'developer', 'dealer'];
 const RV_MAX = 600;
 const RV_STATUS = { pending: 'ממתינה לאישור', approved: 'מפורסמת', rejected: 'נדחתה' };
 const ilMonth = t => ilDay(new Date(t)).slice(0, 7) + '-01';
-const monthTxt = m => { if (!m) return ''; const d = new Date(String(m).slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+const monthTxt = m => { if (!m) return ''; const d = new Date(String(m).slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? '' : d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 const starsWord = n => n === 1 ? 'כוכב אחד' : `${n} כוכבים`;
 function starsHTML(v, cls = '') {
 const h = Math.round((+v || 0) * 2) / 2;
@@ -7085,7 +7317,7 @@ if (!x || AG.a.role === 'admin') return '';
 if (me && me.is_agent) return '<p class="tc-note ag-own"><i class="ti ti-info-circle" aria-hidden="true"></i>זה דף העסק שלך. המלצות מתפרסמות אחרי בדיקה של NexIL. אם המלצה לא עומדת בכללים, אפשר לדווח עליה.</p>';
 if (AG.edit) return reviewFormHTML(mr);
 if (mr) return `<div class="rv-mine"><div class="rv-mine-h"><b>ההמלצה שלך</b><span class="st st-${escH(mr.status)}">${RV_STATUS[mr.status] || ''}</span></div>${starsHTML(mr.stars)}
-${mr.body ? `<p class="rv-body">${escH(mr.body)}</p>` : ''}${mr.status === 'rejected' && mr.reject_reason ? `<small class="tv-err">סיבה: ${escH(mr.reject_reason)}</small>` : ''}
+${mr.body ? `<p class="rv-body" translate="no" dir="auto">${escH(mr.body)}</p>` : ''}${mr.status === 'rejected' && mr.reject_reason ? `<small class="tv-err">סיבה: ${escH(mr.reject_reason)}</small>` : ''}
 <div class="offer-acts"><button type="button" class="btn btn-line sm" data-rv-edit><i class="ti ti-pencil"></i>עריכה</button><button type="button" class="btn btn-ghost sm" data-rv-del="${mr.id}"><i class="ti ti-trash"></i>מחיקה</button></div>
 <p class="tc-note">עריכה שולחת את ההמלצה שוב לבדיקה.</p></div>`;
 return `<button type="button" class="btn btn-primary" data-rv-start><i class="ti ti-star"></i>דירוג והמלצה</button>
@@ -7114,7 +7346,7 @@ const role = { broker: 'משרד תיווך', developer: 'יזם / קבלן', de
 const me = x && x.me, sales = (x && x.sales) || [], reviews = (x && x.reviews) || [], active = a.homes.length + a.cars.length;
 const html = `<div class="ag-page"><div class="ag-head"><span class="ag-ic"><i class="ti ti-building-store"></i></span><div><h3 id="dlgTitle">${escH(a.name)}</h3><p class="sm">${role}${a.license ? ` · רישיון תיווך <span dir="ltr">${escH(a.license)}</span>` : ''}${a.person && a.person !== a.name ? ' · ' + escH(a.person) : ''}</p></div></div>
 <ul class="ag-facts">${x && x.since ? `<li><i class="ti ti-calendar" aria-hidden="true"></i>פעילים ב-NexIL מאז ${monthTxt(x.since)}</li>` : ''}<li><i class="ti ti-home" aria-hidden="true"></i><b class="num">${nf.format(active)}</b> ${active === 1 ? 'מודעה פעילה' : 'מודעות פעילות'}</li>${x ? `<li><i class="ti ti-circle-check" aria-hidden="true"></i><b class="num">${nf.format(sales.length)}</b> נמכרו או הושכרו</li>` : ''}</ul>
-${a.about ? `<p class="ag-about">${escH(a.about)}</p>` : ''}
+${a.about ? `<p class="ag-about"${UC(true)}>${escH(a.about)}</p>` : ''}
 ${x && a.role !== 'admin' ? `<section class="ag-sec" aria-labelledby="agRateH"><h4 id="agRateH">דירוג</h4>${agRatingHTML(x.rating)}<div class="ag-cta" id="agCta">${agCtaHTML()}</div></section>` : ''}
 <section class="ag-sec" aria-labelledby="agListH"><h4 id="agListH">${cars.length && !homes.length ? 'רכבים למכירה' : 'נכסים למכירה ולהשכרה'}</h4>
 <ul class="ag-list">${homes.map(l => `<li><button data-open-listing="${l.id}"><b class="num">${money(l)}</b><span>${escH(l.street)}, ${escH(l.city)}${l.rooms ? ` · ${l.rooms} חד׳` : ''}</span></button></li>`).join('')}
@@ -7123,7 +7355,7 @@ ${!homes.length && !cars.length ? '<p class="tv-hint">כרגע אין מודעו
 ${x && (a.role !== 'dealer' || sales.length) ? `<section class="ag-sec" aria-labelledby="agSoldH"><h4 id="agSoldH">נכסים שנמכרו או הושכרו</h4><p class="tc-note">לפי המשרד. בלי כתובת ובלי מחיר.</p>
 ${sales.length ? `<ul class="ag-sold-list">${sales.map(s => `<li class="ag-sold">${saleInner(s)}</li>`).join('')}</ul>` : '<p class="tv-hint">עדיין לא סומנו נכסים שנמכרו או הושכרו.</p>'}</section>` : ''}
 ${x && a.role !== 'admin' && reviews.length ? `<section class="ag-sec" aria-labelledby="agRvH"><h4 id="agRvH">המלצות</h4>
-${reviews.length ? `<ul class="rv-list">${reviews.map(r => `<li class="rv-item">${starsHTML(r.stars)}${r.mine ? ' <span class="tag">ההמלצה שלך</span>' : ''}${r.body ? `<p class="rv-body">${escH(r.body)}</p>` : ''}
+${reviews.length ? `<ul class="rv-list">${reviews.map(r => `<li class="rv-item">${starsHTML(r.stars)}${r.mine ? ' <span class="tag">ההמלצה שלך</span>' : ''}${r.body ? `<p class="rv-body" translate="no" dir="auto">${escH(r.body)}</p>` : ''}
 <small class="rv-meta">${r.name ? `<b>${escH(r.name)}</b> · ` : ''}פנה/תה דרך NexIL · ${monthTxt(r.month)}</small>${me && me.is_agent ? (r.flagged ? '<small class="rv-meta"><i class="ti ti-flag" aria-hidden="true"></i> דיווחת על ההמלצה. היא תיבדק.</small>' : `<button type="button" class="tl rv-flag" data-rv-flag="${r.id}"><i class="ti ti-flag"></i>דיווח על ההמלצה</button>`) : ''}</li>`).join('')}</ul>` : '<p class="tv-hint">עדיין אין המלצות.</p>'}</section>` : ''}</div>`;
 const cur = dlg.open && $('.ag-page', dlgBody);
 if (cur) { const st = [dlg.scrollTop, dlgBody.scrollTop]; cur.outerHTML = html; dlg.scrollTop = st[0]; dlgBody.scrollTop = st[1]; }

@@ -16,7 +16,7 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js']
+JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent
@@ -58,6 +58,13 @@ for c in re.findall(r"city: '([^']+)'", src['app1.js']):
 assets = root / 'assets'; (assets / 'icons').mkdir(parents=True, exist_ok=True)
 (assets / 'app.css').write_text(css, encoding='utf8'); (assets / 'app.js').write_text(js, encoding='utf8')
 VER = hashlib.sha1((css + js + body).encode('utf8')).hexdigest()[:10]
+# חבילה 11: מילוני התרגום (i18n/en.json, i18n/ar.json) — גרסה משלהם, כדי שהדפדפן יטען מחדש רק כשהתרגום השתנה
+_i18n = ''.join((root / 'i18n' / f).read_text(encoding='utf8') for f in ('en.json', 'ar.json') if (root / 'i18n' / f).exists())
+I18N_VER = hashlib.sha1(_i18n.encode('utf8')).hexdigest()[:10]
+# דף בית לכל שפה (en.html, ar.html): כותרת, תיאור, lang/dir ו-hreflang אמיתיים — לגוגל ולתצוגה המקדימה בוואטסאפ/פייסבוק
+LANG_PAGES = {'he': 'index.html', 'en': 'en.html', 'ar': 'ar.html'}
+OG_LOC = {'he': 'he_IL', 'en': 'en_US', 'ar': 'ar_AR'}
+I18N_T = {l: json.loads((root / 'i18n' / f'{l}.json').read_text(encoding='utf8')).get('t', {}) for l in ('en', 'ar') if (root / 'i18n' / f'{l}.json').exists()}
 
 # ===== אייקונים (ציור פשוט של הלוגו, בלי ספריות חיצוניות) =====
 def png(path, w, h, color_at):
@@ -107,23 +114,26 @@ ORG = {"@type": "Organization", "name": "NexIL", "description": "פלטפורמ�
 SOCIAL = {k: v for k, v in json.loads((d / 'social.json').read_text(encoding='utf8')).items() if not k.startswith('_') and v}   # חבילה 3ג
 if SOCIAL: ORG['sameAs'] = list(SOCIAL.values())
 
-def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
+def page(path, title, desc, preset=None, noindex=False, ld_extra=None, lang='he'):
     url = SITE_URL + ('' if path == 'index.html' else path) if SITE_URL else ''
-    ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "NexIL", "inLanguage": "he", **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
+    ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "NexIL", "inLanguage": lang, **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
     e = lambda s: H.escape(s, quote=True)
     head = [
         f'<title>{e(title)}</title>', f'<meta name="description" content="{e(desc)}">',
         '<meta name="robots" content="noindex,follow">' if noindex else '',
         f'<link rel="canonical" href="{url}">' if url else '',
+        (''.join(f'<link rel="alternate" hreflang="{l}" href="{SITE_URL}{"" if p == "index.html" else p}">' for l, p in LANG_PAGES.items())
+         + f'<link rel="alternate" hreflang="x-default" href="{SITE_URL}">') if (url and path in LANG_PAGES.values()) else '',
         '<meta name="theme-color" content="#9B5470">',
         f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
-        '<meta property="og:type" content="website">', '<meta property="og:locale" content="he_IL">', '<meta property="og:site_name" content="NexIL">',
+        '<meta property="og:type" content="website">', f'<meta property="og:locale" content="{OG_LOC[lang]}">', '<meta property="og:site_name" content="NexIL">',
         f'<meta property="og:url" content="{url}">' if url else '',
         f'<meta property="og:image" content="{SITE_URL}assets/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if SITE_URL else '',
     ]
     preset_js = f'<script>window.NP_PAGE={json.dumps(preset, ensure_ascii=False)};</script>' if preset else ''
+    plang = '' if lang == 'he' else lang   # דף אנגלית/ערבית: השפה קבועה (ונשמרת כבחירה)
     return f'''<!doctype html>
-<html lang="he" dir="rtl">
+<html lang="{lang}" dir="{'ltr' if lang == 'en' else 'rtl'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -135,6 +145,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
 <!-- סיור תלת־ממדי (app10.js): Spark (MIT) ו-three.js 0.180. נטענים רק כשפותחים סיור כזה -->
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}}}</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script>/* חבילה 11: שפה — דף השפה (en.html / ar.html), אחרת ?lang=he|en|ar, אחרת מה שנשמר. בשפה שאינה עברית: כיוון, ומילון התרגום נטען מיד (הדף מוסתר עד שהוא מתורגם, לכל היותר 3 שניות) */(function(){{var d=document.documentElement,P='{plang}',q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=P||(q&&q[1]);try{{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}}catch(e){{}}if(l!=='en'&&l!=='ar')l='he';window.NP_LANG=l;if(l==='he')return;d.lang=l;d.dir=l==='en'?'ltr':'rtl';d.classList.add('i18n-wait');window.NP_I18N_P=fetch('i18n/'+l+'.json?v={I18N_VER}').then(function(r){{return r.ok?r.json():null}}).catch(function(){{return null}});setTimeout(function(){{d.classList.remove('i18n-wait')}},3000)}})();</script><style>html.i18n-wait body{{visibility:hidden}}</style>
 <script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 {preset_js}
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -151,7 +162,11 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None):
 </html>
 '''
 
-pages = {'index.html': page('index.html', 'NexIL | דירות למכירה ולהשכרה בכל הארץ', 'NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.')}
+HOME_T, HOME_D = 'NexIL | דירות למכירה ולהשכרה בכל הארץ', 'NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.'
+pages = {'index.html': page('index.html', HOME_T, HOME_D)}
+for _l, _t in I18N_T.items():
+    if HOME_T not in _t or HOME_D not in _t: print(f'אזהרה: אין תרגום {_l} לכותרת/לתיאור של דף הבית ({_l}.html בעברית)')
+    pages[LANG_PAGES[_l]] = page(LANG_PAGES[_l], _t.get(HOME_T, HOME_T), _t.get(HOME_D, HOME_D), lang=_l)
 city_links = [{'name': c, 'href': CITY_SLUGS[c] + '.html'} for c in cities]
 for c in cities:
     slug = CITY_SLUGS[c] + '.html'
@@ -159,7 +174,8 @@ for c in cities:
     # בזמן גרסת הדגמה: noindex — שגוגל לא יאנדקס מודעות לדוגמה כאילו הן אמיתיות
     pages[slug] = page(slug, f'דירות למכירה ולהשכרה ב{c} | NexIL', f'נכסים למכירה ולהשכרה ב{c}: חיפוש לפי מחיר, חדרים ושכונה, ניתוח מחיר ומחשבוני משכנתא ועלויות — במקום אחד.',
                        preset={'city': c, 'title': f'נכסים ב{c} | NexIL', 'cities': city_links}, noindex=DEMO, ld_extra=[crumbs])
-pages['index.html'] = pages['index.html'].replace('<script src="https://cdnjs', f'<script>window.NP_PAGE={json.dumps({"cities": city_links}, ensure_ascii=False)};</script>\n<script src="https://cdnjs', 1)
+for _p in LANG_PAGES.values():
+    if _p in pages: pages[_p] = pages[_p].replace('<script src="https://cdnjs', f'<script>window.NP_PAGE={json.dumps({"cities": city_links}, ensure_ascii=False)};</script>\n<script src="https://cdnjs', 1)
 for name, h in pages.items(): (root / name).write_text(h, encoding='utf8')
 
 # ===== אפליקציה: manifest ו-service worker =====
@@ -190,7 +206,7 @@ else:
 sm = root / 'sitemap.xml'
 if SITE_URL:
     today = datetime.date.today().isoformat()
-    urls = [SITE_URL] + ([] if DEMO else [SITE_URL + CITY_SLUGS[c] + '.html' for c in cities])
+    urls = [SITE_URL] + [SITE_URL + LANG_PAGES[l] for l in I18N_T] + ([] if DEMO else [SITE_URL + CITY_SLUGS[c] + '.html' for c in cities])
     sm.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf8')
 elif sm.exists(): sm.unlink()
 (root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | NexIL</title>
@@ -201,3 +217,14 @@ elif sm.exists(): sm.unlink()
 
 kb = lambda s: len(s.encode('utf8')) // 1024
 print(f'index.html {kb(pages["index.html"])}KB · app.js {kb(js)}KB · app.css {kb(css)}KB · {len(cities)} דפי עיר' + (' (noindex — גרסת הדגמה)' if DEMO else '') + ('' if SITE_URL else ' · אין SITE_URL: בלי sitemap'))
+
+# ===== חבילה 11: בדיקה שכל טקסט עברי באתר מתורגם (scripts/i18n_extract.py) =====
+try:
+    import importlib.util as _iu
+    _sp = _iu.spec_from_file_location('i18n_extract', root / 'scripts' / 'i18n_extract.py'); _im = _iu.module_from_spec(_sp); _sp.loader.exec_module(_im)
+    _keys = _im.collect()
+    for _l in ('en', 'ar'):
+        _r = _im.check(_keys, _l)
+        print(f'תרגום {_l}: ' + ('הכול מתורגם' if not (_r['missing'] or _r['bad']) else f'חסרות {len(_r["missing"])}, לא תקינות {len(_r["bad"])} — להריץ python scripts/i18n_extract.py'))
+except Exception as _e:
+    print('בדיקת התרגום לא רצה:', _e)

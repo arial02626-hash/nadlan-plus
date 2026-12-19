@@ -56,7 +56,7 @@ async function loadRates() {
   return ABX.rates;
 }
 const toILS = (cur, n) => ABX.rates && ABX.rates[cur] ? n * ABX.rates[cur] : null;
-const rateNote = () => ABX.rates ? `שער יציג ${new Date(ABX.rates.date).toLocaleDateString('he-IL')} (הבנק המרכזי האירופי). להמחשה — העסקה עצמה בשער של יום ההעברה.` : 'שער המטבע לא נטען כרגע.';
+const rateNote = () => ABX.rates ? `שער יציג ${new Date(ABX.rates.date).toLocaleDateString(LOCALE)} (הבנק המרכזי האירופי). להמחשה — העסקה עצמה בשער של יום ההעברה.` : 'שער המטבע לא נטען כרגע.';
 
 /* ----- לשוניות וכרטיס מדינה ----- */
 const abProjects = code => (typeof PRJ !== 'undefined' ? PRJ.list : []).filter(p => p.country && p.country !== 'IL' && (!code || p.country === code));
@@ -81,7 +81,7 @@ function renderAbHero() {
   const c = AB.find(x => x.code === ABX.country), x = AB_EXTRA[c.code] || {}, r = ABX.rates && ABX.rates[x.curc];
   const n = abProjects(c.code).length;
   host.innerHTML = `<div class="ab-hero">
-    <div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') + `</h2></div>
+    <div class="abh-top"><div><p class="eyebrow">${c.name} · ${c.where}</p><h2>${c.name}: ${LANG === 'he' ? `${c.goals.includes('yield') ? 'השקעה ' : ''}${c.goals.includes('holiday') ? 'ונופש ' : ''}${c.goals.includes('move') ? 'ומעבר לגור' : ''}`.replace(/ $/, '') : new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format([['yield', 'השקעה'], ['holiday', 'נופש'], ['move', 'מעבר לגור']].filter(([g]) => c.goals.includes(g)).map(([, t]) => LANG === 'en' ? I18N.tr(t).toLowerCase() : I18N.tr(t)))}` + `</h2></div>
       ${n ? `<a class="btn btn-primary" href="#abProjects"><i class="ti ti-building"></i>${n} פרויקטים</a>` : `<button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי על פרויקטים</button>`}</div>
     <div class="abh-kpis">
       ${DEMO_MODE ? `<div><b class="num">${c.cur}${c.budget[0]}K+</b><span>תקציב כניסה</span><small>המחשה</small></div>
@@ -90,7 +90,7 @@ function renderAbHero() {
       <div><b class="num">0%</b><span>מס רכישה בישראל</span><small>מס רכישה הישראלי לא חל על דירה בחו״ל. במדינה עצמה יש מסים ועלויות משלה.</small></div>
       <div><b class="num">${r ? '₪' + r.toFixed(2) : '—'}</b><span>1 ${x.curc} בשקלים</span><small>${ABX.rates ? 'שער יציג היום' : 'לא נטען'}</small></div>
     </div>
-    <p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
+    <p class="sm">שפה: ${x.lang || '—'} · רמת מורכבות: ${'●'.repeat(c.cx)}${'○'.repeat(3 - c.cx)}${DEMO_MODE ? ' · <span>הטווחים להמחשה בלבד ומשתנים לפי עיר, פרויקט ומועד.</span>' : ''} מסים במדינה ובישראל — רק מול עורך דין ורואה חשבון.</p></div>`;
 }
 
 /* ----- פרויקטים בחו״ל ----- */

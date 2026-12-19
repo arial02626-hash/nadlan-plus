@@ -2083,3 +2083,23 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .sold-opt input{accent-color:var(--brand);width:18px;height:18px;margin:0}
 @media (max-width:520px){.rv-sum{grid-template-columns:1fr}.rv-avg{justify-items:start}}
 @media (prefers-reduced-motion:reduce){.rv-star,.sold-opt{transition:none}}
+.pq-intro{color:var(--muted);margin:0 0 12px}
+.pq-form{min-width:0}
+.pq-fs{border:0;padding:0;margin:0;display:grid;gap:10px;min-width:0}
+.pq-fs legend{font-weight:800;color:var(--ink-h);margin-bottom:6px;padding:0}
+.pq-types .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:6px 10px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;line-height:1.4}
+.pq-types .chk:has(input:checked){border-color:var(--brand);background:var(--mint)}
+.pq-types .chk input{flex:none;margin:0;width:20px;height:20px;accent-color:var(--brand)}
+.pq-err{margin:0;color:var(--danger);font-weight:700;font-size:.88rem}
+.pq-err[hidden]{display:none}
+.pq-form input:focus-visible,.pq-form textarea:focus-visible,.pq-types .chk:has(input:focus-visible),.pq-link:focus-visible,.prj-quote-line .tl:focus-visible{outline:3px solid var(--brand-3);outline-offset:2px}
+.pq-form textarea{width:100%;min-width:0;padding:.55em .7em;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--white);resize:vertical}
+.pq-alt{margin:14px 0 0;text-align:center}
+.pq-link{min-height:44px;padding:0 14px;border:0;background:none;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.prj-quote-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:12px 0 0;color:var(--muted)}
+.prj-quote-line .tl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-weight:700;background:var(--sand);color:var(--ink-3);cursor:pointer}
+.page-head .btn-line[data-prj-quote]{margin-inline-start:8px}
+.ab-dev-cta>.ab-dev-btns{display:flex;flex-wrap:wrap;gap:8px}
+.ab-dev-btns .btn{min-height:44px}
+@media (max-width:520px){.pq-form .adv-2{grid-template-columns:1fr}.page-head .btn-line[data-prj-quote]{margin-inline-start:0;margin-top:8px}}
+@media (prefers-reduced-motion:reduce){.pq-types .chk,.pq-link{transition:none}}

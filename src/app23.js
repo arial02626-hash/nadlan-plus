@@ -69,7 +69,8 @@ function renderProjects() {
     PRJ.cur = null;
     root.innerHTML = `<div class="page-head"><p class="crumbs"><a href="#top">דף הבית</a><i class="ti ti-chevron-left"></i>פרויקטים חדשים</p>
         <h1>פרויקטים חדשים</h1><p class="lead">דירות חדשות מיזמים וקבלנים: מה פנוי, מה בהרשמה ומה נמכר — בטבלה אחת, עם השוואה בין דירות.</p>
-        <button type="button" class="btn btn-primary btn-lg" data-prj-publish><i class="ti ti-building-plus"></i>יזמים וקבלנים: פרסום פרויקט</button></div>
+        <button type="button" class="btn btn-primary btn-lg" data-prj-publish><i class="ti ti-building-plus"></i>יזמים וקבלנים: פרסום פרויקט</button>
+        <button type="button" class="btn btn-line btn-lg" data-prj-quote><i class="ti ti-speakerphone"></i>הצעת מחיר לפרסום</button></div>
       <div class="prj-grid">${PRJ.list.filter(p => !p.country || p.country === 'IL').slice().sort((a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0) || (a.sample ? 1 : 0) - (b.sample ? 1 : 0)).map(prjCardHTML).join('')}</div>`;
     return;
   }
@@ -200,6 +201,7 @@ async function renderMyProjects(root) {
         <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.status === 'rejected' && p.reject_reason ? `<small class="tv-err">סיבה: ${escH(p.reject_reason)}</small>` : ''}</div>
         <div class="acc-btns"><button class="tl" data-prj-units="${p.id}"><i class="ti ti-table"></i>דירות ומצב</button><button class="tl" data-prj-edit="${p.id}"><i class="ti ti-pencil"></i>פרטי הפרויקט</button>${p.status === 'approved' ? `<button class="tl" data-prj-view="p${p.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${p.status !== 'removed' ? `<button class="tl" data-prj-remove="${p.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : ''}</div></article>`; }).join('')}</div>`
       : '<p class="tv-hint">עוד אין פרויקטים. פותחים פרויקט, מוסיפים את הדירות, ומעדכנים מה פנוי ומה נמכר — הגולשים רואים את זה מיד.</p>'}
+    <p class="prj-quote-line">רוצים חשיפה גדולה יותר? <button type="button" class="tl" data-prj-quote>הצעת מחיר לפרסום</button></p>
     <div id="prjEditor"></div>`;
   const grid = $('.acc-grid', root); if (grid) grid.after(sec); else root.append(sec);
 }

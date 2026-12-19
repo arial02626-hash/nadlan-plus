@@ -54,7 +54,7 @@ const ADM_RENDER = {
   async leads() {
     const list = await Backend.leads();
     return list.length ? list.map(r => { const d = r.data || {}, rows = Object.entries(d).filter(([k]) => !['subject', '_handled', 'עמוד'].includes(k) && d[k] !== '');
-      return `<article class="adm-item${r.handled ? ' done' : ''}"><div class="adm-main"><b>${escH(r.type || d['סוג פנייה'] || 'פנייה')}</b><dl class="adm-dl">${rows.map(([k, v]) => `<dt>${escH(k)}</dt><dd>${k === 'email' ? `<a href="mailto:${escH(v)}" dir="ltr">${escH(v)}</a>` : escH(Array.isArray(v) ? v.join(', ') : v)}</dd>`).join('')}</dl></div>
+      return `<article class="adm-item${r.handled ? ' done' : ''}"><div class="adm-main"><b>${escH(TYPE_LABEL[r.type] || r.type || d['סוג פנייה'] || 'פנייה')}</b><dl class="adm-dl">${rows.map(([k, v]) => `<dt>${escH(k)}</dt><dd>${k === 'email' && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(String(v)) ? `<a href="mailto:${escH(v)}" dir="ltr">${escH(v)}</a>` : escH(Array.isArray(v) ? v.join(', ') : v)}</dd>`).join('')}</dl></div>
         <div class="adm-btns"><button class="btn btn-line" data-adm-lead="${r.id}:${r.handled ? 0 : 1}">${r.handled ? 'סימון כלא טופל' : '<i class="ti ti-check"></i>טופל'}</button></div></article>`; }).join('') : '<p class="adm-empty">עוד אין פניות.</p>';
   },
   async users() {

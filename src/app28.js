@@ -153,7 +153,7 @@ function renderAbProjects() {
       <div class="prj-grid">${list.map(abCardHTML).join('') || '<p class="empty">אין פרויקטים שמתאימים לסינון.</p>'}</div>
       <p class="sm">${rateNote()}</p>`
     : `<div class="acc-empty panel"><i class="ti ti-building-community"></i><p>עוד אין פרויקטים ב${c.name}. רוצים לשמוע כשיעלה פרויקט ראשון?</p><button type="button" class="btn btn-primary" data-ab-wait="${c.code}"><i class="ti ti-bell-plus"></i>עדכנו אותי</button></div>`}
-    <div class="ab-dev-cta"><div><b><i class="ti ti-building-plus"></i>יזם או משווק בחו״ל?</b><span>מפרסמים פרויקט עם טבלת דירות, מצב בזמן אמת ושליחה בוואטסאפ — כמו פרויקטים בישראל.</span></div><button type="button" class="btn btn-line" data-prj-publish-ab>פרסום פרויקט</button></div>`;
+    <div class="ab-dev-cta"><div><b><i class="ti ti-building-plus"></i>יזם או משווק בחו״ל?</b><span>מפרסמים פרויקט עם טבלת דירות, מצב בזמן אמת ושליחה בוואטסאפ — כמו פרויקטים בישראל.</span></div><div class="ab-dev-btns"><button type="button" class="btn btn-line" data-prj-publish-ab>פרסום פרויקט</button><button type="button" class="btn btn-line" data-prj-quote>הצעת מחיר לפרסום</button></div></div>`;
 }
 
 /* ----- השוואת מדינות (עד 3) ----- */

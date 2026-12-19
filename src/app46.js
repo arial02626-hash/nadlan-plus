@@ -25,6 +25,7 @@ const DOC_KEYS = ['terms', 'privacy', 'security', 'access'];
 function openFromAddress() {   // ?doc=privacy פותח את המסמך, ?open=contact את טופס יצירת הקשר
   const q = new URLSearchParams(location.search), doc = q.get('doc'), op = q.get('open');
   if (DOC_KEYS.includes(doc)) openDlg('legal', { k: doc });
+  else if (op === 'projectquote') setTimeout(() => { if (typeof openProjectQuote === 'function') openProjectQuote(); }, 300);
   else if (['contact', 'publish', 'alert'].includes(op)) setTimeout(() => (op === 'publish' ? startPublish() : openDlg(op)), 300);
 }
 

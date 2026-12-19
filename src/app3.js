@@ -30,7 +30,7 @@ const LEGAL = {
    CONFIG.formEndpoint ריק = מצב הדגמה (נשמר רק בדפדפן). אחרת: כתובת Formspree (https://formspree.io/f/xxxx) או רק המזהה.
    הגנה מספאם בלי reCAPTCHA: שדה מלכודת נסתר (_gotcha, ש-Formspree מסנן) + בדיקת זמן מילוי מינימלי. */
 const FORM_MIN_MS = 1500;
-const TYPE_LABEL = { register: 'הצטרפות', publish: 'פרסום נכס', waitlist: 'רשימת המתנה — חו״ל', developers: 'פרויקטים חדשים', foreclosure: 'כונס נכסים', pro: 'הצטרפות ל-Pro', contact: 'צור קשר', visit: 'קביעת ביקור', alert: 'התראות', tour3d: 'ביקוש לסיור תלת־ממדי', advertise: 'בקשת פרסום', car: 'פנייה על רכב', carloan: 'הצעת מימון לרכב', unit: 'התעניינות בדירה בפרויקט' };
+const TYPE_LABEL = { register: 'הצטרפות', publish: 'פרסום נכס', waitlist: 'רשימת המתנה — חו״ל', developers: 'פרויקטים חדשים', foreclosure: 'כונס נכסים', pro: 'הצטרפות ל-Pro', contact: 'צור קשר', visit: 'קביעת ביקור', alert: 'התראות', tour3d: 'ביקוש לסיור תלת־ממדי', advertise: 'בקשת פרסום', car: 'פנייה על רכב', carloan: 'הצעת מימון לרכב', unit: 'התעניינות בדירה בפרויקט', project_ad: 'בקשת הצעת מחיר לפרסום פרויקט' };
 function formUrl() {
   const v = String(CONFIG.formEndpoint || '').trim();
   if (/^[a-z0-9]{6,12}$/i.test(v)) return 'https://formspree.io/f/' + v;
@@ -40,13 +40,13 @@ async function submitLead(type, data, opened) {
   const { _gotcha, ...clean } = data;
   if (_gotcha || (opened && Date.now() - opened < FORM_MIN_MS)) return 'sent';   // נראה כמו בוט: "מצליחים" בשקט ולא שולחים
   // שמות שדות בעברית במייל שמגיע. email ו-subject נשארים באנגלית: Formspree משתמש בהם לכתובת התשובה ולנושא
-  const HE = { name: 'שם', phone: 'טלפון', msg: 'הודעה', what: 'מה מפרסמים', when: 'מתי נוח', listing: 'נכס', company: 'חברה', office: 'משרד', country: 'מדינה', consent: 'אישר תקנון ופרטיות', marketing: 'מסכים לקבל עדכונים', advertiser: 'מפרסם', field: 'תחום', slots: 'מקומות מבוקשים', cities: 'ערים', start: 'מתאריך', duration: 'משך', budget: 'תקציב חודשי', headline: 'כותרת המודעה', text: 'טקסט המודעה', cta: 'כפתור', url: 'קישור', disclaimer: 'אזהרת אשראי', car: 'רכב', price: 'מחיר', down: 'מקדמה', months: 'חודשים', rate: 'ריבית שנתית (%)', balloon: 'בלון (%)', project: 'פרויקט', unit: 'דירה' };
+  const HE = { name: 'שם', phone: 'טלפון', msg: 'הודעה', what: 'מה מפרסמים', when: 'מתי נוח', listing: 'נכס', company: 'חברה', office: 'משרד', country: 'מדינה', consent: 'אישר תקנון ופרטיות', marketing: 'מסכים לקבל עדכונים', advertiser: 'מפרסם', field: 'תחום', slots: 'מקומות מבוקשים', cities: 'ערים', start: 'מתאריך', duration: 'משך', budget: 'תקציב חודשי', headline: 'כותרת המודעה', text: 'טקסט המודעה', cta: 'כפתור', url: 'קישור', disclaimer: 'אזהרת אשראי', car: 'רכב', price: 'מחיר', down: 'מקדמה', months: 'חודשים', rate: 'ריבית שנתית (%)', balloon: 'בלון (%)', project: 'פרויקט', unit: 'דירה', pname: 'שם הפרויקט', city: 'עיר', units: 'מספר יחידות', adtype: 'סוג פרסום רצוי' };
   const rec = { subject: 'NexIL — ' + (TYPE_LABEL[type] || type), 'סוג פנייה': TYPE_LABEL[type] || type };
   for (const [k, v] of Object.entries(clean)) rec[HE[k] || k] = v === 'on' ? 'כן' : v;
   rec['נשלח'] = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' }); rec['עמוד'] = location.origin + location.pathname + location.hash;
   const url = formUrl();
   if (typeof Backend !== 'undefined' && backendLive()) {   // עם שרת: כל פנייה נשמרת במסד ומופיעה בניהול → פניות
-    try { await Backend.addLead(type, rec); if (!url) return 'sent'; } catch (e) { if (!url) return 'error'; }
+    try { await Backend.addLead(type, rec); if (!url) return 'sent'; } catch (e) { if (!url) return navigator.onLine === false ? 'offline' : 'error'; }
   }
   if (url) {
     if (navigator.onLine === false) return 'offline';

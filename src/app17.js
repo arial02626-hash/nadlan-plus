@@ -327,7 +327,7 @@ const Live = {
   async deleteAd(id) { const { error } = await this.sb.from('ads').delete().eq('id', id); if (error) throw error; },
   async leads() { const { data, error } = await this.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(300); if (error) throw error; return data; },
   async markLead(id, handled) { const { error } = await this.sb.from('leads').update({ handled }).eq('id', id); if (error) throw error; },
-  async addLead(type, data) { await this.sb.from('leads').insert({ type, data }); },
+  async addLead(type, data) { const { error } = await this.sb.from('leads').insert({ type, data }); if (error) throw error; },   // שגיאה = לא נשמר: הטופס מציג שגיאה ושומר את מה שהוקלד
   async users() { const { data, error } = await this.sb.from('profiles').select('*, subscription:subscriptions(*), fc:fc_subscriptions(*)').order('created_at', { ascending: false }); if (error) throw error; return data.map(u => ({ ...u, subscription: Array.isArray(u.subscription) ? u.subscription[0] || null : u.subscription, fc: Array.isArray(u.fc) ? u.fc[0] || null : u.fc })); },
   async myFc() { if (!this.session) return null; const { data, error } = await this.sb.from('fc_subscriptions').select('*').eq('user_id', this.session.user.id).maybeSingle(); if (error) throw error; return data; },
   async startFcTrial() { const { error } = await this.sb.rpc('start_fc_trial'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },

@@ -460,5 +460,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-19",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא נמצא חומר ישראלי עדכני על משרדים/לוגיסטיקה; התוצאות היו תחזיות גלובליות בלבד."
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: נתוני משכנתאות נובמבר 2026 (9.96 מיליארד ₪) נמצאו רק במקור אחד שנקרא בפועל (נדלן סנטר); funder חסם גישה וקובץ בנק ישראל לא נגיש — אין מקור שני או רשמי, לכן לא מ"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: לא נמצא חומר עדכני ומהימן שנקרא בפועל על פינוי-בינוי/תחילות בנייה (החיפוש החזיר רק נתוני מחצית ראשונה 2026 בלי קריאת מקור)."
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: לא נמצא נתון שכר דירה לנובמבר 2026 ממקור שנקרא בפועל; הדיווחים שנמצאו לא מתוארכים."
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

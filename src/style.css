@@ -286,6 +286,7 @@ html.js .reveal.d1{transition-delay:.08s}html.js .reveal.d2{transition-delay:.16
 .mode-chips{display:flex;gap:6px;background:var(--sand);padding:4px;border-radius:999px}
 .mode-chips button{padding:.5em 1.2em;border-radius:999px;font-weight:700;font-size:.9rem;color:var(--muted);transition:.25s}
 .mode-chips button[aria-pressed=true]{background:#fff;color:var(--brand);box-shadow:0 4px 12px -6px rgb(var(--ink-rgb) / .4)}
+@media (max-width:400px){.mode-chips{max-width:100%;overflow-x:auto;scrollbar-width:none}.mode-chips::-webkit-scrollbar{display:none}.mode-chips button{padding:.5em .85em;white-space:nowrap}}   /* בטלפון צר (360px ומטה) הכפתורים חרגו מהמסך והדף נגלל לצד */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
 .card{background:#fff;border-radius:24px;overflow:hidden;border:1px solid var(--line);transition:transform .4s var(--ease),box-shadow .4s,border-color .3s;display:flex;flex-direction:column;position:relative}
 .card:hover,.card.hl-on{transform:translateY(-6px);box-shadow:var(--shadow);border-color:var(--mint-3)}
@@ -700,13 +701,14 @@ h2{font-size:clamp(1.9rem,3.4vw,2.8rem);line-height:1.15}
 @media (max-width:720px){
   .post:not(:first-child){flex-direction:column}.post:not(:first-child) .art{width:100%;aspect-ratio:16/8}
   .val{padding:16px}.val+.val::before{display:none}
-  .mbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;inset-inline:0;bottom:0;z-index:66;background:rgb(255 255 255 / .95);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .mbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;inset-inline:0;bottom:0;z-index:66;background:rgb(255 255 255 / .95);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .mbar a,.mbar button{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:.72rem;font-weight:700;color:var(--ink-3)}
   .mbar i{font-size:1.4rem;color:var(--brand)}
   .mbar .fav-count{top:0;inset-inline-end:calc(50% - 24px)}
-  body{padding-bottom:70px}
-  .cmp-tray{bottom:78px;flex-wrap:wrap}.toast{bottom:84px}
-  body:has(.cmp-tray:not([hidden])) .toast{bottom:204px}
+  :root{--mbar-h:calc(68px + env(safe-area-inset-bottom))}   /* הגובה האמיתי נמדד ב-app44 */
+  footer{padding-bottom:calc(28px + var(--mbar-h))}   /* הפוטר הכהה ממשיך מתחת לסרגל — בלי פס בהיר כשהסרגל מוסתר */
+  .cmp-tray{bottom:calc(var(--mbar-h) + 8px);flex-wrap:wrap}
+  body:has(.cmp-tray:not([hidden])) .toast{bottom:calc(var(--mbar-h) + 134px)}
   .toolbar{margin-top:0}
 }
 @media (prefers-reduced-motion:reduce){.progress{transition:none}.card::after{display:none}}
@@ -721,7 +723,7 @@ h2{font-size:clamp(1.9rem,3.4vw,2.8rem);line-height:1.15}
 
 .dlg>.x+h3{margin-top:34px}
 .toast{bottom:96px}
-@media (max-width:720px){.toast{bottom:84px}}
+@media (max-width:720px){.toast{bottom:calc(var(--mbar-h) + 16px)}}   /* מעל התפריט התחתון (כולל אזור הבית באייפון) */
 
 
 /* =====================================================================
@@ -925,8 +927,8 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 
 @media (max-width:1100px){.cost-grid{grid-template-columns:1fr;gap:22px}}
 @media (max-width:720px){
-  .a11y{bottom:80px}
-  body:has(.cmp-tray:not([hidden])) .a11y{bottom:204px}
+  .a11y{bottom:calc(var(--mbar-h) + 12px)}
+  body:has(.cmp-tray:not([hidden])) .a11y{bottom:calc(var(--mbar-h) + 134px)}
   .cat-tabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
   .ct{flex:none}
   .opt{flex-wrap:wrap}
@@ -1475,7 +1477,6 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 .reels-off{text-align:center;display:grid;justify-items:center;gap:14px;padding:70px 0}
 .reels-off .ro-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:2.2rem}
 .reels-off .install-btn[hidden]{display:inline-flex}
-.is-app .mbar{grid-template-columns:repeat(5,1fr)}
 .nav-reels i{margin-inline-end:4px;color:var(--brand)}
 html.reels-on,html.reels-on body{overflow:hidden}
 html.reels-on .site-header,html.reels-on .mbar,html.reels-on footer,html.reels-on .demo-bar{visibility:hidden}
@@ -1976,11 +1977,12 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .fav,.shr,.cmp,.mic,.car-shr,.shr-row{width:44px!important;height:44px!important;min-width:44px}
 .link-btn,.adv-toggle{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px}
 @media (min-width:760px){.ld-dock .btn{flex:0 1 220px}.ld-dock .btn.ic{flex:0 0 46px}}
-/* ---------- חבילה 3ב: התפריט התחתון נעלם בגלילה למטה (app44) ---------- */
+/* ---------- התפריט התחתון בטלפון: נעלם בגלילה למטה וחוזר בגלילה למעלה, כמו בפייסבוק ואינסטגרם (חבילה 3ב, תוקן 20.12.2026); מוסתר גם כשהמקלדת פתוחה (app44) ---------- */
 @media (max-width:720px){
   .mbar,.a11y,.cmp-tray{transition:transform .2s ease}
-  .mb-hide .mbar{transform:translateY(105%)}
-  .mb-hide .a11y,.mb-hide .cmp-tray{transform:translateY(64px)}
+  .mb-hide .mbar,.mb-typing .mbar{transform:translateY(105%)}
+  .mb-hide .a11y,.mb-hide .cmp-tray{transform:translateY(calc(var(--mbar-h) - env(safe-area-inset-bottom, 0px)))}   /* יורדים עם הסרגל, אבל לא לאזור הבית של אייפון */
+  body:has(#nav.open) .mbar{visibility:hidden}   /* התפריט ☰ פתוח (מסך מלא) — הסרגל לא מכסה את הקישורים האחרונים */
 }
 @media (max-width:720px) and (prefers-reduced-motion:reduce){.mbar,.a11y,.cmp-tray{transition:none}}
 /* ---------- חבילה 3ב: חלון פרסום צף עם שלבים (app45) ---------- */
@@ -2288,6 +2290,7 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
 .lang-list a:hover,.lang-list a:focus-visible{background:var(--mint);color:var(--brand)}
 .lang-list a[aria-current]{color:var(--brand);font-weight:800}
 .lang-list a[aria-current]::after{content:"\2713";margin-inline-start:auto}
+.lang-list.flip{inset-inline-end:auto;inset-inline-start:0}   /* נפתח לצד שיש בו מקום (app0 initLangSwitch) — בטלפון בעברית/ערבית נחתך מימין */
 @media (max-width:359px){.lang-btn span{display:none}}
 /* אלמנטים שממורכזים עם inset-inline-start:50% — ב-LTR ההזזה הפוכה */
 [dir=ltr] .holo-glow,[dir=ltr] .plan.best .tag-best{transform:translateX(-50%)}
@@ -2310,7 +2313,7 @@ html:not(.no-demo) [data-nodemo]{display:none!important}
   [dir=rtl]:not([lang=he]) .hdr-actions .burger{order:-1}
   [dir=rtl]:not([lang=he]) .hdr .logo{margin-inline-start:auto}
 }
-@media (min-width:1381px) and (max-width:1600px){html:not([lang=he]) .nav{margin-inline-start:6px}html:not([lang=he]) .nav a{padding:.5em .45em;font-size:.86rem}}
+@media (min-width:1381px) and (max-width:1600px){html:not([lang=he]) .nav{margin-inline-start:6px}html:not([lang=he]) .nav a{padding:.5em .36em;font-size:.82rem}}   /* 20.12.2026: היה .45em/.86rem — ב-1440 הכותרת חרגה (ערבית 8px, אנגלית במסך מגע 26px) */
 /* חיצים לפי כיוון הקריאה: "חזרה", "הבא", פירורי לחם */
 [dir=ltr] .ti-arrow-left,[dir=ltr] .ti-arrow-right,[dir=ltr] .ti-chevron-left,[dir=ltr] .ti-chevron-right{display:inline-block;transform:scaleX(-1)}
 /* ההצללה על תמונת הפתיחה בצד של הטקסט */

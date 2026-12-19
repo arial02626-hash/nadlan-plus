@@ -209,7 +209,12 @@ function initLangSwitch() {
   const cur = document.getElementById('langCur'); if (cur) cur.textContent = { he: 'עב', en: 'EN', ar: 'عر' }[LANG];
   list.querySelectorAll('[data-lang]').forEach(a => { if (a.dataset.lang === LANG) a.setAttribute('aria-current', 'true'); });
   const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  btn.addEventListener('click', e => { e.stopPropagation(); const open = list.hidden; list.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) (list.querySelector('[aria-current]') || list.querySelector('a')).focus(); });
+  const place = () => {   // אם אין מקום בצד הרגיל (בטלפון הכפתור קרוב לקצה) — נפתח לצד השני
+    list.classList.remove('flip');
+    const b = btn.getBoundingClientRect(), w = list.offsetWidth, vw = document.documentElement.clientWidth;
+    list.classList.toggle('flip', getComputedStyle(list).direction === 'rtl' ? b.left + w > vw - 8 : b.right - w < 8);
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); const open = list.hidden; list.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) place(); if (open) (list.querySelector('[aria-current]') || list.querySelector('a')).focus(); });
   document.addEventListener('click', e => { if (!list.hidden && !e.target.closest('#langSw')) close(); });
   list.addEventListener('keydown', e => {
     const as = [...list.querySelectorAll('a')], i = as.indexOf(document.activeElement);

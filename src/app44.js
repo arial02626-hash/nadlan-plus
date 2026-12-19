@@ -9,22 +9,26 @@
   if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });
   window.addEventListener('resize', setH);   // סיבוב המסך משנה את אזור הבית (ריפוד) — לא תמיד מדווח ב-ResizeObserver
   setH();
-  // גלילה: למטה (30px) → מסתתר; למעלה (6px) → חוזר מיד
-  const hide = h => body.classList.toggle('mb-hide', h);
-  let lastY = Math.max(0, window.scrollY), run = 0, ticking = false;
+  // גלילה, כמו בפייסבוק: 30px למטה מהנקודה הכי גבוהה מאז שהסרגל הופיע → מסתתר; 6px למעלה מהנקודה הכי נמוכה מאז שהוסתר → חוזר.
+  // משווים לנקודת ייחוס ולא סוכמים צעדים, כך שתזוזות קטנות הפוכות (רעד של האצבע, תמונה שנטענת מעל) לא מאפסות.
+  // קפיצה של יותר מ-300px בבת אחת (שחזור המיקום בפתיחה, קישור פנימי) לא משנה את המצב.
+  let hidden = false, last = Math.max(0, window.scrollY), ref = last, ticking = false;
+  const hide = h => { hidden = h; body.classList.toggle('mb-hide', h); };
+  const show = () => { last = ref = Math.max(0, window.scrollY); hide(false); };
   const onScroll = () => {
     ticking = false;
     const max = Math.max(0, root.scrollHeight - window.innerHeight);
-    const y = Math.min(Math.max(window.scrollY, 0), max), d = y - lastY;   // בלי קפיצת הגומי של אייפון מעבר לקצוות
-    lastY = y;
-    if (y < 60 || y > max - 4) { run = 0; hide(false); return; }          // בראש העמוד ובסופו — מוצג
-    if (!d) return;                                                        // פריים בלי תנועה — לא מאפסים
-    run = (d > 0) === (run > 0) ? run + d : d;                             // צוברים תנועה באותו כיוון
-    if (run > 30) hide(true); else if (run < -6) hide(false);
+    const y = Math.min(Math.max(window.scrollY, 0), max), jump = Math.abs(y - last) > 300;   // בלי קפיצת הגומי של אייפון מעבר לקצוות
+    last = y;
+    if (y < 60 || y > max - 4) { ref = y; if (hidden) hide(false); return; }   // בראש העמוד ובסופו — מוצג
+    if (jump) { ref = y; return; }
+    if (hidden) { if (y > ref) ref = y; else if (ref - y > 6) { ref = y; hide(false); } }
+    else if (y < ref) ref = y;
+    else if (y - ref > 30) { ref = y; hide(true); }
   };
   window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  window.addEventListener('hashchange', () => { run = 0; hide(false); });
-  document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.mbar')) hide(false); });   // ניווט במקלדת
+  window.addEventListener('hashchange', show);
+  document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.mbar')) show(); });   // ניווט במקלדת
   if (!vv) return;
   const TEXT = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]):not([type=image]),textarea,[contenteditable]:not([contenteditable=false])';
   // המקלדת פתוחה = המסך הנראה קטן ב-150px+ מהגובה הרגיל. הגובה הרגיל נמדד כשלא מקלידים, כי בדפדפנים
@@ -53,4 +57,38 @@
   document.addEventListener('click', e => { if (!box.contains(e.target) || e.target.closest('.nav-more-list a, .nav-more-list button')) set(false); });
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) { set(false); btn.focus(); } });
   box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) set(false); });
+})();
+
+/* ===== 20.12.2026: הכותרת תמיד נכנסת בשורה אחת (style.css: nav-tight / nav-fold במחשב, hdr-s0 / s1 / s2 בטלפון — מצטברים) =====
+   בודקים בלי הצמצום ומחליטים באותו פריים (ResizeObserver רץ לפני הציור), כך שלא רואים קפיצה.
+   כשתפריט ☰ פתוח או נסגר לא נוגעים בו — בודקים שוב רק אחרי שאנימציית הסגירה נגמרה (מהסקירה: אחרת הסגירה קפצה בלי אנימציה). */
+(() => {
+  const hdr = $('.hdr'), nav = $('#nav'); if (!hdr || !nav || !window.ResizeObserver) return;
+  const root = document.documentElement, small = matchMedia('(max-width:1180px)');
+  const PH = ['hdr-s0', 'hdr-s1', 'hdr-s2'];
+  let pending = false, closing = 0;
+  const over = () => {
+    const r = hdr.getBoundingClientRect();
+    return [...hdr.children].some(e => { if (getComputedStyle(e).position === 'fixed') return false; const b = e.getBoundingClientRect(); return b.width > 0 && (b.left < r.left - 1 || b.right > r.right + 1); });
+  };
+  const step = (a, b) => { if (over()) { root.classList.add(a); if (over()) root.classList.replace(a, b); } };
+  const fit = () => {
+    if (nav.classList.contains('open') || closing) { pending = true; return; }
+    pending = false;
+    if (small.matches) {                                            // ☰ כבר מה-CSS; רק כפתורי הכותרת מצטמצמים
+      root.classList.remove('nav-tight', 'nav-fold', ...PH);
+      for (const c of PH) { if (!over()) break; root.classList.add(c); }
+      return;
+    }
+    root.classList.remove(...PH);
+    nav.style.transition = 'none';                                  // בלי אנימציית התפריט בזמן ההחלפה
+    root.classList.remove('nav-tight', 'nav-fold'); step('nav-tight', 'nav-fold');
+    void nav.offsetWidth; nav.style.transition = '';
+  };
+  const ro = new ResizeObserver(fit);
+  [hdr, nav, $('.hdr-actions', hdr), $('.logo', hdr)].forEach(e => e && ro.observe(e));
+  new MutationObserver(() => {
+    if (nav.classList.contains('open')) return;
+    clearTimeout(closing); closing = setTimeout(() => { closing = 0; if (pending) fit(); }, 450);
+  }).observe(nav, { attributes: true, attributeFilter: ['class'] });
 })();

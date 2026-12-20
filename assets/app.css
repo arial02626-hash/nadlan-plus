@@ -1361,7 +1361,8 @@ dialog#dlg::backdrop{display:none}
 .reels-off{text-align:center;display:grid;justify-items:center;gap:14px;padding:70px 0}
 .reels-off .ro-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:2.2rem}
 .reels-off .install-btn[hidden]{display:inline-flex}
-.nav-reels i{margin-inline-end:4px;color:var(--brand)}
+.nav-reels{display:inline-flex;align-items:center;gap:4px}
+.nav-reels i{color:var(--brand)}
 .nav-acc{display:none}
 @media (min-width:721px){html:not(.is-app) .nav-reels{display:none}}
 html.reels-on,html.reels-on body{overflow:hidden}

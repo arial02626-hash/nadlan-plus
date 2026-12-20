@@ -491,5 +491,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-20",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא נמצא חומר עדכני ומהימן על נדל\"ן מסחרי מהשבוע האחרון; רוב המקורות מ-2022–2023."
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: לא נמצאה חקיקה נדל\"נית חדשה שאושרה בימים האחרונים ואפשר לאמת במקור רשמי."
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: לא נמצאו נתונים חדשים ומהימנים על דירות חדשות מהימים האחרונים; הנתונים שנמצאו ישנים או לא מאומתים מול מקור רשמי."
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: נתוני שכר הדירה נמצאו רק בעיתונות (וואלה, ice) בלי דוח הלמ\"ס המקורי; אין אימות רשמי, ושני הפרסומים מציגים אחוזים שונים."
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

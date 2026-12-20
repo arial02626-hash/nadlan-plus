@@ -4,9 +4,9 @@
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = 'd6885c009e';
+const VERSION = 'c544346d2c';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=d6885c009e", "assets/app.js?v=d6885c009e", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=c544346d2c", "assets/app.js?v=c544346d2c", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {
@@ -22,7 +22,10 @@ async function trim(cacheName, max) {
 }
 async function networkFirst(req, fallbackUrl) {
   try {
-    const res = await fetch(req);
+    // דפי האתר: תמיד בודקים מול השרת (עם ETag, אז בלי הורדה אם לא השתנה). בלי זה GitHub Pages מאפשר לדפדפן לתת עד 10 דקות דף ישן.
+    let net = req;
+    if (req.mode === 'navigate') { try { net = new Request(req, { cache: 'no-cache' }); } catch (e) { /* דפדפן ישן — כמו קודם */ } }
+    const res = await fetch(net);
     if (res.ok) { const c = await caches.open(RUNTIME); c.put(req, res.clone()); }
     return res;
   } catch (err) {
@@ -54,6 +57,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+    if (url.pathname.endsWith('/version.json')) return;   // בדיקת העדכון: רק מהרשת, בלי לשמור עותק
     if (url.pathname.includes('/i18n/')) { e.respondWith(i18nFirst(req)); return; }   // חבילה 11: מילון התרגום
     if (url.pathname.endsWith('.json')) { e.respondWith(networkFirst(req)); return; }   // כתבות: תמיד עדכני כשיש רשת
     e.respondWith(staleWhileRevalidate(req)); return;

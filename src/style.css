@@ -914,6 +914,7 @@ fieldset.chk input:checked+span{color:var(--muted);text-decoration:line-through}
 .a11y-fab{width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;font-size:1.45rem;color:var(--blue)}
 .a11y-list{display:none;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:var(--shadow-lg);min-width:190px}
 .a11y.open .a11y-list{display:flex}
+.a11y-ver{display:block;padding:4px 12px 0;font-size:.7rem;color:var(--muted);direction:ltr;text-align:center}   /* מספר הגרסה — לבדוק שהאפליקציה בטלפון התעדכנה */
 .a11y-list button,.a11y-list a{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;font-weight:600;font-size:.9rem;width:100%;text-align:start}
 .a11y-list button:hover,.a11y-list a:hover{background:var(--paper)}
 .a11y-list button[aria-pressed=true]{background:var(--mint);color:var(--brand)}

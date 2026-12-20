@@ -190,6 +190,7 @@ manifest = {
 }
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf8')
 precache = ['./', 'index.html', f'assets/app.css?v={VER}', f'assets/app.js?v={VER}', 'manifest.webmanifest', 'assets/icons/icon-192.png']
+(root / 'version.json').write_text(json.dumps({'v': VER}), encoding='utf8')   # 20.12.2026: לבדיקת העדכון האוטומטי (app14)
 (root / 'sw.js').write_text((d / 'sw.template.js').read_text(encoding='utf8').replace('__VERSION__', VER).replace('__PRECACHE__', json.dumps(precache)), encoding='utf8')
 
 # ===== חבילה 6: לוח מנהל (admin.html, noindex, בלי קישור בתפריט) =====

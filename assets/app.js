@@ -1242,7 +1242,7 @@ const A11Y = [['big', 'ti-letter-case', 'הגדלת טקסט'], ['bigger', 'ti-z
 function initA11y() {
 let st = {}; try { st = JSON.parse(localStorage.getItem('nadlanplus_a11y') || '{}'); } catch (e) { /* ברירת מחדל */ }
 const root = document.documentElement, box = document.createElement('div'); box.className = 'a11y'; box.id = 'a11y';
-box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a></div>`;
+box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a>${npVer() ? `<span class="a11y-ver" translate="no">v ${npVer().slice(0, 7)}</span>` : ''}</div>`;
 document.body.appendChild(box);
 function apply() {
 A11Y.forEach(([k]) => { root.classList.toggle('a11y-' + k, !!st[k]); const b = $(`[data-a11y="${k}"]`, box); if (b) b.setAttribute('aria-pressed', String(!!st[k])); });
@@ -2977,11 +2977,35 @@ foot.insertAdjacentHTML('beforebegin', `<nav class="foot-cities" aria-label="נ�
 let installEvt = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function npVer() { const s = document.querySelector('script[src*="app.js?v="]'); return s ? (s.getAttribute('src').split('v=')[1] || '').slice(0, 10) : ''; }
+function npBusy() {
+const a = document.activeElement;
+return !!(document.querySelector('dialog[open], #nav.open, .a11y.open, .nav-more.open, html.reels-on') || (a && a !== document.body && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]),textarea,select,[contenteditable]:not([contenteditable=false])')));
+}
+async function npCheckUpdate() {
+const cur = npVer(); if (!cur || !navigator.onLine) return;
+try {
+const r = await fetch('version.json', { cache: 'no-store' }); if (!r.ok) return;
+const v = String((await r.json()).v || ''); if (!/^[0-9a-f]{10}$/.test(v) || v === cur) return;
+const k = 'np_upd_' + v, t = +sessionStorage.getItem(k) || 0;
+if (Date.now() - t < 120000 || npBusy()) return;   // ניסינו לא מזמן, או שהמשתמש באמצע משהו — בפעם הבאה
+sessionStorage.setItem(k, String(Date.now())); location.reload();
+} catch (e) { /* בלי רשת או בלי sessionStorage — נשארים בגרסה הנוכחית */ }
+}
+function initAutoUpdate() {
+let hiddenAt = 0;
+addEventListener('load', () => setTimeout(npCheckUpdate, 1500));
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+if (hiddenAt && Date.now() - hiddenAt > 15000) npCheckUpdate();
+});
+}
 function installButtons(show) { $$('[data-install]').forEach(b => { b.hidden = !show; }); }
 function initPWA() {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
 addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker לא נרשם', e)));
 }
+initAutoUpdate();
 const btn = '<button type="button" class="install-btn" data-install hidden><i class="ti ti-device-mobile-down"></i>התקנת האפליקציה</button>';
 const nav = $('#navMoreList') || $('#nav'); if (nav) nav.insertAdjacentHTML('beforeend', btn);   // בתפריט "עוד" (חבילה 3ג)
 const foot = $('.foot-bottom'); if (foot) foot.insertAdjacentHTML('afterbegin', btn);

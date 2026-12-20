@@ -171,7 +171,7 @@ const A11Y = [['big', 'ti-letter-case', 'הגדלת טקסט'], ['bigger', 'ti-z
 function initA11y() {
   let st = {}; try { st = JSON.parse(localStorage.getItem('nadlanplus_a11y') || '{}'); } catch (e) { /* ברירת מחדל */ }
   const root = document.documentElement, box = document.createElement('div'); box.className = 'a11y'; box.id = 'a11y';
-  box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a></div>`;
+  box.innerHTML = `<button type="button" class="a11y-fab" aria-expanded="false" aria-controls="a11yList" aria-label="תפריט נגישות"><i class="ti ti-accessible"></i></button><div class="a11y-list" id="a11yList" role="group" aria-label="התאמות נגישות">${A11Y.map(([k, i, t]) => `<button type="button" data-a11y="${k}" aria-pressed="false"><i class="ti ${i}"></i>${t}</button>`).join('')}<button type="button" data-a11y="reset"><i class="ti ti-refresh"></i>איפוס</button><a href="?doc=access" data-legal="access">הצהרת נגישות</a>${npVer() ? `<span class="a11y-ver" translate="no">v ${npVer().slice(0, 7)}</span>` : ''}</div>`;
   document.body.appendChild(box);
   function apply() {
     A11Y.forEach(([k]) => { root.classList.toggle('a11y-' + k, !!st[k]); const b = $(`[data-a11y="${k}"]`, box); if (b) b.setAttribute('aria-pressed', String(!!st[k])); });

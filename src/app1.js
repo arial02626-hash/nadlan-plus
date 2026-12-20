@@ -310,7 +310,12 @@ function initSearch() {
   });
   box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
   document.addEventListener('click', e => { if (!e.target.closest('.field')) hide(); });
-  $('#searchForm').addEventListener('submit', e => { e.preventDefault(); hide(); runSearch(); });
+  $('#searchForm').addEventListener('submit', e => {
+    e.preventDefault(); hide();
+    // בטלפון: סוגרים את המקלדת כדי שיראו את התוצאות (וגם הסרגל התחתון חוזר — 20.12.2026)
+    if (matchMedia('(max-width:720px)').matches && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    runSearch();
+  });
 
   const pop = $('#popular');
   ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });

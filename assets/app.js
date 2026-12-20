@@ -499,7 +499,11 @@ else if (e.key === 'Escape') hide();
 });
 box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
 document.addEventListener('click', e => { if (!e.target.closest('.field')) hide(); });
-$('#searchForm').addEventListener('submit', e => { e.preventDefault(); hide(); runSearch(); });
+$('#searchForm').addEventListener('submit', e => {
+e.preventDefault(); hide();
+if (matchMedia('(max-width:720px)').matches && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+runSearch();
+});
 const pop = $('#popular');
 ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
 syncRanges(); fillKindSel();
@@ -6731,16 +6735,17 @@ const setH = () => { const h = bar.offsetHeight; if (h) root.style.setProperty('
 if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });
 window.addEventListener('resize', setH);   // סיבוב המסך משנה את אזור הבית (ריפוד) — לא תמיד מדווח ב-ResizeObserver
 setH();
-let hidden = false, last = Math.max(0, window.scrollY), ref = last, ticking = false;
+let hidden = false, last = Math.max(0, window.scrollY), ref = last, ticking = false, resync = null;
 const hide = h => { hidden = h; body.classList.toggle('mb-hide', h); };
 const show = () => { last = ref = Math.max(0, window.scrollY); hide(false); };
 const onScroll = () => {
 ticking = false;
 const max = Math.max(0, root.scrollHeight - window.innerHeight);
-const y = Math.min(Math.max(window.scrollY, 0), max), jump = Math.abs(y - last) > 300;   // בלי קפיצת הגומי של אייפון מעבר לקצוות
+const y = Math.min(Math.max(window.scrollY, 0), max), prev = last, jump = Math.abs(y - prev) > 300;   // בלי קפיצת הגומי של אייפון מעבר לקצוות
 last = y;
+if (resync && body.classList.contains('mb-typing')) resync();   // המקלדת נסגרה בלי שהשדה איבד פוקוס — בודקים שוב בגלילה
 if (y < 60 || y > max - 4) { ref = y; if (hidden) hide(false); return; }   // בראש העמוד ובסופו — מוצג
-if (jump) { ref = y; return; }
+if (jump) { ref = y; if (hidden && y < prev) hide(false); return; }
 if (hidden) { if (y > ref) ref = y; else if (ref - y > 6) { ref = y; hide(false); } }
 else if (y < ref) ref = y;
 else if (y - ref > 30) { ref = y; hide(true); }
@@ -6760,6 +6765,7 @@ if (!typing) base = Math.max(base, h);
 const kb = Math.max(base, window.innerHeight) - h > 150;
 body.classList.toggle('mb-typing', typing && kb);
 };
+resync = sync;
 vv.addEventListener('resize', sync);
 document.addEventListener('focusin', sync);
 document.addEventListener('focusout', () => setTimeout(sync, 0));

@@ -21,6 +21,14 @@ JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'a
 d = pathlib.Path(__file__).parent
 root = d.parent
 css = (d / 'style.css').read_text(encoding='utf8')
+# 20.12.2026: אסור על html/body מאפיין שהופך אותם למסגרת של אלמנטים קבועים (position:fixed) — אחרת הסרגל התחתון,
+# כפתור הנגישות וההודעות יושבים בסוף העמוד במקום בתחתית המסך (כך היה עם filter של "ניגודיות גבוהה").
+_RISKY = re.compile(r'(?<![\w-])(filter|backdrop-filter|-webkit-backdrop-filter|transform|perspective|will-change|contain|container-type|content-visibility)\s*:')
+for _sel, _decl in re.findall(r'([^{}]+)\{([^{}]*)\}', re.sub(r'/\*.*?\*/', '', css, flags=re.S)):
+    for _one in _sel.split(','):
+        _subj = re.split(r'[\s>+~]+', re.sub(r'\([^()]*\)', '', _one).strip())[-1]
+        if re.match(r'(html|body|:root)(?![\w-])', _subj) and _RISKY.search(_decl):
+            raise SystemExit(f'שגיאה ב-style.css: "{_one.strip()}" מגדיר {_RISKY.search(_decl).group(1)} על html/body — זה שובר את הסרגל התחתון בטלפון. להעביר לאלמנט אחר.')
 body = (d / 'body.html').read_text(encoding='utf8')
 src = {f: (d / f).read_text(encoding='utf8') for f in JS_FILES}
 js = "(() => {\n'use strict';\nconst SOCIAL_LINKS = " + json.dumps({k: v for k, v in json.loads((d / 'social.json').read_text(encoding='utf8')).items() if not k.startswith('_')}, ensure_ascii=False) + ";\n" + '\n'.join(src.values()) + "\ninit();\n})();\n"

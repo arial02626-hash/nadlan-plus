@@ -10,7 +10,8 @@ const PRECACHE = __PRECACHE__;
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CORE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // cache: 'reload' — הגרסה החדשה נשמרת מהשרת עצמו, לא מהזיכרון של הדפדפן (שם יכול להיות עוד הדף הקודם)
+  e.waitUntil(caches.open(CORE).then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('np-core-') && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

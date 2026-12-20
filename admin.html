@@ -45,6 +45,7 @@ input[type=search]{font:inherit;width:100%;max-width:320px;min-height:42px;paddi
 .toast.on{opacity:1}
 @media (max-width:640px){td,th{padding:7px 8px}.card b{font-size:1.35rem}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.u-img{display:flex;gap:8px;align-items:center;margin-top:6px}.u-img img{border-radius:8px;object-fit:cover;background:#eee}
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ const DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSear
 let api;
 if (DEMO) {
   const q = { homes: [{ id: 41, city: 'חולון', street: 'סוקולוב 12', price: 2350000, mode: 'sale', created_at: new Date().toISOString(), owner: { full_name: 'דוגמה א' } }], cars: [{ id: 7, make: 'טויוטה', model: 'קורולה', year: 2021, price: 98000, created_at: new Date().toISOString(), owner: { full_name: 'דוגמה ב' } }], projects: [], ads: [{ id: 3, advertiser: 'דוגמה למפרסם', headline: 'כותרת לדוגמה', slot: 'mortgage', created_at: new Date().toISOString() }], adReqs: [{ id: 5, created_at: new Date().toISOString(), data: { 'מפרסם': 'עסק לדוגמה', 'תחום': 'משכנתאות', 'כותרת המודעה': 'כותרת לדוגמה', 'שם': 'דוגמה ג', 'טלפון': '050-0000000', 'סוג פנייה': 'בקשת פרסום', 'עמוד': 'http://localhost/' } }], projReqs: [{ id: 6, created_at: new Date().toISOString(), notified_at: new Date().toISOString(), notify_status: 'sent', data: { 'שם הפרויקט': 'פרויקט לדוגמה', 'עיר': 'חולון', 'מספר יחידות': '120', 'סוג פרסום רצוי': 'עמוד פרויקט עם טבלת דירות, פרסומת ב-Reels ובין המודעות', 'שם': 'דוגמה ב', 'חברה': 'חברה לדוגמה', 'טלפון': '050-0000000', 'email': 'dugma@example.invalid', 'הודעה': '', 'סוג פנייה': 'בקשת הצעת מחיר לפרסום פרויקט' } }] };
-  const users = [{ id: 'u1', full_name: 'דוגמה א', role: 'owner', created_at: new Date().toISOString(), blocked_at: null }, { id: 'u2', full_name: 'דוגמה ב', role: 'broker', created_at: new Date(Date.now() - 3 * 864e5).toISOString(), blocked_at: null }];
+  const users = [{ id: 'u1', full_name: 'דוגמה א', role: 'owner', created_at: new Date().toISOString(), blocked_at: null }, { id: 'u2', full_name: 'דוגמה ב', role: 'broker', created_at: new Date(Date.now() - 3 * 864e5).toISOString(), blocked_at: null, store_image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }];
   const reps = [{ id: 1, reason: 'spam', note: 'שולח קישורים', reported_id: 'u2', created_at: new Date().toISOString(), snapshot: [{ from: 'reporter', body: 'שלום' }, { from: 'reported', body: 'הודעה לדוגמה' }] }];
   api = {
     isAdmin: async () => !new URLSearchParams(location.search).has('user'), signedIn: async () => true,
@@ -77,6 +78,7 @@ if (DEMO) {
     handleAdReq: async id => { q.adReqs = q.adReqs.filter(x => x.id !== id); q.projReqs = q.projReqs.filter(x => x.id !== id); },
     reports: async () => reps, handleReport: async id => { reps.splice(reps.findIndex(r => r.id === id), 1); },
     users: async () => users, setBlock: async (id, on) => { users.find(u => u.id === id).blocked_at = on ? new Date().toISOString() : null; },
+    clearImage: async id => { users.find(u => u.id === id).store_image = null; },
     /* חבילה 9: המלצות — בהדגמה נקראות מאותו דפדפן (האתר ב-?demo, localStorage). אין המלצות לדוגמה: מתחיל ריק */
     reviews: async () => { let d = {}; try { d = JSON.parse(localStorage.getItem('nadlanplus_db')) || {}; } catch (e) {}
       const us = d.users || [], u = id => us.find(x => x.id === id) || {}, row = r => ({ ...r, agent: { full_name: u(r.agent_id).full_name, company: u(r.agent_id).company }, author: { full_name: u(r.author_id).full_name } });
@@ -110,7 +112,11 @@ if (DEMO) {
     handleAdReq: async id => ok(await sb.from('leads').update({ handled: true }).eq('id', id)),
     reports: async () => ok(await sb.from('chat_reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100)),
     handleReport: async id => ok(await sb.from('chat_reports').update({ status: 'handled' }).eq('id', id)),
-    users: async () => ok(await sb.from('profiles').select('id, full_name, phone, role, company, created_at, blocked_at').order('created_at', { ascending: false }).limit(500)),
+    users: async () => { const q = c => sb.from('profiles').select(c).order('created_at', { ascending: false }).limit(500), base = 'id, full_name, phone, role, company, created_at, blocked_at';
+      let r = await q(base + ', store_image'); if (r.error && /store_image/.test(r.error.message || '')) r = await q(base);   // לפני 031 בשרת
+      return ok(r); },
+    clearImage: async id => { const { data, error } = await sb.rpc('admin_clear_store_image', { p_user: id }); if (error) throw error;   // חבילה 13: קודם מנקים בפרופיל, אחר כך מוחקים את הקובץ
+      if (data) { const r = await sb.storage.from('profile-images').remove([data]); if (r.error) console.warn('מחיקת תמונה', r.error); } },
     setBlock: async (id, on) => ok(await sb.rpc('admin_set_block', { p_user: id, p_on: on })),
     /* חבילה 9 (029_agency_reviews_sales.sql). לפני שהקובץ הורץ בשרת — null, והלוח ממשיך לעבוד */
     reviews: async () => {
@@ -206,17 +212,18 @@ async function render() {
   renderUsers('');
   $('#uq').addEventListener('input', e => renderUsers(e.target.value));
 }
+const uImgUrl = p => /^data:image\/(png|webp|jpeg);base64,/.test(p || '') ? p : /^[0-9a-f-]{36}\/[a-z0-9_-]{1,64}\.(webp|jpg|jpeg|png)$/.test(p || '') ? `${SB.url}/storage/v1/object/public/profile-images/${p}` : '';
 function renderUsers(s) {
   s = s.trim();
   const list = USERS.filter(u => !s || [u.full_name, u.phone, u.company].some(v => String(v || '').includes(s))).slice(0, 100);
   $('#users').innerHTML = list.length ? `<table><thead><tr><th>שם</th><th>סוג</th><th>טלפון</th><th>נרשם</th><th>מצב</th><th></th></tr></thead><tbody>
-    ${list.map(u => `<tr><td>${esc(u.full_name) || '<small>(בלי שם)</small>'}${u.company ? `<br><small>${esc(u.company)}</small>` : ''}</td><td>${ROLE[u.role] || esc(u.role)}</td><td dir="ltr">${esc(u.phone)}</td><td>${day(u.created_at)}</td>
+    ${list.map(u => `<tr><td>${esc(u.full_name) || '<small>(בלי שם)</small>'}${u.company ? `<br><small>${esc(u.company)}</small>` : ''}${uImgUrl(u.store_image) ? `<span class="u-img"><img src="${esc(uImgUrl(u.store_image))}" alt="תמונת העסק" width="40" height="40" loading="lazy"><button class="no" data-uimg="${esc(u.id)}">הסרת התמונה</button></span>` : ''}</td><td>${ROLE[u.role] || esc(u.role)}</td><td dir="ltr">${esc(u.phone)}</td><td>${day(u.created_at)}</td>
       <td>${u.blocked_at ? `<span class="tag bad">חסום מ-${day(u.blocked_at)}</span>` : '<span class="tag">פעיל</span>'}</td>
       <td>${u.role === 'admin' ? '' : u.blocked_at ? `<button data-block="${esc(u.id)}:0">ביטול חסימה</button>` : `<button class="no" data-block="${esc(u.id)}:1">חסימה</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">לא נמצאו משתמשים.</p>';
 }
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button[data-st],button[data-ad],button[data-areq],button[data-preq],button[data-rep],button[data-block],button[data-rv],button[data-rvkeep]'); if (!b) return;
+  const b = e.target.closest('button[data-st],button[data-ad],button[data-areq],button[data-preq],button[data-rep],button[data-block],button[data-rv],button[data-rvkeep],button[data-uimg]'); if (!b) return;
   try {
     if (b.dataset.st) { const [t, id, st] = b.dataset.st.split(':'); let reason = '';
       if (st === 'rejected') { reason = prompt('סיבת הדחייה (המפרסם יראה אותה):', ''); if (reason === null) return; }
@@ -230,6 +237,7 @@ document.addEventListener('click', async e => {
     else if (b.dataset.ad) { b.disabled = true; await api.approveAd(+b.dataset.ad); toast('הפרסומת אושרה'); }
     else if (b.dataset.preq) { b.disabled = true; await api.handleAdReq(+b.dataset.preq); toast('סומן כטופל'); }
     else if (b.dataset.areq) { b.disabled = true; await api.handleAdReq(+b.dataset.areq); toast('סומן כטופל'); }
+    else if (b.dataset.uimg) { if (!confirm('להסיר את תמונת העסק? היא תימחק מהאתר.')) return; b.disabled = true; await api.clearImage(b.dataset.uimg); toast('התמונה הוסרה'); }
     else if (b.dataset.rep) { b.disabled = true; await api.handleReport(+b.dataset.rep); toast('סומן כטופל'); }
     else { const [id, on] = b.dataset.block.split(':');
       if (on === '1' && !confirm('לחסום את המשתמש?\nהוא לא יוכל לפרסם, לערוך או לשלוח הודעות, והמודעות שלו יורדו מהאתר.')) return;

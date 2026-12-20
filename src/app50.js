@@ -243,7 +243,8 @@ async function fillAgCards() {
     const [kind, id] = el.dataset.agcard.split(':'), k = kind + ':' + id;
     if (!AG_CARDS.has(k)) AG_CARDS.set(k, (Backend.agencyCard ? Backend.agencyCard(kind, id) : Promise.resolve(null)).catch(() => null));
     const c = await AG_CARDS.get(k); if (!c || !c.slug) continue;
-    el.innerHTML = `<a href="?agency=${encodeURIComponent(c.slug)}" data-agency-link="${escH(c.slug)}"><i class="ti ti-building-store" aria-hidden="true"></i><span class="ag-card-t">לדף המשרד${c.name ? ' · ' + escH(c.name) : ''}</span>${+c.count > 0 ? `<span class="ag-card-r" aria-label="דירוג ${(+c.avg).toFixed(1)} מתוך 5, ${+c.count === 1 ? 'המלצה אחת' : nf.format(c.count) + ' המלצות'}"><i class="ti ti-star-filled" aria-hidden="true"></i><span aria-hidden="true">${(+c.avg).toFixed(1)} (${nf.format(c.count)})</span></span>` : ''}</a>`;
+    const prm = c.role === 'broker' ? 'agent' : c.role === 'dealer' ? 'dealer' : 'agency';   // חבילה 13: כתובת לפי סוג העסק
+    el.innerHTML = `<a href="?${prm}=${encodeURIComponent(c.slug)}" data-agency-link="${escH(c.slug)}"><i class="ti ti-building-store" aria-hidden="true"></i><span class="ag-card-t">${c.role === 'dealer' ? 'לדף הסוכנות' : 'לדף המשרד'}${c.name ? ' · ' + escH(c.name) : ''}</span>${+c.count > 0 ? `<span class="ag-card-r" aria-label="דירוג ${(+c.avg).toFixed(1)} מתוך 5, ${+c.count === 1 ? 'המלצה אחת' : nf.format(c.count) + ' המלצות'}"><i class="ti ti-star-filled" aria-hidden="true"></i><span aria-hidden="true">${(+c.avg).toFixed(1)} (${nf.format(c.count)})</span></span>` : ''}</a>`;
     el.classList.add('on');
   }
 }

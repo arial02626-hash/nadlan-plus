@@ -1,5 +1,5 @@
 /* ===== v5: עמודים נפרדים, מודעות, תשואה, כונס נכסים, חו״ל, פרסום ===== */
-const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר' };
+const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר', agents: 'משרדי תיווך וסוכנויות רכב' };
 let curView = null;
 function viewOf(id) {
   if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל

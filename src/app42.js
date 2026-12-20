@@ -97,11 +97,12 @@ async function renderBizArea(root) {
   const [leads, homes, cars] = await Promise.all([crmLeads(), Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : []]);
   const m = crmLoad(), st = k => (m[k] || {}).stage || 'new', today = isoDay(Date.now());
   const appr = [...homes.filter(l => l.status === 'approved').map(l => ['home', l.id, `${l.street}, ${l.city}`]), ...cars.filter(c => c.status === 'approved').map(c => ['car', c.id, `${c.make} ${c.model} ${c.year}`])];
-  const link = u.store_slug ? `${siteUrl()}?agency=${u.store_slug}` : '';
+  const link = u.store_slug ? bizLink(u.store_slug, u.role) : '';   // חבילה 13: ?agent= / ?dealer= / ?agency=
   sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-briefcase"></i> אזור עסקים</h2>
     <details class="biz-blk" ${u.store_slug ? '' : 'open'}><summary><b>דף העסק שלך</b>${link ? ` <a href="${escH(link)}" target="_blank" rel="noopener" dir="ltr" class="sm">${escH(link.replace(/^https?:\/\//, ''))}</a>` : ''}</summary>
       <form class="biz-store"><label><span>כתובת הדף (אותיות באנגלית, ספרות ומקף)</span><input name="store_slug" dir="ltr" pattern="[a-z0-9][a-z0-9\\-]{2,39}" maxlength="40" value="${escH(u.store_slug || '')}" placeholder="my-office"></label>
       <label><span>כמה מילים על העסק (עד 500 תווים)</span><textarea name="store_about" maxlength="500" rows="3">${escH(u.store_about || '')}</textarea></label>
+      ${bizExtraHTML(u)}
       <div class="offer-acts"><button class="btn btn-primary sm">שמירה</button>${link ? '<button type="button" class="btn btn-line sm" data-biz-copy>העתקת הקישור</button>' : ''}</div><p class="form-err" hidden></p></form></details>
     <details class="biz-blk"><summary><b>ערכת שיתוף לרשתות</b> <small>${appr.length} מודעות מאושרות</small></summary>
       ${appr.length ? `<ul class="ag-list">${appr.map(([k, id, t]) => `<li><button data-sharekit="${k}:${id}"><i class="ti ti-photo-share"></i><span>${escH(t)}</span></button></li>`).join('')}</ul>` : '<p class="tv-hint">כשתהיה מודעה מאושרת, אפשר ליצור לה כאן תמונה וטקסט לפוסט.</p>'}</details>
@@ -116,7 +117,7 @@ async function renderBizArea(root) {
   const after = $('#myOffers', root) || $('#myMessages', root) || $('.acc-grid', root); if (after) after.after(sec); else root.append(sec);
   $('.biz-store', sec).addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target, er = $('.form-err', f), slug = f.store_slug.value.trim().toLowerCase();
-    try { await Backend.saveProfile({ store_slug: slug || null, store_about: f.store_about.value.trim() || null }); toast('נשמר'); renderBizArea(root); }
+    try { await Backend.saveProfile({ store_slug: slug || null, store_about: f.store_about.value.trim() || null, ...bizExtraVals(f) }); toast('נשמר'); renderBizArea(root); }
     catch (ex) { er.textContent = /duplicate|unique|23505/.test(String(ex.message || ex.code)) ? 'הכתובת הזו כבר תפוסה. בחרו אחרת.' : 'השמירה נכשלה. בדקו את הכתובת (אנגלית קטנה, ספרות ומקף, 3–40 תווים).'; er.hidden = false; }
   });
   const cp = $('[data-biz-copy]', sec); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); toast('הקישור הועתק'); } catch (e) { prompt('הקישור:', link); } });

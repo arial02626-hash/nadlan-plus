@@ -1069,7 +1069,7 @@ $('#cmpGo').addEventListener('click', openCompare);
 $('#cmpClear').addEventListener('click', () => { S.cmp = []; cmpSync(); });
 document.addEventListener('click', e => {
 const t = e.target;
-if (t.closest('#favBtn,#mbFav')) { openFavs(); return; }
+if (t.closest('#favBtn,#mbFav,#navFav')) { const nv = $('#nav'); if (nv && nv.classList.contains('open')) $('#navClose').click(); openFavs(); return; }   // #navFav — בתפריט ☰ באתר בטלפון
 const ol = t.closest('[data-open-listing]'); if (ol) { openListing(ol.dataset.openListing); return; }
 if (t.closest('[data-show-favs]')) { closeDlg(); S.favOnly = true; $('#favOnly').setAttribute('aria-pressed', 'true'); renderGrid(); goTo('listings'); return; }
 const hd = t.closest('[data-hood]'); if (hd) { showHood(hd.dataset.hood); return; }
@@ -4371,11 +4371,10 @@ return el.dataset.kind === 'car' ? { car: CAR_LISTINGS.find(c => c.id === id) } 
 }
 function initReels() {
 const root = $('#reelsRoot'); if (!root) return;
-if (IS_APP) {
-document.documentElement.classList.add('is-app');
-const nav = $('#nav'); if (nav && !$('a[href="#reels"]', nav)) nav.insertAdjacentHTML('afterbegin', '<a href="#reels" class="nav-reels"><i class="ti ti-player-play"></i>Reels</a>');
-const bar = $('.mbar'); if (bar && !$('a[href="#reels"]', bar)) bar.insertAdjacentHTML('afterbegin', '<a href="#reels" class="mb-reels"><i class="ti ti-player-play"></i>Reels</a>');
-}
+if (IS_APP) document.documentElement.classList.add('is-app');
+const nav = $('#nav');
+if (nav && !$('a[href="#reels"]', nav)) { const h = '<a href="#reels" class="nav-reels"><i class="ti ti-player-play"></i>Reels</a>', acc = $('.nav-acc', nav); if (acc) acc.insertAdjacentHTML('afterend', h); else nav.insertAdjacentHTML('afterbegin', h); }
+if (IS_APP) { const bar = $('.mbar'); if (bar && !$('a[href="#reels"]', bar)) bar.insertAdjacentHTML('afterbegin', '<a href="#reels" class="mb-reels"><i class="ti ti-player-play"></i>Reels</a>'); }
 const sync = () => reelsActive(location.hash === '#reels');
 addEventListener('hashchange', sync); sync();
 root.addEventListener('scroll', e => {   // חישוב קל: משנים את ה-DOM רק כשהתמונה המוצגת מתחלפת
@@ -6729,7 +6728,7 @@ if (v == null || !/^\d+$/.test(v.trim())) return;
 try { await Backend.setUser(id, { bump_credits: +v }); toast('עודכן'); b.textContent = `הקפצות: ${+v}`; b.dataset.admBumps = `${id}:${+v}`; } catch (ex) { toast('העדכון נכשל'); }
 });
 (() => {
-const bar = $('.mbar'); if (!bar) return;
+const bar = $('.mbar'); if (!bar || !IS_APP) return;   // באתר בדפדפן אין סרגל תחתון — רק באפליקציה (אריאל 20.12.2026)
 const root = document.documentElement, body = document.body, vv = window.visualViewport;
 const setH = () => { const h = bar.offsetHeight; if (h) root.style.setProperty('--mbar-h', h + 'px'); };
 if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });

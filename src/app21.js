@@ -211,11 +211,11 @@ function reelData(el) {
 }
 function initReels() {
   const root = $('#reelsRoot'); if (!root) return;
-  if (IS_APP) {
-    document.documentElement.classList.add('is-app');
-    const nav = $('#nav'); if (nav && !$('a[href="#reels"]', nav)) nav.insertAdjacentHTML('afterbegin', '<a href="#reels" class="nav-reels"><i class="ti ti-player-play"></i>Reels</a>');
-    const bar = $('.mbar'); if (bar && !$('a[href="#reels"]', bar)) bar.insertAdjacentHTML('afterbegin', '<a href="#reels" class="mb-reels"><i class="ti ti-player-play"></i>Reels</a>');
-  }
+  if (IS_APP) document.documentElement.classList.add('is-app');
+  // Reels בתפריט ☰ — באפליקציה, ובטלפון גם באתר (שם אין סרגל תחתון, 20.12.2026); במחשב בדפדפן מוסתר ב-CSS. אחרי כניסה ומועדפים.
+  const nav = $('#nav');
+  if (nav && !$('a[href="#reels"]', nav)) { const h = '<a href="#reels" class="nav-reels"><i class="ti ti-player-play"></i>Reels</a>', acc = $('.nav-acc', nav); if (acc) acc.insertAdjacentHTML('afterend', h); else nav.insertAdjacentHTML('afterbegin', h); }
+  if (IS_APP) { const bar = $('.mbar'); if (bar && !$('a[href="#reels"]', bar)) bar.insertAdjacentHTML('afterbegin', '<a href="#reels" class="mb-reels"><i class="ti ti-player-play"></i>Reels</a>'); }
   const sync = () => reelsActive(location.hash === '#reels');
   addEventListener('hashchange', sync); sync();
   // חבילה 7: הנקודה הפעילה עוקבת אחרי הגלילה ברצועת התמונות (scroll לא מבעבע, לכן capture)

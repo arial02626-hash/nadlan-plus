@@ -113,7 +113,7 @@ function initExtras() {
   $('#cmpClear').addEventListener('click', () => { S.cmp = []; cmpSync(); });
   document.addEventListener('click', e => {
     const t = e.target;
-    if (t.closest('#favBtn,#mbFav')) { openFavs(); return; }
+    if (t.closest('#favBtn,#mbFav,#navFav')) { const nv = $('#nav'); if (nv && nv.classList.contains('open')) $('#navClose').click(); openFavs(); return; }   // #navFav — בתפריט ☰ באתר בטלפון
     const ol = t.closest('[data-open-listing]'); if (ol) { openListing(ol.dataset.openListing); return; }
     if (t.closest('[data-show-favs]')) { closeDlg(); S.favOnly = true; $('#favOnly').setAttribute('aria-pressed', 'true'); renderGrid(); goTo('listings'); return; }
     const hd = t.closest('[data-hood]'); if (hd) { showHood(hd.dataset.hood); return; }

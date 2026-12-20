@@ -639,6 +639,12 @@ h2{font-size:clamp(1.9rem,3.4vw,2.8rem);line-height:1.15}
 .mbar i{font-size:1.4rem;color:var(--brand)}
 .mbar .fav-count{top:0;inset-inline-end:calc(50% - 24px)}
 :root{--mbar-h:calc(68px + env(safe-area-inset-bottom))}
+html:not(.is-app) .mbar{display:none}
+html:not(.is-app){--mbar-h:env(safe-area-inset-bottom, 0px)}
+html:not(.is-app) .nav-acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.nav-acc button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--white);font-weight:700;font-size:1rem;color:var(--ink-2)}
+.nav-acc i{font-size:1.25rem;color:var(--brand)}
+.nav-acc .fav-count{position:static}
 footer{padding-bottom:calc(28px + var(--mbar-h))}
 .cmp-tray{bottom:calc(var(--mbar-h) + 8px);flex-wrap:wrap}
 body:has(.cmp-tray:not([hidden])) .toast{bottom:calc(var(--mbar-h) + 134px)}
@@ -1356,6 +1362,8 @@ dialog#dlg::backdrop{display:none}
 .reels-off .ro-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:2.2rem}
 .reels-off .install-btn[hidden]{display:inline-flex}
 .nav-reels i{margin-inline-end:4px;color:var(--brand)}
+.nav-acc{display:none}
+@media (min-width:721px){html:not(.is-app) .nav-reels{display:none}}
 html.reels-on,html.reels-on body{overflow:hidden}
 html.reels-on .site-header,html.reels-on .mbar,html.reels-on footer,html.reels-on .demo-bar{visibility:hidden}
 html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--night);color:var(--n-text)}

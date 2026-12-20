@@ -3,7 +3,7 @@
    --mbar-h = הגובה האמיתי של הסרגל, כולל אזור הבית באייפון — ממנו המרווח בסוף העמוד, כפתור הנגישות, סרגל ההשוואה וההודעות.
    מוסתר גם כשהמקלדת פתוחה בשדה טקסט, כדי שלא יכסה את מה שמקלידים. ===== */
 (() => {
-  const bar = $('.mbar'); if (!bar) return;
+  const bar = $('.mbar'); if (!bar || !IS_APP) return;   // באתר בדפדפן אין סרגל תחתון — רק באפליקציה (אריאל 20.12.2026)
   const root = document.documentElement, body = document.body, vv = window.visualViewport;
   const setH = () => { const h = bar.offsetHeight; if (h) root.style.setProperty('--mbar-h', h + 'px'); };
   if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });

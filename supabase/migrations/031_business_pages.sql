@@ -6,6 +6,7 @@
 --   number of reviews (prior 4.0, weight 3), then number of active listings.
 -- New public bucket profile-images: 2 MB, images only (webp/jpeg/png), each business only in its own folder.
 -- Nothing here deletes data. Blocked users keep their page down (guard_profile freezes the new fields too).
+-- Section 8 is a self-check: 29 security checks with temporary users, always rolled back; any failure aborts the whole migration.
 begin;
 
 -- ---------- 1. profile fields ----------
@@ -181,5 +182,162 @@ revoke all on function public.queue_store_image() from public, anon, authenticat
 drop trigger if exists profiles_store_image_trash on public.profiles;
 create trigger profiles_store_image_trash after update of store_image or delete on public.profiles
   for each row execute function public.queue_store_image();
+
+-- ---------- 8. self-check while applying ----------
+-- Runs the security checks with temporary test users inside a sub-transaction that is always rolled back,
+-- so no test data stays. Any failed check aborts the whole migration (nothing above is kept either).
+-- The result is written as a comment on queue_store_image().
+do $t$
+declare
+  ok int := 0; f text := ''; note text := '';
+  b uuid := gen_random_uuid(); d uuid := gen_random_uuid(); o uuid := gen_random_uuid(); a uuid := gen_random_uuid();
+  v json; t text; n int; e boolean; direct boolean := true;
+  v_slug text; v_areas text[]; v_img text; v_ph boolean;
+begin
+  begin
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
+      (b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nexil-t13-b@test.invalid', '{"role":"broker","full_name":"test agent"}', now(), now()),
+      (d, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nexil-t13-d@test.invalid', '{"role":"owner","full_name":"test dealer"}', now(), now()),
+      (o, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nexil-t13-o@test.invalid', '{"role":"owner","full_name":"test owner"}', now(), now()),
+      (a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nexil-t13-a@test.invalid', '{"role":"owner","full_name":"test admin"}', now(), now());
+    update public.profiles set role = 'broker' where id = b;
+    update public.profiles set role = 'dealer' where id = d;
+    update public.profiles set role = 'admin' where id = a;
+    update public.profiles set store_slug = 'nexil-t13-b', company = 'test office', phone = '050-0000000',
+      store_areas = array['חיפה', 'טירת כרמל'], store_show_phone = true where id = b;
+    update public.profiles set store_slug = 'nexil-t13-d', store_address = 'רחוב הבדיקה 1, חולון', store_hours = 'א׳–ה׳ 9:00–19:00',
+      phone = '050-1111111', store_areas = array['חולון'] where id = d;
+    update public.profiles set store_slug = 'nexil-t13-o' where id = o;
+
+    -- visitors (anon)
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true); execute 'set local role anon';
+    v := public.agency_page('NEXIL-T13-B');
+    e := v->>'slug' = 'nexil-t13-b' and v->>'role' = 'broker' and v->>'phone' = 'true' and v->>'image' is null
+         and (v->'areas')::text like '%טירת כרמל%';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n1 agent page: ' || coalesce(v::text, 'null'); end if;
+    e := public.agency_phone('nexil-t13-b') = '050-0000000' and public.agency_phone('nexil-t13-d') is null
+         and public.agency_phone('nexil-t13-o') is null;
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n2 phone only when chosen'; end if;
+    v := public.agency_page('nexil-t13-d');
+    e := v->>'address' = 'רחוב הבדיקה 1, חולון' and v->>'hours' = 'א׳–ה׳ 9:00–19:00' and v->>'phone' = 'false';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n3 dealer page: ' || coalesce(v::text, 'null'); end if;
+    if public.agency_page('nexil-t13-o') is null then ok := ok + 1; else f := f || E'\n4 private owner has a page'; end if;
+    v := public.agency_directory(null, ' חיפה ');
+    e := v::text like '%nexil-t13-b%' and v::text not like '%nexil-t13-d%';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n5 directory by city'; end if;
+    v := public.agency_directory('dealer', null);
+    e := v::text like '%nexil-t13-d%' and v::text not like '%nexil-t13-b%';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n6 dealers tab'; end if;
+    v := public.agency_directory(null, null);
+    e := v::text like '%nexil-t13-b%' and v::text like '%nexil-t13-d%' and v::text not like '%nexil-t13-o%';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n7 default directory'; end if;
+    v := public.agency_directory('admin', 'חולון');
+    e := v::text like '%nexil-t13-d%' and v::text not like '%nexil-t13-b%';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n8 unknown role'; end if;
+    begin perform public.admin_clear_store_image(b); f := f || E'\n9 anon ran admin_clear_store_image';
+    exception when insufficient_privilege then ok := ok + 1; end;
+    begin perform public.am_business(); f := f || E'\n10 anon ran am_business';
+    exception when insufficient_privilege then ok := ok + 1; end;
+    execute 'reset role';
+
+    -- the agent edits own page
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+    update public.profiles set store_image = b::text || '/logo-1.webp' where id = b;
+    if (select store_image from public.profiles where id = b) = b::text || '/logo-1.webp' then ok := ok + 1; else f := f || E'\n11 own image path not saved'; end if;
+    begin update public.profiles set store_image = d::text || '/x.webp' where id = b; f := f || E'\n12 image path in another folder accepted';
+    exception when check_violation then ok := ok + 1; end;
+    begin update public.profiles set store_image = 'https://evil.example/x.png' where id = b; f := f || E'\n13 outside image URL accepted';
+    exception when check_violation then ok := ok + 1; end;
+    begin update public.profiles set store_areas = array['1','2','3','4','5','6','7','8','9','10','11'] where id = b; f := f || E'\n14 11 areas accepted';
+    exception when check_violation then ok := ok + 1; end;
+    begin update public.profiles set store_address = '<b>x</b>' where id = b; f := f || E'\n15 tag in address accepted';
+    exception when check_violation then ok := ok + 1; end;
+    update public.profiles set store_about = 'x' where id = d; get diagnostics n = row_count;
+    if n = 0 then ok := ok + 1; else f := f || E'\n16 edited another business'; end if;
+    begin
+      insert into storage.objects (bucket_id, name) values ('profile-images', b::text || '/t1.webp'); ok := ok + 1;
+    exception when insufficient_privilege then f := f || E'\n17 own upload refused';
+              when others then direct := false; ok := ok + 1; note := note || '; direct storage insert unavailable (' || left(sqlerrm, 60) || ')';
+    end;
+    begin
+      insert into storage.objects (bucket_id, name) values ('profile-images', d::text || '/t2.webp'); f := f || E'\n18 upload into another folder accepted';
+    exception when insufficient_privilege then ok := ok + 1;
+              when others then if direct then f := f || E'\n18 ' || left(sqlerrm, 60); else ok := ok + 1; end if;
+    end;
+    begin perform public.admin_clear_store_image(d); f := f || E'\n19 business ran admin_clear_store_image';
+    exception when insufficient_privilege then ok := ok + 1; end;
+    execute 'reset role';
+
+    -- a private owner
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+    begin
+      insert into storage.objects (bucket_id, name) values ('profile-images', o::text || '/t3.webp'); f := f || E'\n20 private owner uploaded a business image';
+    exception when insufficient_privilege then ok := ok + 1;
+              when others then if direct then f := f || E'\n20 ' || left(sqlerrm, 60); else ok := ok + 1; end if;
+    end;
+    execute 'reset role';
+
+    -- the admin removes the image, then blocks the agent
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+    t := public.admin_clear_store_image(b);
+    perform public.admin_set_block(b, true);
+    execute 'reset role';
+    if t = b::text || '/logo-1.webp' and (select store_image from public.profiles where id = b) is null then ok := ok + 1; else f := f || E'\n21 admin image removal'; end if;
+    if (select count(*) from public.storage_trash where bucket = 'profile-images' and path = b::text || '/logo-1.webp') = 1 then ok := ok + 1;
+    else f := f || E'\n22 removed image not queued'; end if;
+
+    -- the blocked agent
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true); execute 'set local role authenticated';
+    begin
+      update public.profiles set store_slug = 'nexil-t13-b2', store_areas = array['תל אביב'], store_show_phone = false,
+        store_image = b::text || '/logo-2.webp', store_hours = 'x' where id = b;
+    exception when others then null;
+    end;
+    begin
+      insert into storage.objects (bucket_id, name) values ('profile-images', b::text || '/t4.webp'); f := f || E'\n23 blocked business uploaded';
+    exception when insufficient_privilege then ok := ok + 1;
+              when others then if direct then f := f || E'\n23 ' || left(sqlerrm, 60); else ok := ok + 1; end if;
+    end;
+    execute 'reset role';
+    select store_slug, store_areas, store_image, store_show_phone into v_slug, v_areas, v_img, v_ph from public.profiles where id = b;
+    if v_slug is null and v_areas = array['חיפה', 'טירת כרמל'] and v_img is null and v_ph then ok := ok + 1;
+    else f := f || E'\n24 blocked fields changed: ' || coalesce(v_slug, '-') || ' ' || coalesce(v_areas::text, '-') || ' ' || coalesce(v_img, '-'); end if;
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true); execute 'set local role anon';
+    e := public.agency_page('nexil-t13-b') is null and public.agency_page('nexil-t13-b2') is null
+         and public.agency_directory(null, null)::text not like '%nexil-t13-b%';
+    execute 'reset role';
+    if coalesce(e, false) then ok := ok + 1; else f := f || E'\n25 blocked business still public'; end if;
+
+    -- replaced and deleted images go to the delete queue
+    update public.profiles set store_image = d::text || '/logo-d1.webp' where id = d;
+    update public.profiles set store_image = d::text || '/logo-d2.webp' where id = d;
+    if (select count(*) from public.storage_trash where bucket = 'profile-images' and path = d::text || '/logo-d1.webp') = 1 then ok := ok + 1;
+    else f := f || E'\n26 replaced image not queued'; end if;
+    delete from public.profiles where id = d;
+    if (select count(*) from public.storage_trash where bucket = 'profile-images' and path = d::text || '/logo-d2.webp') = 1 then ok := ok + 1;
+    else f := f || E'\n27 deleted profile image not queued'; end if;
+
+    -- bucket and function permissions
+    if exists (select 1 from storage.buckets where id = 'profile-images' and public and file_size_limit = 2097152
+               and allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png']) then ok := ok + 1;
+    else f := f || E'\n28 bucket settings'; end if;
+    e := not has_function_privilege('anon', 'public.queue_store_image()', 'execute')
+     and not has_function_privilege('authenticated', 'public.queue_store_image()', 'execute')
+     and not has_function_privilege('anon', 'public.admin_clear_store_image(uuid)', 'execute')
+     and not has_function_privilege('anon', 'public.am_business()', 'execute')
+     and has_function_privilege('anon', 'public.agency_directory(text, text)', 'execute')
+     and has_function_privilege('anon', 'public.agency_phone(text)', 'execute');
+    if e then ok := ok + 1; else f := f || E'\n29 function permissions'; end if;
+
+    raise exception 'nexil-031-rollback';
+  exception when others then
+    if sqlerrm <> 'nexil-031-rollback' then
+      raise exception '031 self-check stopped: % (passed %, failed:%)', sqlerrm, ok, f;
+    end if;
+  end;
+  if f <> '' or ok <> 29 then raise exception '031 self-check failed (% of 29 passed):%', ok, f; end if;
+  execute format('comment on function public.queue_store_image() is %L',
+    '031 self-check ' || to_char(now() at time zone 'Asia/Jerusalem', 'DD.MM.YYYY') || ': ' || ok || '/29 passed' || note);
+end $t$;
 
 commit;

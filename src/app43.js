@@ -82,7 +82,7 @@ async function renderBumpUI(root) {
     bar.insertAdjacentHTML('beforeend', `<span class="bump-acts">${auto ? `<span class="tl bump-on"><i class="ti ti-refresh"></i>הקפצה אוטומטית</span>`
       : `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${late ? 'המודעה נמחקת בקרוב, אין טעם להקפיץ' : wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
       ${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}" ${late && !auto ? 'disabled' : ''}><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
-      <button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתונים</button></span>`);
+      <button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתוני המודעה</button></span>`);
   });
 }
 async function statsDialog(kind, id) {

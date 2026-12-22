@@ -3,10 +3,16 @@
    סרגל התקדמות, סרגל ניווט למובייל. (כל הנתונים כאן לדוגמה.)
    ===================================================================== */
 const FAV_KEY = 'nadlanplus_fav';
+const FAV_WAIT = new Set();   // מודעות של משתמשים מגיעות מהשרת אחרי שהדף עלה: עד אז השמירות שלהן ממתינות כאן ולא נמחקות
 function loadFav() {
-  try { JSON.parse(localStorage.getItem(FAV_KEY) || '[]').forEach(id => { if (LISTINGS.some(l => l.id === id)) S.fav.add(id); }); } catch (e) { /* בלי שמירה */ }
+  try { JSON.parse(localStorage.getItem(FAV_KEY) || '[]').forEach(id => { if (LISTINGS.some(l => l.id === id)) S.fav.add(id); else if (/^u\d+$/.test(id)) FAV_WAIT.add(id); }); } catch (e) { /* בלי שמירה */ }
 }
-function saveFav() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.fav])); } catch (e) { /* בלי שמירה */ } }
+function favArrived() {
+  let n = 0; FAV_WAIT.forEach(id => { if (LISTINGS.some(l => l.id === id)) { FAV_WAIT.delete(id); S.fav.add(id); n++; } });
+  if (n) { favSync(); if (S.favOnly) renderGrid(); if (view && view.type === 'html' && view.data.kind === 'favs') openFavs(); }
+}
+addEventListener('np:listings', favArrived);
+function saveFav() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.fav, ...[...FAV_WAIT].slice(-200)])); } catch (e) { /* בלי שמירה */ } }
 function favSync() {
   const n = S.fav.size;
   $$('[data-favcount]').forEach(b => { b.textContent = n; b.hidden = !n; });

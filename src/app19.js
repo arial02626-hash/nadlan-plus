@@ -4,7 +4,7 @@
    ===================================================================== */
 let ADM_TAB = 'pending';
 const ADM_TABS = [['pending', 'ממתינות לאישור', 'ti-hourglass'], ['listings', 'כל המודעות', 'ti-home'], ['ads', 'פרסומות', 'ti-speakerphone'], ['leads', 'פניות', 'ti-inbox'], ['users', 'משתמשים ופרימיום', 'ti-users']];
-async function renderAdmin() {
+async function renderAdmin(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש (app18)
   const root = $('#adminRoot'); if (!root) return;
   const u = Backend.user();
   if (!u || u.role !== 'admin') {
@@ -12,6 +12,7 @@ async function renderAdmin() {
     return;
   }
   const pend = (await Backend.allListings('pending').catch(() => [])).length + (Backend.allCars ? (await Backend.allCars('pending').catch(() => [])).length : 0) + (Backend.allProjects ? (await Backend.allProjects('pending').catch(() => [])).length : 0);
+  if (quiet === true && viewBusy('#adminRoot')) return;   // התחילו להקליד בזמן הטעינה
   root.innerHTML = `<div class="page-head acc-head"><div><h1>ניהול האתר</h1><p class="lead">אישור מודעות, פרסומות, פניות ומנויים.</p></div><div class="acc-actions"><a class="btn btn-line" href="#account"><i class="ti ti-user"></i>החשבון שלי</a></div></div>
     ${backendLive() ? '' : '<p class="demo-note"><i class="ti ti-info-circle"></i>גרסת הדגמה: כל הנתונים כאן נשמרים רק בדפדפן הזה.</p>'}
     <div class="cat-tabs adm-tabs" role="tablist">${ADM_TABS.map(([k, t, ic]) => `<button class="ct" role="tab" data-adm-tab="${k}" aria-selected="${ADM_TAB === k}"><i class="ti ${ic}"></i>${t}${k === 'pending' && pend ? ` <b class="adm-count">${pend}</b>` : ''}</button>`).join('')}</div>

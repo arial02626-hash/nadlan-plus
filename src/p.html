@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>NexIL</title>
+<meta name="description" content="NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.">
+<meta name="theme-color" content="#9B5470">
+<meta property="og:title" content="NexIL">
+<meta property="og:description" content="NexIL — חיפוש חכם, ניתוח מחיר וכל המידע על נכסים למכירה, להשכרה ומסחרי, במקום אחד.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NexIL">
+<meta property="og:image" content="__SITE_URL__assets/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Crect x='3' y='23' width='9' height='15' rx='3' fill='%23E2B47C'/%3E%3Crect x='15' y='14' width='9' height='24' rx='3' fill='%239B5470' opacity='.72'/%3E%3Crect x='27' y='5' width='9' height='33' rx='3' fill='%239B5470'/%3E%3C/svg%3E">
+<script>/* כמו באתר: שפה (?lang, אחרת מה שנשמר, אחרת עברית), ערכת צבעים והתאמות נגישות */(function(){var d=document.documentElement,q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=q&&q[1];try{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}catch(e){}if(l!=='en'&&l!=='ar')l='he';d.lang=l;d.dir=l==='en'?'ltr':'rtl';try{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))d.dataset.theme=t;var a=JSON.parse(localStorage.getItem('nadlanplus_a11y')||'{}');['big','bigger','contrast','links','still'].forEach(function(k){if(a[k])d.classList.add('a11y-'+k)})}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Secular+One&display=swap">
+<style>
+/* ערכות הצבעים מוזרקות מ-src/style.css בזמן הבנייה (src/build.py) */
+/*__THEME__*/
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);line-height:1.6;font-size:1rem;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+html.a11y-big{font-size:112.5%}html.a11y-bigger{font-size:125%}
+html.a11y-contrast{--muted:#262626;--ink-2:#1f1f1f;--ink-3:#1f1f1f;--line:#6b6b6b}
+html.a11y-links a{text-decoration:underline;text-underline-offset:3px}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+ul{list-style:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--brand-2);outline-offset:2px;border-radius:10px}
+.num{unicode-bidi:isolate;direction:ltr;display:inline-block}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.skip{position:absolute;inset-inline-start:8px;top:-60px;z-index:20;background:var(--ink);color:var(--white);padding:10px 16px;border-radius:12px;font-weight:700}
+.skip:focus{top:8px}
+.top{border-bottom:1px solid var(--line);background:var(--paper)}
+.wrap{width:min(1080px,100% - 32px);margin-inline:auto}
+.top .wrap{display:flex;align-items:center;min-height:60px}
+.logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:800;font-size:1.4rem;letter-spacing:-.02em;color:var(--brand);direction:ltr}
+.logo b{color:var(--brand-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:44px;padding:.6em 1.2em;border-radius:999px;font-weight:700;font-size:.95rem;line-height:1.3;text-align:center;transition:background .2s,color .2s,border-color .2s}
+.btn-primary{background:var(--brand);color:var(--white)}
+.btn-primary:hover{background:var(--brand-d)}
+.btn-line{border:1.5px solid var(--line);background:var(--white)}
+.btn-line:hover{border-color:var(--brand-2);color:var(--brand)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.btn:active{transform:scale(.97)}
+main{display:block;min-height:60vh}
+.state{display:grid;justify-items:center;gap:12px;text-align:center;padding:64px 16px}
+.state h1{font-family:var(--font-d);font-weight:400;font-size:1.6rem}
+.state p{color:var(--muted)}
+.state .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--mint-2);border-top-color:var(--brand);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* פריסה: בטלפון טור אחד לפי סדר, במסך רחב שני טורים */
+.lp{display:flex;flex-direction:column;gap:18px;padding-block:14px 28px}
+.lp-lead,.lp-side{display:grid;gap:18px;min-width:0}
+.gal{position:relative;min-width:0}
+.lp-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:var(--r);background:var(--sand);aspect-ratio:4/3}
+.lp-track::-webkit-scrollbar{display:none}
+.lp-slide{flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.lp-slide img{width:100%;height:100%;object-fit:contain}
+.gal-n{position:absolute;bottom:10px;inset-inline-end:10px;background:var(--ink);color:var(--white);border-radius:999px;padding:2px 12px;font-size:.82rem;font-weight:700;pointer-events:none}
+.gal-arr{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow);display:none;place-items:center}
+.gal-arr.prev{inset-inline-start:10px}.gal-arr.next{inset-inline-end:10px}
+[dir=rtl] .gal-arr .ic{transform:scaleX(-1)}
+@media (hover:hover) and (pointer:fine){.gal-arr{display:grid}}
+.no-ph{display:grid;place-content:center;justify-items:center;gap:8px;aspect-ratio:4/3;border-radius:var(--r);background:var(--sand);color:var(--muted);text-align:center;padding:16px}
+.no-ph .ic{width:56px;height:56px;stroke-width:1.4;color:var(--brand-2)}
+.price{font-family:var(--font-n);font-weight:800;font-size:2rem;line-height:1.2;color:var(--ink-h)}
+.price small{font-family:var(--font);font-size:1rem;font-weight:600;color:var(--muted);margin-inline-start:8px}
+.sum h1{font-family:var(--font-d);font-weight:400;font-size:1.55rem;line-height:1.3;margin-top:4px}
+.where{color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:12px}
+.facts div{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0}
+.facts dt{font-size:.76rem;color:var(--muted)}
+.facts dd{font-weight:700}
+.comm{margin-top:10px;font-size:.92rem;color:var(--ink-2)}
+.body{display:grid;gap:18px;min-width:0}
+h2{font-size:1.1rem;margin-bottom:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags li{background:var(--sand);border-radius:999px;padding:.35em .9em;font-size:.86rem;font-weight:600;color:var(--ink-3)}
+.desc{white-space:pre-line;color:var(--ink-2)}
+.adv{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.adv h2{margin:0;font-size:.86rem;color:var(--muted)}
+.adv-row{display:flex;gap:12px;align-items:center;min-width:0}
+.adv-img{width:56px;height:56px;flex:none;border-radius:16px;object-fit:cover;background:var(--mint);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:1.1rem}
+.adv-main{min-width:0;display:grid}
+.adv-main small{color:var(--muted);font-size:.82rem}
+.rate{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--ink-2)}
+.rate .ic{fill:var(--sun);color:var(--sun);width:1.1em;height:1.1em}
+.more{display:grid;gap:14px;min-width:0}
+.share-row{display:flex;flex-wrap:wrap;gap:8px}
+.share-row .btn{flex:1 1 130px;font-size:.88rem}
+.cta{position:fixed;inset-inline:0;bottom:0;z-index:10;background:var(--white);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:var(--shadow-lg)}
+.cta-row{display:flex;gap:8px;max-width:560px;margin-inline:auto}
+.cta-row .btn{flex:1 1 0;padding-inline:.8em}
+.cta-row .btn-primary{flex-grow:1.6}
+.cta-row [data-tel]{flex:0 0 auto}
+.cta-row .tel{direction:ltr;white-space:nowrap}
+.cta-note{font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:6px}
+/* הרווח לסרגל הכפתורים על ה-footer (לא על body, שלא יופיע פס בהיר) */
+.has-cta footer{padding-bottom:calc(var(--cta-h,88px) + 16px)}   /* --cta-h: הגובה בפועל של הסרגל (initCta), כולל אזור הבית */
+@media (max-width:959.98px){html:has(.has-cta){scroll-padding-bottom:calc(var(--cta-h,88px) + 16px)}}   /* Tab לא משאיר קישור מאחורי הסרגל */
+@media (min-width:960px){
+  .lp{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:18px 28px;align-items:start;padding-block:24px 48px}
+  .gal{grid-area:1/1/3/2}.lp-lead{grid-area:1/2}.body{grid-area:3/1}.lp-side{grid-area:2/2/4/3}   /* הגלריה על שתי שורות, כדי שלא ייפתח רווח בטור הצר */
+  .cta{position:static;background:none;border:0;padding:0;box-shadow:none}
+  .cta-row{flex-wrap:wrap;max-width:none}
+  .cta-row .btn{flex:1 1 140px}
+  .has-cta footer{padding-bottom:0}
+}
+footer{border-top:1px solid var(--line);background:var(--sand);font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center;padding-block:10px}
+footer a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+footer a:hover{color:var(--brand)}
+.toast{position:fixed;inset-inline:16px;bottom:calc(var(--cta-h,88px) + 16px);margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--white);padding:.7em 1.2em;border-radius:18px;font-weight:700;font-size:.9rem;text-align:center;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}.btn:active{transform:none}.spin{animation-duration:2.5s}}
+html.a11y-still *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"></a>
+<header class="top"><div class="wrap"><a class="logo" href="../" aria-label="NexIL">
+  <svg viewBox="0 0 44 40" width="34" height="31" aria-hidden="true"><rect x="3" y="23" width="9" height="15" rx="3" style="fill:var(--brand-3)"/><rect x="15" y="14" width="9" height="24" rx="3" style="fill:var(--brand-2)"/><rect x="27" y="5" width="9" height="33" rx="3" style="fill:var(--brand)"/></svg><span>Nex<b>IL</b></span></a></div></header>
+<main id="main" class="wrap" tabindex="-1"><div class="state"><div class="spin" aria-hidden="true"></div></div></main>
+<noscript><p class="state">NexIL: צריך JavaScript כדי להציג את המודעה.</p></noscript>
+<footer><div class="wrap"><span>NexIL</span><a data-t="terms" href="../?doc=terms">תקנון</a><a data-t="privacy" href="../?doc=privacy">פרטיות</a><a data-t="access" href="../?doc=access">נגישות</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* חבילה 14 (22.12.2026): דף נחיתה למודעה — p/?123 (נכס), p/?c123 (רכב). בלי קוד האתר ובלי supabase-js: קריאות fetch בלבד.
+   נבנה מ-src/p.html על ידי src/build.py. בדיקה מקומית בלי שרת: http://localhost:8765/p/?1&demo (אותם נתונים כמו ?demo באתר). */
+(() => {
+'use strict';
+const SB = { url: '__SB_URL__', key: '__SB_KEY__' };
+
+/* == pure == (נבדק ב-node) */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plain = s => String(s == null ? '' : s).replace(/[<>]/g, '');   // כמו noTags באתר
+function parseAddr(search) {   // החלק הראשון שנראה כמו 123 או c123; כל השאר (utm, fbclid, lang) לא משנה
+  const parts = String(search || '').replace(/^\?/, '').split('&');
+  let m = null; for (const p of parts) { m = /^(c?)([1-9]\d{0,14})=?$/.exec(p); if (m) break; }
+  return { kind: m ? (m[1] ? 'car' : 'home') : null, id: m ? m[2] : null, demo: parts.some(p => p === 'demo' || p.startsWith('demo=')) };
+}
+function waNumber(phone) {   // מספר ל-wa.me: ישראלי → 972…, בינלאומי נשאר; קוד מקוצר (*1234, 1-700) → null
+  const s = String(phone || '').trim(); if (s.includes('*')) return null;
+  const intl = /^(\+|00)/.test(s); let d = s.replace(/\D/g, '');
+  if (s.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('972')) d = '972' + d.slice(3).replace(/^0+/, '');
+  else if (!intl) { if (d.startsWith('0')) d = '972' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '972' + d; else return null; }
+  if (d.startsWith('972') && !/^9725\d{8}$/.test(d)) return null;   // קו נייח של משרד: בדרך כלל בלי וואטסאפ — מציגים כפתור חיוג
+  return d.length >= 10 && d.length <= 15 ? d : null;
+}
+const telHref = p => 'tel:' + String(p).replace(/[^\d+*]/g, '');
+const safeSrc = u => /^(https?:\/\/|blob:|data:image\/(webp|png|jpe?g);)/i.test(String(u || '')) ? String(u) : '';
+const PH_RE = /_h\.(webp|jpg)(?=$|[?#])/;   // שלושה גדלים לכל תמונה (app47)
+const phUrl = (u, w) => (w >= 1600 || !PH_RE.test(u)) ? u : u.replace(PH_RE, (_, x) => `_h-${w}.${x}`);
+/* == /pure == */
+
+const LANG = document.documentElement.lang, LOC = { he: 'he-IL', en: 'en-IL', ar: 'ar-IL-u-nu-latn' }[LANG];
+const T = {
+  he: { skip: 'דילוג לתוכן', loading: 'טוען את המודעה…', nfT: 'המודעה לא נמצאה', nfP: 'אולי היא הוסרה, פג תוקפה או שהכתובת לא מלאה.', allHomes: 'לכל הנכסים', allCars: 'לכל הרכבים', home: 'לדף הבית',
+    netT: 'לא הצלחנו לטעון את המודעה', netP: 'בדקו את החיבור לאינטרנט.', retry: 'נסו שוב', month: 'לחודש', noPh: 'למודעה הזו אין תמונות', phAlt: 'תמונה {i} מתוך {n}: {t}', prev: 'התמונה הקודמת', next: 'התמונה הבאה', gal: 'תמונות המודעה',
+    facts: 'פרטים', features: 'מאפיינים', desc: 'תיאור', kind: 'סוג', rooms: 'חדרים', sqm: 'שטח', sqmU: '{n} מ״ר', floor: 'קומה', ground: 'קרקע', comm: 'אזור קהילתי: {n}', year: 'שנה', hand: 'יד', km: 'קילומטראז׳', kmU: '{n} ק״מ', fuel: 'מנוע', gear: 'תיבה', body: 'מרכב',
+    wa: 'וואטסאפ למפרסם', tel: 'הצגת מספר', msg: 'שליחת הודעה דרך NexIL', noPhone: 'המפרסם לא מציג מספר טלפון.', phErr: 'לא הצלחנו לטעון את המספר. נסו שוב.', wait: 'רגע…', waText: 'היי, ראיתי את המודעה "{t}" ב-NexIL ואשמח לפרטים:\n{u}',
+    adv: 'מפרסם', lic: 'רישיון תיווך', rate: 'דירוג {a} מתוך 5', revN: '{n} המלצות', rev1: 'המלצה אחת', office: 'לדף המשרד', dealerPage: 'לדף הסוכנות', full: 'למודעה המלאה ב-NexIL',
+    share: 'שיתוף', fb: 'פייסבוק', waS: 'וואטסאפ', copy: 'העתקת הקישור', nativeS: 'עוד אפשרויות', copied: 'הקישור הועתק', copyFail: 'לא הצלחנו להעתיק. אפשר להעתיק משורת הכתובת.',
+    terms: 'תקנון', privacy: 'פרטיות', access: 'נגישות', owner: 'בעל הנכס', seller: 'מוכר פרטי', broker: 'מתווך', developer: 'יזם / קבלן', dealer: 'סוחר / סוכנות רכב', admin: 'NexIL' },
+  en: { skip: 'Skip to content', loading: 'Loading the listing…', nfT: 'Listing not found', nfP: 'It may have been removed or expired, or the address is incomplete.', allHomes: 'All properties', allCars: 'All cars', home: 'Home page',
+    netT: "We couldn't load the listing", netP: 'Check your internet connection.', retry: 'Try again', month: 'per month', noPh: 'This listing has no photos', phAlt: 'Photo {i} of {n}: {t}', prev: 'Previous photo', next: 'Next photo', gal: 'Listing photos',
+    facts: 'Details', features: 'Features', desc: 'Description', kind: 'Type', rooms: 'Rooms', sqm: 'Size', sqmU: '{n} sqm', floor: 'Floor', ground: 'Ground', comm: 'Community area: {n}', year: 'Year', hand: 'Owner', km: 'Mileage', kmU: '{n} km', fuel: 'Engine', gear: 'Transmission', body: 'Body',
+    wa: 'WhatsApp the advertiser', tel: 'Show number', msg: 'Send a message via NexIL', noPhone: "The advertiser doesn't show a phone number.", phErr: "We couldn't load the number. Try again.", wait: 'One moment…', waText: 'Hi, I saw the listing "{t}" on NexIL and would like details:\n{u}',
+    adv: 'Advertiser', lic: 'Broker license', rate: 'Rated {a} out of 5', revN: '{n} reviews', rev1: '1 review', office: 'To the office page', dealerPage: 'To the dealership page', full: 'See the full listing on NexIL',
+    share: 'Share', fb: 'Facebook', waS: 'WhatsApp', copy: 'Copy link', nativeS: 'More options', copied: 'Link copied', copyFail: "We couldn't copy. You can copy it from the address bar.",
+    terms: 'Terms', privacy: 'Privacy', access: 'Accessibility', owner: 'Property owner', seller: 'Private seller', broker: 'Agent', developer: 'Developer / contractor', dealer: 'Dealer / car dealership', admin: 'NexIL' },
+  ar: { skip: 'تخطّي إلى المحتوى', loading: 'جارٍ تحميل الإعلان…', nfT: 'الإعلان غير موجود', nfP: 'ربما أُزيل أو انتهت صلاحيته، أو أن العنوان غير كامل.', allHomes: 'كل العقارات', allCars: 'كل السيارات', home: 'الصفحة الرئيسية',
+    netT: 'تعذّر تحميل الإعلان', netP: 'تحققوا من الاتصال بالإنترنت.', retry: 'حاولوا مجددًا', month: 'شهريًا', noPh: 'لا توجد صور لهذا الإعلان', phAlt: 'صورة {i} من {n}: {t}', prev: 'الصورة السابقة', next: 'الصورة التالية', gal: 'صور الإعلان',
+    facts: 'التفاصيل', features: 'المزايا', desc: 'الوصف', kind: 'النوع', rooms: 'الغرف', sqm: 'المساحة', sqmU: '{n} م²', floor: 'الطابق', ground: 'أرضي', comm: 'منطقة جماهيرية: {n}', year: 'السنة', hand: 'اليد', km: 'المسافة المقطوعة', kmU: '{n} كم', fuel: 'المحرك', gear: 'ناقل الحركة', body: 'الهيكل',
+    wa: 'واتساب للمعلِن', tel: 'إظهار الرقم', msg: 'إرسال رسالة عبر NexIL', noPhone: 'المعلِن لا يعرض رقم هاتف.', phErr: 'تعذّر تحميل الرقم. حاولوا مجددًا.', wait: 'لحظة…', waText: 'مرحبًا، رأيت الإعلان "{t}" في NexIL وأودّ معرفة التفاصيل:\n{u}',
+    adv: 'المعلِن', lic: 'رخصة وساطة', rate: 'التقييم {a} من 5', revN: '{n} توصيات', rev1: 'توصية واحدة', office: 'إلى صفحة المكتب', dealerPage: 'إلى صفحة الوكالة', full: 'الإعلان الكامل في NexIL',
+    share: 'مشاركة', fb: 'فيسبوك', waS: 'واتساب', copy: 'نسخ الرابط', nativeS: 'خيارات أخرى', copied: 'تم نسخ الرابط', copyFail: 'تعذّر النسخ. يمكن النسخ من شريط العنوان.',
+    terms: 'شروط الاستخدام', privacy: 'الخصوصية', access: 'إمكانية الوصول', owner: 'مالك العقار', seller: 'بائع خاص', broker: 'وسيط عقارات', developer: 'مطوّر عقاري / مقاول', dealer: 'تاجر / وكالة سيارات', admin: 'NexIL' }
+}[LANG];
+const t = (k, o) => String(T[k]).replace(/\{(\w+)\}/g, (x, n) => o && n in o ? o[n] : x);
+/* ערכים קבועים של האתר (מאפיינים, סוגים, ערים, יצרנים): עברית → [אנגלית, ערבית]. מה שהמפרסם כתב בעצמו נשאר כמו שהוא */
+const V = {"מעלית":["Elevator","مصعد"],"חניה":["Parking","موقف سيارات"],"ממ״ד":["Safe room (mamad)","غرفة محصّنة (ممـاد)"],"מרפסת":["Balcony","شرفة"],"משופץ":["Renovated","مُرمَّم"],"מיזוג":["Air conditioning","تكييف"],"מחסן":["Storage","مخزن"],"נגיש":["Accessible","مهيّأ للوصول"],"מרוהט":["Furnished","مفروش"],"כניסה מיידית":["Immediate occupancy","دخول فوري"],"סורגים":["Bars","قضبان نوافذ"],"דוד שמש":["Solar water heater","سخان شمسي"],"מטבח כשר":["Kosher kitchen","مطبخ كوشير"],"ממ״ק":["Floor safe room (mamak)","غرفة محصّنة طابقية (ممق)"],"מקלט בבניין":["Shelter in the building","ملجأ في البناية"],"מזגן טורנדו":["Tornado air conditioner","مكيّف تورنادو"],"יחידת דיור":["Housing unit","وحدة سكنية"],"דירה":["Apartment","شقة"],"דירת גן":["Garden apartment","شقة مع حديقة"],"גג / פנטהאוז":["Rooftop / penthouse","سطح / بنتهاوس"],"דופלקס":["Duplex","دوبلكس"],"טריפלקס":["Triplex","تريبلكس"],"סטודיו / לופט":["Studio / loft","ستوديو / لوفت"],"בית פרטי / קוטג׳":["Private house / cottage","بيت خاص / كوتيج"],"דו משפחתי":["Semi-detached house","بيت ثنائي العائلة"],"משק / נחלה":["Farm (nahala)","مزرعة (نحالا)"],"מגרש":["Plot","قطعة أرض"],"דיור מוגן":["Assisted living","سكن محمي"],"בניין מגורים":["Residential building","بناية سكنية"],"יחידת נופש":["Vacation unit","وحدة استجمام"],"מרתף":["Basement","قبو"],"משק עזר":["Farm outbuilding","مبنى مساعد في المزرعة"],"קבוצת רכישה":["Purchase group","مجموعة شراء"],"כללי":["General","عام"],"משרד":["Office","مكتب"],"חנות":["Store","محل تجاري"],"אולם תצוגה":["Showroom","صالة عرض"],"קליניקה":["Clinic","عيادة"],"מבנה תעשייה":["Industrial building","مبنى صناعي"],"לוגיסטיקה":["Logistics","لوجستيات"],"חלל עבודה משותף":["Coworking space","مساحة عمل مشتركة"],"מסעדה / בית קפה":["Restaurant / cafe","مطعم / مقهى"],"מגרש מסחרי":["Commercial plot","قطعة أرض تجارية"],"חניון":["Parking lot","موقف سيارات"],"בניין משרדים":["Office building","مبنى مكاتب"],"מלון / אירוח":["Hotel / hospitality","فندق / ضيافة"],"קרקע חקלאית":["Agricultural land","أرض زراعية"],"אחר":["Other","آخر"],"חנות / קמעונאות":["Store / retail","محل / تجزئة"],"מזון ומשקאות":["Food and beverages","أغذية ومشروبات"],"יופי וטיפוח":["Beauty and grooming","تجميل وعناية"],"כושר וספורט":["Fitness and sports","لياقة ورياضة"],"שירותים ומשרד":["Services and office","خدمات ومكاتب"],"תעשייה וייצור":["Industry and manufacturing","صناعة وإنتاج"],"הסעות ותחבורה":["Shuttles and transportation","نقل ومواصلات"],"חינוך וחוגים":["Education and classes","تعليم ودورات"],"אונליין / אינטרנט":["Online / internet","أونلاين / إنترنت"],"זכיינות":["Franchise","فرنشايز"],"בנזין":["Gasoline","بنزين"],"היברידי":["Hybrid","هجين"],"פלאג-אין":["Plug-in","بلج-إن"],"חשמלי":["Electric","كهربائي"],"דיזל":["Diesel","ديزل"],"גז":["Gas","غاز"],"אוטומט":["Automatic","أوتوماتيك"],"ידני":["Manual","يدوي"],"רובוטי":["Robotic","روبوتي"],"משפחתי":["Family","عائلية"],"ג׳יפון / SUV":["SUV / Jeep","سيارة دفع رباعي / SUV"],"קטן":["Small","صغيرة"],"מסחרי":["Commercial","تجاري"],"חדש":["New","جديد"],"יד ראשונה":["First owner","يد أولى"],"יד שנייה":["Second owner","يد ثانية"],"יד שלישית":["Third owner","يد ثالثة"],"יד רביעית":["Fourth owner","يد رابعة"],"תל אביב-יפו":["Tel Aviv-Yafo","تل أبيب - يافا"],"תל אביב":["Tel Aviv","تل أبيب"],"ירושלים":["Jerusalem","القدس"],"חיפה":["Haifa","حيفا"],"ראשון לציון":["Rishon LeZion","ريشون لتسيون"],"פתח תקווה":["Petah Tikva","بيتح تكفا"],"אשדוד":["Ashdod","أسدود"],"נתניה":["Netanya","نتانيا"],"באר שבע":["Be'er Sheva","بئر السبع"],"בני ברק":["Bnei Brak","بني براك"],"חולון":["Holon","حولون"],"רמת גן":["Ramat Gan","رمات غان"],"אשקלון":["Ashkelon","عسقلان"],"רחובות":["Rehovot","رحوفوت"],"בת ים":["Bat Yam","بات يام"],"בית שמש":["Beit Shemesh","بيت شيمش"],"כפר סבא":["Kfar Saba","كفار سابا"],"הרצליה":["Herzliya","هرتسليا"],"חדרה":["Hadera","الخضيرة"],"מודיעין-מכבים-רעות":["Modi'in-Maccabim-Re'ut","موديعين - مكابيم - رعوت"],"נצרת":["Nazareth","الناصرة"],"לוד":["Lod","اللد"],"רעננה":["Ra'anana","رعنانا"],"רמלה":["Ramla","الرملة"],"גבעתיים":["Givatayim","غفعتايم"],"הוד השרון":["Hod HaSharon","هود هشارون"],"נהריה":["Nahariya","نهاريا"],"עפולה":["Afula","العفولة"],"אילת":["Eilat","إيلات"],"עכו":["Acre","عكا"],"כרמיאל":["Karmiel","كرميئيل"],"טבריה":["Tiberias","طبريا"],"נס ציונה":["Nes Ziona","نس تسيونا"],"ראש העין":["Rosh HaAyin","روش هعاين"],"אום אל-פחם":["Umm al-Fahm","أم الفحم"],"רהט":["Rahat","رهط"],"יבנה":["Yavne","يبنه"],"רמת השרון":["Ramat HaSharon","رمات هشارون"],"אלעד":["Elad","إلعاد"],"צפת":["Safed","صفد"],"דימונה":["Dimona","ديمونا"],"יהוד-מונוסון":["Yehud-Monosson","يهود - مونوسون"],"אור יהודה":["Or Yehuda","أور يهودا"],"נתיבות":["Netivot","نتيفوت"],"שדרות":["Sderot","سديروت"],"אאודי":["Audi","أودي"],"אופל":["Opel","أوبل"],"אורה":["Ora","ORA"],"איון":["Aion","Aion"],"אייווייס":["Aiways","Aiways"],"איסוזו":["Isuzu","Isuzu"],"אלפא רומיאו":["Alfa Romeo","Alfa Romeo"],"אסטון מרטין":["Aston Martin","Aston Martin"],"אקספנג":["Xpeng","Xpeng"],"ב.מ.וו":["BMW","BMW"],"ביואיק":["Buick","Buick"],"בנטלי":["Bentley","Bentley"],"ג'אק":["JAC","JAC"],"ג'אקו":["Jaecoo","Jaecoo"],"ג'ילי":["Geely","Geely"],"ג'יפ":["Jeep","Jeep"],"גרייט וול":["Great Wall","Great Wall"],"דאצ'יה":["Dacia","Dacia"],"דודג'":["Dodge","Dodge"],"דונגפנג":["Dongfeng","Dongfeng"],"דייהטסו":["Daihatsu","Daihatsu"],"דיפאל":["Deepal","Deepal"],"האמר":["Hummer","Hummer"],"הונדה":["Honda","هوندا"],"וויה":["Voyah","Voyah"],"וולבו":["Volvo","Volvo"],"זיקר":["Zeekr","Zeekr"],"טויוטה":["Toyota","تويوتا"],"טסלה":["Tesla","تسلا"],"יגואר":["Jaguar","Jaguar"],"יונדאי":["Hyundai","هيونداي"],"לוטוס":["Lotus","Lotus"],"לינק אנד קו":["Lynk & Co","Lynk & Co"],"לינקולן":["Lincoln","Lincoln"],"ליפמוטור":["Leapmotor","Leapmotor"],"למבורגיני":["Lamborghini","Lamborghini"],"לנד רובר":["Land Rover","Land Rover"],"לנצ'יה":["Lancia","Lancia"],"לקסוס":["Lexus","لكزس"],"מאזדה":["Mazda","مازدا"],"מזראטי":["Maserati","Maserati"],"מיני":["Mini","Mini"],"מיצובישי":["Mitsubishi","ميتسوبيشي"],"מקלארן":["McLaren","McLaren"],"מקסוס":["Maxus","Maxus"],"מרצדס-בנץ":["Mercedes-Benz","Mercedes-Benz"],"ניסאן":["Nissan","نيسان"],"סאאב":["Saab","Saab"],"סאנגיונג":["SsangYong","SsangYong"],"סובארו":["Subaru","سوبارو"],"סוזוקי":["Suzuki","سوزوكي"],"סיאט":["SEAT","سيات"],"סיטרואן":["Citroën","ستروين"],"סמארט":["Smart","Smart"],"סקודה":["Skoda","سكودا"],"סקיוול":["Skywell","Skywell"],"סרס":["Seres","Seres"],"פוטון":["Foton","Foton"],"פולסטאר":["Polestar","Polestar"],"פולקסווגן":["Volkswagen","فولكس فاجن"],"פורד":["Ford","فورد"],"פורשה":["Porsche","Porsche"],"פורתינג":["Forthing","Forthing"],"פיאט":["Fiat","Fiat"],"פיג'ו":["Peugeot","Peugeot"],"פרארי":["Ferrari","Ferrari"],"צ'רי":["Chery","Chery"],"קאדילאק":["Cadillac","Cadillac"],"קופרה":["Cupra","Cupra"],"קיה":["Kia","كيا"],"קרייזלר":["Chrysler","Chrysler"],"רובר":["Rover","Rover"],"רנו":["Renault","رينو"],"שברולט":["Chevrolet","شيفروليه"],"קרית גת":["Kiryat Gat","كريات غات"],"קריית גת":["Kiryat Gat","كريات غات"],"קרית אתא":["Kiryat Ata","كريات أتا"],"קריית אתא":["Kiryat Ata","كريات أتا"],"קרית ביאליק":["Kiryat Bialik","كريات بياليك"],"קריית ביאליק":["Kiryat Bialik","كريات بياليك"],"קרית ים":["Kiryat Yam","كريات يام"],"קריית ים":["Kiryat Yam","كريات يام"],"קרית מוצקין":["Kiryat Motzkin","كريات موتسكين"],"קריית מוצקין":["Kiryat Motzkin","كريات موتسكين"],"קרית אונו":["Kiryat Ono","كريات أونو"],"קריית אונו":["Kiryat Ono","كريات أونو"],"קרית שמונה":["Kiryat Shmona","كريات شمونة"],"קריית שמונה":["Kiryat Shmona","كريات شمونة"],"קרית מלאכי":["Kiryat Malakhi","كريات ملاخي"],"קריית מלאכי":["Kiryat Malakhi","كريات ملاخي"],"קרית טבעון":["Kiryat Tiv'on","كريات طبعون"],"קריית טבעון":["Kiryat Tiv'on","كريات طبعون"],"קרית עקרון":["Kiryat Ekron","كريات عقرون"],"קריית עקרון":["Kiryat Ekron","كريات عقرون"],"אור עקיבא":["Or Akiva","أور عكيفا"],"מעלה אדומים":["Ma'ale Adumim","معاليه أدوميم"],"ביתר עילית":["Beitar Illit","بيتار عيليت"],"מודיעין עילית":["Modi'in Illit","موديعين عيليت"],"טייבה":["Tayibe","الطيبة"],"שפרעם":["Shefa-Amr","شفاعمرو"],"סח'נין":["Sakhnin","سخنين"],"באקה אל-גרביה":["Baqa al-Gharbiyye","باقة الغربية"],"טירה":["Tira","الطيرة"],"נשר":["Nesher","نيشر"],"יקנעם עילית":["Yokneam Illit","يوكنعام عيليت"],"מגדל העמק":["Migdal HaEmek","مجدال هعيمق"],"נוף הגליל":["Nof HaGalil","نوف هجليل"],"בית שאן":["Beit She'an","بيسان"],"ערד":["Arad","عراد"],"אופקים":["Ofakim","أفاكيم"],"טירת כרמל":["Tirat Carmel","طيرة الكرمل"],"גני תקווה":["Ganei Tikva","جاني تكفا"],"גבעת שמואל":["Givat Shmuel","جفعات شموئيل"],"באר יעקב":["Be'er Ya'akov","بئر يعقوب"],"גן יבנה":["Gan Yavne","جان يفنه"],"זכרון יעקב":["Zikhron Ya'akov","زخرون يعقوب"],"פרדס חנה-כרכור":["Pardes Hanna-Karkur","بردس حنا - كركور"],"מבשרת ציון":["Mevaseret Zion","مفسيرت تسيون"],"אריאל":["Ariel","أريئيل"],"מעלות-תרשיחא":["Ma'alot-Tarshiha","معالوت - ترشيحا"],"קצרין":["Katzrin","كتسرين"],"שוהם":["Shoham","شوهام"],"מזכרת בתיה":["Mazkeret Batya","مزكيرت بتيا"],"גדרה":["Gedera","جديرة"],"כפר יונה":["Kfar Yona","كفار يونا"],"קדימה-צורן":["Kadima-Zoran","كديما - تسوران"],"אבן יהודה":["Even Yehuda","إيفن يهودا"],"תל מונד":["Tel Mond","تل موند"],"כפר קאסם":["Kafr Qasim","كفر قاسم"],"כפר קרע":["Kafr Qara","كفر قرع"],"בני עי\"ש":["Bnei Ayish","بني عايش"],"להבים":["Lehavim","لهافيم"],"עומר":["Omer","عومر"],"מיתר":["Meitar","ميتار"],"בנימינה-גבעת עדה":["Binyamina-Giv'at Ada","بنيامينا - جفعات عدا"],"פרדסיה":["Pardesiya","برديسيا"],"רכסים":["Rekhasim","رخسيم"],"ירוחם":["Yeruham","يروحام"],"מצפה רמון":["Mitzpe Ramon","متسبيه رامون"],"קלנסווה":["Qalansawe","قلنسوة"],"ערערה":["Ar'ara","عرعرة"],"טמרה":["Tamra","طمرة"],"מג'ד אל-כרום":["Majd al-Krum","مجد الكروم"],"דאלית אל-כרמל":["Daliyat al-Karmel","دالية الكرمل"],"חריש":["Harish","حريش"]};
+const val = s => LANG !== 'he' && V[s] ? V[s][LANG === 'en' ? 0 : 1] : s;
+
+const nf = new Intl.NumberFormat(LOC);
+const fmtPrice = n => { const v = nf.format(Math.round(+n || 0)); return LANG === 'en' ? '\u2066₪' + v + '\u2069' : '\u2067' + v + '\u00a0₪\u2069'; };
+const money = a => {   // כמו money() באתר: שכירות — מספר מלא, מכירה ממיליון — "1.25 מיליון ₪"
+  if (a.rent || !(a.price >= 1e6)) return fmtPrice(a.price);
+  const m = (a.price / 1e6).toFixed(2).replace(/\.?0+$/, '');
+  return LANG === 'en' ? '\u2066₪' + m + 'M\u2069' : '\u2067' + m + (LANG === 'ar' ? ' مليون' : ' מיליון') + '\u00a0₪\u2069';
+};
+const svg = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = {
+  wa: svg('M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1'),
+  tel: svg('M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'),
+  msg: svg('M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12z'),
+  fb: svg('M7 10v4h3v7h4v-7h3l1-4h-4V8a1 1 0 0 1 1-1h3V3h-3a5 5 0 0 0-5 5v2H7'),
+  link: svg('M9 15l6-6M11 6l.46-.54a5 5 0 0 1 7.07 7.07l-.53.47M13 18l-.4.53a5.07 5.07 0 0 1-7.12 0 4.97 4.97 0 0 1 0-7.07l.52-.46'),
+  share: svg('M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4'),
+  left: svg('M15 6l-6 6 6 6'), right: svg('M9 6l6 6-6 6'),
+  photo: svg('M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6zM3 16l5-5c.93-.89 2.07-.89 3 0l5 5M14 14l1-1c.93-.89 2.07-.89 3 0l3 3'),
+  star: svg('M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z')
+};
+
+const $ = (s, r = document) => r.querySelector(s), main = $('#main');
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('a11y-still');
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+$('.skip').textContent = T.skip;
+document.querySelectorAll('footer [data-t]').forEach(a => { a.textContent = T[a.dataset.t]; });
+
+const Q = parseAddr(location.search);
+const DEMO = Q.demo && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // כמו באתר: הדגמה רק בבדיקה מקומית
+const D = DEMO ? '&demo' : '';
+const siteId = (Q.kind === 'car' ? 'uc' : 'u') + Q.id;
+const pageUrl = () => `${location.origin}${location.pathname}?${Q.kind === 'car' ? 'c' : ''}${Q.id}${D}`;
+const shareUrl = src => `${pageUrl()}&utm_source=${src}&utm_medium=share&utm_campaign=listing`;
+const fullHref = () => `../?${Q.kind === 'car' ? 'car' : 'l'}=${siteId}${D}`;
+
+/* ---------- נתונים: שרת ---------- */
+async function api(path, opts = {}) {
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(SB.url + '/rest/v1/' + path, { ...opts, signal: c.signal, headers: { apikey: SB.key, ...opts.headers } });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const s = await r.text(); return s ? JSON.parse(s) : null;
+  } finally { clearTimeout(tm); }
+}
+const rpc = (fn, args, extra = {}) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify(args), ...extra, headers: { 'Content-Type': 'application/json', ...extra.headers } });
+const Live = {
+  async row() { const rows = await api(`${Q.kind === 'car' ? 'public_car_listings' : 'public_listings'}?id=eq.${Q.id}&select=*&limit=1`); return rows && rows[0] || null; },
+  card() { return rpc('agency_card', { p_kind: Q.kind, p_id: +Q.id }); },
+  phone() { return rpc('listing_phone', { p_kind: Q.kind, p_id: +Q.id }); },
+  log(ev) {   // מחוברים לאתר בדפדפן הזה: שולחים את הזיהוי, כדי שהשרת לא יספור את הבעלים
+    const h = {}, read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    const s = read(`sb-${new URL(SB.url).hostname.split('.')[0]}-auth-token`), uid = s && s.user && s.user.id, my = read('nadlanplus_myads');
+    if (my && Array.isArray(my.ids) && (!uid || uid === my.u) && my.ids.includes(Q.kind + Q.id)) return;   // המודעה שלי (app18), גם כשהאסימון השמור פג; רשימה של משתמש אחר לא נחשבת
+    if (s && s.access_token && s.expires_at * 1000 > Date.now() + 1e4) h.Authorization = 'Bearer ' + s.access_token;
+    rpc('log_listing_event', { p_kind: Q.kind, p_id: +Q.id, p_ev: ev }, { keepalive: true, headers: h }).catch(() => {});
+  }
+};
+
+/* ---------- נתונים: הדגמה (אותם מפתחות כמו app17) ---------- */
+const demoDb = () => { try { return JSON.parse(localStorage.getItem('nadlanplus_db')) || {}; } catch (e) { return {}; } };
+const demoItem = d => (Q.kind === 'car' ? d.cars || [] : d.listings || []).find(x => String(x.id) === Q.id && x.status === 'approved');
+const demoOwner = (d, it) => (d.users || []).find(u => u.id === it.owner_id) || {};
+const BIZ = ['broker', 'developer', 'dealer', 'admin'];
+function demoPhoto(k) {
+  if (!String(k).startsWith('idb:')) return Promise.resolve(k);
+  return new Promise(res => {
+    const o = indexedDB.open('nadlanplus_photos', 1); o.onupgradeneeded = () => o.result.createObjectStore('p'); o.onerror = () => res('');
+    o.onsuccess = () => { const q = o.result.transaction('p').objectStore('p').get(k); q.onsuccess = () => res(q.result ? URL.createObjectURL(q.result) : ''); q.onerror = () => res(''); };
+  });
+}
+const Demo = {
+  async row() {
+    const d = demoDb(), it = demoItem(d); if (!it) return null;
+    const o = demoOwner(d, it), roles = Q.kind === 'car' ? ['dealer', 'broker', 'developer'] : ['broker', 'developer'];
+    return { ...it, photos: await Promise.all((it.photos || []).map(demoPhoto)), owner_role: o.role, company: roles.includes(o.role) ? o.company : null, broker_license: Q.kind === 'home' && o.role === 'broker' ? o.license_no : null };
+  },
+  async card() {
+    const d = demoDb(), it = demoItem(d), o = it ? demoOwner(d, it) : {}; if (!o.store_slug || !BIZ.includes(o.role)) return null;
+    const rv = (d.reviews || []).filter(r => r.agent_id === o.id && r.status === 'approved');
+    return { slug: o.store_slug, role: o.role, image: o.store_image || null, name: o.company || o.full_name, count: rv.length, avg: rv.length ? Math.round(rv.reduce((s, r) => s + +r.stars, 0) / rv.length * 10) / 10 : null };
+  },
+  async phone() { const d = demoDb(), it = demoItem(d); return it && it.show_phone !== false && demoOwner(d, it).phone || null; },
+  log(ev) {
+    const d = demoDb(), it = demoItem(d); if (!it || it.owner_id === d.session) return;
+    d.stats = d.stats || {}; (d.stats[Q.kind + Q.id] = d.stats[Q.kind + Q.id] || []).push([Date.now(), ev]); localStorage.setItem('nadlanplus_db', JSON.stringify(d));
+  }
+};
+const Api = DEMO ? Demo : Live;
+function logEv(ev) {   // פעם אחת לכל ביקור; אותו מפתח כמו באתר, כדי שמעבר למודעה המלאה לא ייספר שוב
+  const k = 'np_ev_' + ev + siteId; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { /* בלי זיכרון */ }
+  try { Api.log(ev); } catch (e) { /* ספירה בלבד */ }
+}
+
+/* ---------- המודעה ---------- */
+const NO_FLOOR = ['בית פרטי / קוטג׳', 'דו משפחתי', 'משק / נחלה', 'משק עזר', 'מגרש', 'בניין מגורים', 'חניה'];
+const CAR_BODY = { family: 'משפחתי', suv: 'ג׳יפון / SUV', small: 'קטן', ev: 'חשמלי', van: 'מסחרי' };
+const HANDS = ['חדש', 'יד ראשונה', 'יד שנייה', 'יד שלישית', 'יד רביעית'];
+function model(r) {
+  const photos = (r.photos || []).map(safeSrc).filter(Boolean), city = plain(r.city);
+  const base = { price: +r.price || 0, photos, description: String(r.description || ''), company: plain(r.company), license: plain(r.broker_license), role: r.owner_role || 'owner' };
+  const facts = [], add = (k, v) => { if (v) facts.push([k, v]); };
+  if (Q.kind === 'car') {
+    add(T.year, r.year); add(T.hand, r.hand == null ? '' : HANDS[r.hand] ? val(HANDS[r.hand]) : r.hand);
+    add(T.km, r.km == null ? '' : t('kmU', { n: nf.format(r.km) })); add(T.fuel, val(plain(r.fuel))); add(T.gear, val(plain(r.gear))); add(T.body, val(CAR_BODY[r.body] || ''));
+    return { ...base, rent: false, title: `${val(plain(r.make))} ${val(plain(r.model))} ${r.year}`, where: val(city), facts, tags: [], community: '' };
+  }
+  const nonRes = r.mode === 'commercial' || r.mode === 'business', kind = plain(r.kind) || (nonRes ? 'אחר' : 'דירה'), hood = plain(r.hood) || city;
+  if (nonRes || kind !== 'דירה') add(T.kind, val(kind));
+  if (!nonRes) add(T.rooms, +r.rooms || '');
+  add(T.sqm, r.sqm ? t('sqmU', { n: nf.format(r.sqm) }) : '');
+  if (r.floor != null && (nonRes ? r.mode === 'commercial' : !NO_FLOOR.includes(kind))) add(T.floor, +r.floor ? String(+r.floor) : T.ground);
+  return { ...base, rent: r.mode === 'rent' || (r.mode === 'commercial' && r.sub === 'rent'), title: plain(r.street), where: hood !== city ? `${val(hood)}, ${val(city)}` : val(city), facts, tags: (r.tags || []).map(x => val(plain(x))), community: plain(r.community) };
+}
+const imgBase = () => SB.url.replace(/\/$/, '') + '/storage/v1/object/public/profile-images/';
+const cardImg = p => !p ? '' : /^data:image\/(webp|png|jpeg);base64,/.test(p) ? p : /^[0-9a-f-]{36}\/[a-z0-9_-]{1,64}\.(webp|jpg|jpeg|png)$/.test(p) ? imgBase() + p : '';
+const initials = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('');
+const user = 'dir="auto" translate="no"';   // טקסט של המפרסם
+
+function galleryHTML(a) {
+  const n = a.photos.length;
+  if (!n) return `<div class="gal"><div class="no-ph">${I.photo}<p>${T.noPh}</p></div></div>`;
+  return `<section class="gal" aria-label="${T.gal}"><div class="lp-track" tabindex="0">${a.photos.map((p, i) => `<div class="lp-slide"><img src="${esc(phUrl(p, 800))}"${PH_RE.test(p) ? ` srcset="${esc(phUrl(p, 800))} 800w, ${esc(p)} 1600w" sizes="(min-width:960px) 640px, 100vw"` : ''} alt="${esc(t('phAlt', { i: i + 1, n, t: a.title }))}" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></div>`).join('')}</div>
+    ${n > 1 ? `<button type="button" class="gal-arr prev" data-gal="-1" aria-label="${T.prev}">${I.left}</button><button type="button" class="gal-arr next" data-gal="1" aria-label="${T.next}">${I.right}</button><span class="gal-n num" aria-hidden="true">1 / ${n}</span>` : ''}</section>`;
+}
+function advHTML(a, c) {
+  const roleTxt = a.role === 'owner' && Q.kind === 'car' ? T.seller : T[a.role] || T.owner;
+  const name = plain(c && c.name) || a.company || roleTxt, img = c ? cardImg(c.image) : '', count = c ? +c.count || 0 : 0, role = c && c.role || a.role;
+  const link = c && c.slug ? `../?${role === 'broker' ? 'agent' : role === 'dealer' ? 'dealer' : 'agency'}=${encodeURIComponent(c.slug)}${D}` : '';
+  return `<section class="adv" aria-labelledby="advH"><h2 id="advH">${T.adv}</h2><div class="adv-row">
+    ${img ? `<img class="adv-img" src="${esc(img)}" alt="" width="56" height="56" loading="lazy">` : `<span class="adv-img" aria-hidden="true">${esc(initials(name))}</span>`}
+    <div class="adv-main"><b ${user}>${esc(name)}</b>${name !== roleTxt ? `<small>${roleTxt}</small>` : ''}${a.license ? `<small>${T.lic} <span class="num">${esc(a.license)}</span></small>` : ''}
+    ${count > 0 ? `<span class="rate">${I.star}<span class="sr-only">${t('rate', { a: (+c.avg).toFixed(1) })}</span><b class="num" aria-hidden="true">${(+c.avg).toFixed(1)}</b><span>${count === 1 ? T.rev1 : t('revN', { n: nf.format(count) })}</span></span>` : ''}</div></div>
+    ${link ? `<a class="btn btn-line" href="${esc(link)}">${role === 'dealer' ? T.dealerPage : T.office}</a>` : ''}</section>`;
+}
+function pageHTML(a, c) {
+  return `<article class="lp">
+  ${galleryHTML(a)}
+  <div class="lp-lead">
+    <div class="sum"><p class="price"><span class="num">${money(a)}</span>${a.rent ? `<small>${T.month}</small>` : ''}</p>
+      <h1 ${Q.kind === 'car' ? '' : user}>${esc(a.title)}</h1><p class="where">${esc(a.where)}</p>
+      ${a.facts.length ? `<h2 class="sr-only">${T.facts}</h2><dl class="facts">${a.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      ${a.community ? `<p class="comm">${esc(t('comm', { n: a.community }))}</p>` : ''}</div>
+    <div class="cta"><p class="cta-note" role="status" hidden></p><div class="cta-row">
+      <button type="button" class="btn btn-primary" data-act="wa">${I.wa}<span>${T.wa}</span></button>
+      <button type="button" class="btn btn-line" data-act="tel">${I.tel}<span>${T.tel}</span></button></div></div></div>
+  <div class="body">${a.tags.length ? `<section><h2>${T.features}</h2><ul class="tags">${a.tags.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+    ${a.description ? `<section><h2>${T.desc}</h2><p class="desc" ${user}>${esc(a.description)}</p></section>` : ''}</div>
+  <div class="lp-side">${advHTML(a, c)}
+    <div class="more"><a class="btn btn-line" href="${fullHref()}">${T.full}</a>
+      <section><h2>${T.share}</h2><div class="share-row">
+        <a class="btn btn-line" data-share href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl('facebook'))}" target="_blank" rel="noopener">${I.fb}${T.fb}</a>
+        <a class="btn btn-line" data-share href="https://wa.me/?text=${encodeURIComponent(`${a.title} — ${money(a)}\n${shareUrl('whatsapp')}`)}" target="_blank" rel="noopener">${I.wa}${T.waS}</a>
+        <button type="button" class="btn btn-line" data-share data-act="copy">${I.link}${T.copy}</button>
+        ${navigator.share ? `<button type="button" class="btn btn-line" data-share data-act="native">${I.share}${T.nativeS}</button>` : ''}</div></section></div></div></article>`;
+}
+
+/* ---------- טלפון: רק בלחיצה ---------- */
+let phoneReq = null;
+const getPhone = () => phoneReq || (phoneReq = Api.phone().catch(e => { phoneReq = null; throw e; }));
+function setNote(msg) { const n = $('.cta-note'); n.textContent = msg; n.hidden = false; }
+const msgLink = () => `<a class="btn btn-primary" href="${fullHref()}">${I.msg}<span>${T.msg}</span></a>`;
+const telLink = p => `<a class="btn btn-line" data-tel href="${esc(telHref(p))}">${I.tel}<span class="tel">${esc(p)}</span></a>`;
+async function contact(btn, how, a) {
+  const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span>${T.wait}</span>`;
+  let phone; try { phone = await getPhone(); } catch (e) { btn.disabled = false; btn.innerHTML = label; toast(T.phErr); return; }
+  btn.disabled = false; btn.innerHTML = label;
+  const row = btn.parentNode;
+  if (!phone) {   // המפרסם לא מציג טלפון: נשארים עם הודעה דרך האתר
+    row.innerHTML = msgLink(); setNote(T.noPhone); $('a', row).focus(); return;
+  }
+  logEv('phone');
+  const wa = waNumber(phone), telBtn = $('[data-act=tel]', row);
+  if (telBtn) telBtn.outerHTML = telLink(phone);   // אחרי לחיצה המספר מוצג; "חזרה" מוואטסאפ מוצאת את הדף מוכן
+  if (!wa) { const b = $('[data-act=wa]', row); if (b) b.outerHTML = msgLink(); $('[data-tel]', row).focus(); return; }
+  if (how === 'tel') { $('[data-tel]', row).focus(); return; }
+  location.href = `https://wa.me/${wa}?text=${encodeURIComponent(t('waText', { t: a.title, u: pageUrl() }))}`;   // באותה לשונית: אייפון חוסם חלון חדש אחרי המתנה
+}
+
+function initCta() {   // הסרגל הקבוע גדל בטקסט מוגדל וכשהמספר מוצג — הריווח מתחתיו הולך אחריו
+  const c = $('.cta'), set = () => document.documentElement.style.setProperty('--cta-h', c.offsetHeight + 'px'); set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(c, { box: 'border-box' });
+}
+
+function initGallery() {
+  const track = $('.lp-track'); if (!track) return;
+  const n = track.children.length, num = $('.gal-n');
+  const cur = () => Math.max(0, Math.min(n - 1, Math.round(Math.abs(track.scrollLeft) / (track.clientWidth || 1))));
+  const go = i => { const s = track.children[Math.max(0, Math.min(n - 1, i))]; track.scrollBy({ left: s.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: reduce ? 'auto' : 'smooth' }); };
+  track.addEventListener('scroll', () => { if (num) num.textContent = `${cur() + 1} / ${n}`; }, { passive: true });
+  track.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); go(cur() + ((e.key === 'ArrowLeft') === (document.dir === 'rtl') ? 1 : -1)); });
+  document.querySelectorAll('[data-gal]').forEach(b => b.addEventListener('click', () => go(cur() + +b.dataset.gal)));
+}
+
+let AD = null;
+main.addEventListener('click', e => {
+  if (e.target.closest('[data-tel]')) { logEv('phone'); return; }
+  const act = e.target.closest('[data-act]'), how = act && act.dataset.act;
+  if (e.target.closest('[data-share]')) logEv('share');
+  if (how === 'wa' || how === 'tel') contact(act, how, AD);
+  else if (how === 'copy') { const u = pageUrl(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(T.copied), () => toast(T.copyFail)); }
+  else if (how === 'native') navigator.share({ title: AD.title, text: `${AD.title} — ${money(AD)}`, url: shareUrl('share') }).catch(() => {});
+  else if (how === 'retry') load();
+});
+
+function state(title, text, actions) {
+  document.body.classList.remove('has-cta'); document.title = `${title} | NexIL`;
+  main.innerHTML = `<div class="state"><h1>${title}</h1><p>${text}</p><div class="row">${actions}</div></div>`;
+}
+const notFound = () => state(T.nfT, T.nfP, `<a class="btn btn-primary" href="../${D ? '?demo' : ''}#${Q.kind === 'car' ? 'cars' : 'listings'}">${Q.kind === 'car' ? T.allCars : T.allHomes}</a><a class="btn btn-line" href="../${D ? '?demo' : ''}">${T.home}</a>`);
+async function load() {
+  if (!Q.id) return notFound();
+  main.innerHTML = `<div class="state" role="status"><div class="spin" aria-hidden="true"></div><p>${T.loading}</p></div>`;
+  let row, card;
+  try { [row, card] = await Promise.all([Api.row(), Api.card().catch(() => null)]); }   // בלי כרטיס מפרסם הדף עדיין מוצג
+  catch (e) { return state(T.netT, T.netP, `<button type="button" class="btn btn-primary" data-act="retry">${T.retry}</button><a class="btn btn-line" href="../">${T.home}</a>`); }
+  if (!row) return notFound();
+  AD = model(row);
+  document.title = `${AD.title} — ${money(AD)} | NexIL`;
+  document.body.classList.add('has-cta');
+  main.innerHTML = pageHTML(AD, card);
+  initGallery(); initCta();
+  logEv('view');
+}
+load();
+})();
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
    ===================================================================== */
 const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const ROLE_LABEL = { owner: 'בעל נכס', broker: 'מתווך', developer: 'יזם / קבלן', dealer: 'סוחר / סוכנות רכב', admin: 'מנהל האתר' };
-const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'הורדה' };
+const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'ירדה מהאתר' };
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
   'ירושלים': [31.7683, 35.2137], 'חיפה': [32.794, 34.9896], 'פתח תקווה': [32.0871, 34.8875], 'ראשון לציון': [31.973, 34.7925], 'נתניה': [32.3215, 34.8532] };
 const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית', 'סורגים', 'דוד שמש', 'מטבח כשר', 'ממ״ק', 'מקלט בבניין', 'מזגן טורנדו', 'יחידת דיור'];
@@ -143,7 +143,7 @@ const Demo = {
     const src = { home: d.listings, car: d.cars, project: d.projects }[kind] || [], it = src.find(x => x.id === item && x.status === 'approved'); if (!it) throw new Error('listing not found');
     if (it.owner_id === me.id) throw new Error('own listing');
     d.convs = d.convs || []; let c = d.convs.find(x => x.kind === kind && x.item_id === item && x.buyer_id === me.id);
-    if (!c) { const title = kind === 'home' ? `${it.street}, ${it.city}` : kind === 'car' ? `${it.make} ${it.model} ${it.year}` : it.name; c = { id: d.seq++, kind, item_id: item, title, buyer_id: me.id, seller_id: it.owner_id, created_at: isoDay(Date.now()), last_at: isoDay(Date.now()) }; d.convs.push(c); this.save(d); }
+    if (!c) { const title = kind === 'home' ? `${it.street}, ${it.city}` : kind === 'car' ? `${it.make} ${it.model} ${it.year}` : it.name; c = { id: d.seq++, kind, item_id: item, title, buyer_id: me.id, seller_id: it.owner_id, created_at: new Date().toISOString() }; c.last_at = c.created_at; d.convs.push(c); this.save(d); }
     return c.id;
   },
   async conversations() {
@@ -210,7 +210,13 @@ const Live = {
       if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
       if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => { if (sessionStorage.getItem('np_next')) afterLogin(); }, 300); });   // החלון כבר המשיך? לא פעמיים
   },
-  async loadProfile() { this.prof = null; if (!this.session) return; const { data } = await this.sb.from('profiles').select('*').eq('id', this.session.user.id).maybeSingle(); this.prof = data ? { ...data, email: this.session.user.email } : null; },
+  async loadProfile() {   // חידוש חיבור או תקלת רשת לא מוחקים פרופיל שכבר נטען
+    const id = this.session && this.session.user.id; if (!id) { this.prof = null; return; }
+    if (this.prof && this.prof.id !== id) this.prof = null;
+    const { data, error } = await this.sb.from('profiles').select('*').eq('id', id).maybeSingle();
+    if (!this.session || this.session.user.id !== id || (error && this.prof)) return;   // בינתיים התחלף משתמש, או שהבקשה נכשלה
+    this.prof = data ? { ...data, email: this.session.user.email } : null;
+  },
   user() { return this.session ? (this.prof || { id: this.session.user.id, email: this.session.user.email, role: 'owner' }) : null; },
   profile() { return this.user(); },
   onChange(cb) { this.listeners.push(cb); },

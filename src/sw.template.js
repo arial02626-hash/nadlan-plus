@@ -53,10 +53,19 @@ async function i18nFirst(req) {   // עותק אחד לכל שפה: גרסה ח�
     return res;
   } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
 }
+const LANDING = /\/p\/(index\.html)?$/;   // חבילה 14: דף הנחיתה — אותו דף לכל המודעות
+async function landingFirst(req, key) {   // תמיד מהרשת; עותק אחד לכל הכתובות. אף פעם לא דף הבית במקומו
+  try {
+    const res = await fetch(req.url, { cache: 'no-cache' });
+    if (res.ok) { const c = await caches.open(RUNTIME); c.put(key, res.clone()); }
+    return res;
+  } catch (e) { return (await caches.match(key)) || Response.error(); }
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
+    if (req.mode === 'navigate' && LANDING.test(url.pathname)) { e.respondWith(landingFirst(req, url.origin + url.pathname)); return; }
     if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
     if (url.pathname.endsWith('/version.json')) return;   // בדיקת העדכון: רק מהרשת, בלי לשמור עותק
     if (url.pathname.includes('/i18n/')) { e.respondWith(i18nFirst(req)); return; }   // חבילה 11: מילון התרגום

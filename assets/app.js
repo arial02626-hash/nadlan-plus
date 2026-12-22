@@ -969,10 +969,16 @@ const THREE_SRC = 'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#ff9ec4';
 let THREE_NS = null;
 const FAV_KEY = 'nadlanplus_fav';
+const FAV_WAIT = new Set();   // מודעות של משתמשים מגיעות מהשרת אחרי שהדף עלה: עד אז השמירות שלהן ממתינות כאן ולא נמחקות
 function loadFav() {
-try { JSON.parse(localStorage.getItem(FAV_KEY) || '[]').forEach(id => { if (LISTINGS.some(l => l.id === id)) S.fav.add(id); }); } catch (e) { /* בלי שמירה */ }
+try { JSON.parse(localStorage.getItem(FAV_KEY) || '[]').forEach(id => { if (LISTINGS.some(l => l.id === id)) S.fav.add(id); else if (/^u\d+$/.test(id)) FAV_WAIT.add(id); }); } catch (e) { /* בלי שמירה */ }
 }
-function saveFav() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.fav])); } catch (e) { /* בלי שמירה */ } }
+function favArrived() {
+let n = 0; FAV_WAIT.forEach(id => { if (LISTINGS.some(l => l.id === id)) { FAV_WAIT.delete(id); S.fav.add(id); n++; } });
+if (n) { favSync(); if (S.favOnly) renderGrid(); if (view && view.type === 'html' && view.data.kind === 'favs') openFavs(); }
+}
+addEventListener('np:listings', favArrived);
+function saveFav() { try { localStorage.setItem(FAV_KEY, JSON.stringify([...S.fav, ...[...FAV_WAIT].slice(-200)])); } catch (e) { /* בלי שמירה */ } }
 function favSync() {
 const n = S.fav.size;
 $$('[data-favcount]').forEach(b => { b.textContent = n; b.hidden = !n; });
@@ -3207,7 +3213,7 @@ if (new URLSearchParams(location.search).has('ads-admin')) openAdsAdmin();
 }
 const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const ROLE_LABEL = { owner: 'בעל נכס', broker: 'מתווך', developer: 'יזם / קבלן', dealer: 'סוחר / סוכנות רכב', admin: 'מנהל האתר' };
-const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'הורדה' };
+const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'ירדה מהאתר' };
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
 'ירושלים': [31.7683, 35.2137], 'חיפה': [32.794, 34.9896], 'פתח תקווה': [32.0871, 34.8875], 'ראשון לציון': [31.973, 34.7925], 'נתניה': [32.3215, 34.8532] };
 const LISTING_TAGS = ['מעלית', 'חניה', 'ממ״ד', 'מרפסת', 'משופץ', 'מיזוג', 'מחסן', 'נגיש', 'מרוהט', 'כניסה מיידית', 'סורגים', 'דוד שמש', 'מטבח כשר', 'ממ״ק', 'מקלט בבניין', 'מזגן טורנדו', 'יחידת דיור'];
@@ -3336,7 +3342,7 @@ const d = this.db(), me = this.user(); if (!me) throw new Error('not signed in')
 const src = { home: d.listings, car: d.cars, project: d.projects }[kind] || [], it = src.find(x => x.id === item && x.status === 'approved'); if (!it) throw new Error('listing not found');
 if (it.owner_id === me.id) throw new Error('own listing');
 d.convs = d.convs || []; let c = d.convs.find(x => x.kind === kind && x.item_id === item && x.buyer_id === me.id);
-if (!c) { const title = kind === 'home' ? `${it.street}, ${it.city}` : kind === 'car' ? `${it.make} ${it.model} ${it.year}` : it.name; c = { id: d.seq++, kind, item_id: item, title, buyer_id: me.id, seller_id: it.owner_id, created_at: isoDay(Date.now()), last_at: isoDay(Date.now()) }; d.convs.push(c); this.save(d); }
+if (!c) { const title = kind === 'home' ? `${it.street}, ${it.city}` : kind === 'car' ? `${it.make} ${it.model} ${it.year}` : it.name; c = { id: d.seq++, kind, item_id: item, title, buyer_id: me.id, seller_id: it.owner_id, created_at: new Date().toISOString() }; c.last_at = c.created_at; d.convs.push(c); this.save(d); }
 return c.id;
 },
 async conversations() {
@@ -3398,7 +3404,13 @@ this.sb.auth.onAuthStateChange(async (ev, s) => { this.session = s; await this.l
 if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
 if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => { if (sessionStorage.getItem('np_next')) afterLogin(); }, 300); });   // החלון כבר המשיך? לא פעמיים
 },
-async loadProfile() { this.prof = null; if (!this.session) return; const { data } = await this.sb.from('profiles').select('*').eq('id', this.session.user.id).maybeSingle(); this.prof = data ? { ...data, email: this.session.user.email } : null; },
+async loadProfile() {   // חידוש חיבור או תקלת רשת לא מוחקים פרופיל שכבר נטען
+const id = this.session && this.session.user.id; if (!id) { this.prof = null; return; }
+if (this.prof && this.prof.id !== id) this.prof = null;
+const { data, error } = await this.sb.from('profiles').select('*').eq('id', id).maybeSingle();
+if (!this.session || this.session.user.id !== id || (error && this.prof)) return;   // בינתיים התחלף משתמש, או שהבקשה נכשלה
+this.prof = data ? { ...data, email: this.session.user.email } : null;
+},
 user() { return this.session ? (this.prof || { id: this.session.user.id, email: this.session.user.email, role: 'owner' }) : null; },
 profile() { return this.user(); },
 onChange(cb) { this.listeners.push(cb); },
@@ -3666,17 +3678,29 @@ function startCarPublish() { if (Backend.user()) openEditorAfterRender('car'); e
 function startPublish() { if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
 const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
-async function renderAccount() {
+const accUserKey = () => JSON.stringify(Backend.user() || null, (k, v) => k === 'bump_credits' ? undefined : v);   // יתרת ההקפצות מתעדכנת לבד (renderBumpUI)
+function viewBusy(sel) {
+const r = $(sel), a = document.activeElement; if (!r) return false;
+return scrollY > 160 || !!document.querySelector('dialog[open]') || (!!a && a !== document.body && r.contains(a))
+|| $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked : e.matches('select') ? [...e.options].some(o => o.selected !== o.defaultSelected) : e.value !== e.defaultValue);
+}
+const MY_ADS_KEY = 'nadlanplus_myads';   // מספרי המודעות שלי — דף הנחיתה (p/) לא סופר בהן צפיות שלי גם כשהאסימון השמור פג
+async function renderAccount(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש
 const root = $('#accountRoot'); if (!root) return;
-const u = Backend.user();
+const u = Backend.user(); ACC.key = accUserKey();
+const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל (או יציאה מהחשבון) — הישן עוצר, בלי לוחות כפולים. ACC.done: הציור האחרון שהסתיים
 if (!u) {
+ACC.done = seq;
+try { localStorage.removeItem(MY_ADS_KEY); } catch (e) { /* ignore */ }
 root.innerHTML = `<div class="page-head"><h1>החשבון שלי</h1><p class="lead">בעלי נכסים, מתווכים ויזמים: מפרסמים נכסים, עוקבים אחרי הסטטוס ומעדכנים בכל רגע.</p></div>
 <div class="acc-empty panel"><i class="ti ti-user-circle"></i><p>כדי לפרסם נכס צריך להיכנס. ההרשמה בחינם ולוקחת חצי דקה.</p><button class="btn btn-primary btn-lg" data-auth><i class="ti ti-login-2"></i>כניסה או הרשמה</button></div>`;
 return;
 }
-const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל — הישן עוצר (בלי לוחות כפולים)
-const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars ? await Backend.myCars().catch(() => []) : [];
+let failed = false; const none = () => { failed = true; return []; };
+const homes = await Backend.myListings().catch(none), cars = Backend.myCars ? await Backend.myCars().catch(none) : [];
 if (stale()) return;
+if (quiet === true && (failed || viewBusy('#accountRoot'))) { ACC.done = seq; return; }   // התחילו להקליד בזמן הטעינה, או שהרשת נפלה: מה שמוצג נשאר
+if (Backend.mode === 'live' && !failed) try { localStorage.setItem(MY_ADS_KEY, JSON.stringify({ u: u.id, ids: [...homes.map(l => 'home' + l.id), ...cars.map(c => 'car' + c.id)] })); } catch (e) { /* ignore */ }
 const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
 <p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString(LOCALE)}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
@@ -3697,7 +3721,7 @@ if (typeof renderBizArea === 'function') await renderBizArea(root); if (stale())
 if (typeof renderBumpUI === 'function') await renderBumpUI(root); if (stale()) return;
 if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
 ['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
-bindProfileForm(); hydrateThumbs(root);
+bindProfileForm(); hydrateThumbs(root); ACC.done = seq;
 }
 function accRowHTML(l) {
 const ph = (l.photos || [])[0];
@@ -3711,7 +3735,7 @@ function profileFormHTML(u) {
 return `<form id="profForm" class="adv-form" novalidate>
 <label><span>שם מלא *</span><input name="full_name" required maxlength="80" value="${escH(u.full_name || '')}" autocomplete="name"></label>
 <label><span>טלפון *</span><input name="phone" type="tel" required dir="ltr" inputmode="tel" value="${escH(u.phone || '')}" autocomplete="tel"></label>
-<label><span>אני</span><select name="role">${['owner', 'broker', 'developer', 'dealer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}${u.role === 'admin' ? '<option value="admin" selected>מנהל האתר</option>' : ''}</select></label>
+<label><span>אני</span><select name="role">${u.role === 'admin' ? '<option value="admin" selected>מנהל האתר</option>' /* בלי אפשרויות אחרות: בחירה אחרת הייתה מוחקת את הרשאת המנהל */ : ['owner', 'broker', 'developer', 'dealer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
 <label class="f-company"><span>משרד / חברה</span><input name="company" maxlength="80" value="${escH(u.company || '')}" autocomplete="organization"></label>
 <label class="f-license"><span>מספר רישיון תיווך *</span><input name="license_no" maxlength="20" dir="ltr" value="${escH(u.license_no || '')}"></label>
 <label class="chk"><input type="checkbox" name="email_alerts"${u.email_alerts === false ? '' : ' checked'}><span>מייל כשמגיעה אליי הודעה חדשה באתר (בלי תוכן ההודעה, לכל היותר פעם ברבע שעה לשיחה)</span></label>
@@ -3858,7 +3882,13 @@ const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.vi
 if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
 const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
 }, true);
-Backend.onChange(() => { syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
+ACC.key = accUserKey();
+Backend.onChange(() => {
+const k = accUserKey(), same = k === ACC.key; ACC.key = k;
+syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive();
+if (curView === 'account' && !(same && (ACC.seq !== ACC.done || viewBusy('#accountRoot')))) renderAccount(same);
+if (curView === 'admin' && typeof renderAdmin === 'function' && !(same && viewBusy('#adminRoot'))) renderAdmin(same);
+});
 addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
 syncAuthButtons();
 if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען
@@ -3867,7 +3897,7 @@ if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin
 }
 let ADM_TAB = 'pending';
 const ADM_TABS = [['pending', 'ממתינות לאישור', 'ti-hourglass'], ['listings', 'כל המודעות', 'ti-home'], ['ads', 'פרסומות', 'ti-speakerphone'], ['leads', 'פניות', 'ti-inbox'], ['users', 'משתמשים ופרימיום', 'ti-users']];
-async function renderAdmin() {
+async function renderAdmin(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש (app18)
 const root = $('#adminRoot'); if (!root) return;
 const u = Backend.user();
 if (!u || u.role !== 'admin') {
@@ -3875,6 +3905,7 @@ root.innerHTML = `<div class="page-head"><h1>ניהול האתר</h1></div><div 
 return;
 }
 const pend = (await Backend.allListings('pending').catch(() => [])).length + (Backend.allCars ? (await Backend.allCars('pending').catch(() => [])).length : 0) + (Backend.allProjects ? (await Backend.allProjects('pending').catch(() => [])).length : 0);
+if (quiet === true && viewBusy('#adminRoot')) return;   // התחילו להקליד בזמן הטעינה
 root.innerHTML = `<div class="page-head acc-head"><div><h1>ניהול האתר</h1><p class="lead">אישור מודעות, פרסומות, פניות ומנויים.</p></div><div class="acc-actions"><a class="btn btn-line" href="#account"><i class="ti ti-user"></i>החשבון שלי</a></div></div>
 ${backendLive() ? '' : '<p class="demo-note"><i class="ti ti-info-circle"></i>גרסת הדגמה: כל הנתונים כאן נשמרים רק בדפדפן הזה.</p>'}
 <div class="cat-tabs adm-tabs" role="tablist">${ADM_TABS.map(([k, t, ic]) => `<button class="ct" role="tab" data-adm-tab="${k}" aria-selected="${ADM_TAB === k}"><i class="ti ${ic}"></i>${t}${k === 'pending' && pend ? ` <b class="adm-count">${pend}</b>` : ''}</button>`).join('')}</div>
@@ -6503,7 +6534,7 @@ try { await Backend.respondOffer(b.dataset.of, act, counter); toast('עודכן.
 catch (err) { b.disabled = false; toast('לא הצלחנו לעדכן. רעננו ונסו שוב.'); }
 });
 const BIZ_ROLES = ['broker', 'developer', 'dealer', 'admin'];
-const CRM_STAGES = [['new', 'חדש'], ['work', 'בטיפול'], ['visit', 'תיאום צפייה'], ['deal', 'משא ומתן'], ['done', 'נסגר']];
+const CRM_STAGES = [['new', 'חדש'], ['work', 'בטיפול'], ['visit', 'תיאום צפייה'], ['deal', 'משא ומתן'], ['done', 'טופל']];
 Object.assign(Live, { async agencyPage(slug) { const { data, error } = await this.sb.rpc('agency_page', { p_slug: slug }); if (error) throw error; return data; } });
 Object.assign(Demo, {
 async agencyPage(slug) {
@@ -6534,93 +6565,192 @@ if (LISTINGS.some(l => l.user) || !a.homes.length) show(); else addEventListener
 document.addEventListener('click', e => { const c = e.target.closest('[data-open-car]'); if (c) { closeDlg(); goTo('cars'); openCar(c.dataset.openCar); } });
 setTimeout(() => openAgencyFromUrl(), 0);   // חבילה 9: app50 מחליף את הפונקציה (ממתין לשרת)
 const siteUrl = () => location.origin + location.pathname;
+const landingUrl = (kind, id) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}p/?${kind === 'car' ? 'c' : ''}${id}${Backend.mode === 'demo' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '&demo' : ''}`;
+const shareUtm = (url, source) => `${url}&utm_source=${source}&utm_medium=post&utm_campaign=listing`;
+const isRentAd = x => x.mode === 'rent' || (x.mode === 'commercial' && x.sub === 'rent');
+const handTxt42 = x => x.hand === 0 ? 'חדש' : `יד ${x.hand || '-'}`;
+const floorTxt42 = f => +f === 0 ? 'קומת קרקע' : `קומה ${f}`;
+const adFacts = (x, kind) => kind === 'car' ? `${handTxt42(x)} · ${nf.format(x.km || 0)} ק״מ · ${x.city}`
+: [x.rooms && `${x.rooms} חדרים`, x.sqm && `${x.sqm} מ״ר`, x.floor != null && floorTxt42(x.floor)].filter(Boolean).join(' · ');
 function shareText(x, kind) {
-const url = `${siteUrl()}?${kind === 'car' ? 'car=uc' : 'l=u'}${x.id}&utm_source=social&utm_medium=post&utm_campaign=listing`;
-const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
-: `🏠 ${x.mode === 'rent' ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · קומה ${x.floor}` : ''}\n💰 ${fmtPrice(x.price)}${x.mode === 'rent' ? ' לחודש' : ''}`;
+const url = shareUtm(landingUrl(kind, x.id), 'social');
+const t = kind === 'car' ? `🚗 ${x.make} ${x.model} ${x.year} · ${handTxt42(x)} · ${nf.format(x.km || 0)} ק״מ\n💰 ${fmtPrice(x.price)}\n📍 ${x.city}`
+: `🏠 ${isRentAd(x) ? 'להשכרה' : 'למכירה'}: ${x.street}, ${x.city}${x.rooms ? `\n🛏 ${x.rooms} חדרים` : ''}${x.sqm ? ` · ${x.sqm} מ״ר` : ''}${x.floor != null ? ` · ${floorTxt42(x.floor)}` : ''}\n💰 ${fmtPrice(x.price)}${isRentAd(x) ? ' לחודש' : ''}`;
 return { url, text: `${t.split('\n').map(s => I18N.tr(s)).join('\n')}\n\n${I18N.tr('כל הפרטים והתמונות:')}\n${url}` };   // בשפת האתר (רחוב שמשתמש כתב נשאר כמו שהוא)
 }
-async function shareImage(x, kind, story) {
-const W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+const kitFont = (size, weight) => `${weight} ${size}px Heebo, Arial, sans-serif`;
+function kitFit(g, text, maxW, size, min, weight, maxLines = 1) {
+const words = String(text || '').split(/\s+/).filter(Boolean), wide = s => g.measureText(s).width > maxW;
+for (let s = size; ; s = Math.max(min, s - 4)) {
+g.font = kitFont(s, weight);
+const lines = []; let cur = '';
+for (let w of words) {
+if (cur && !wide(`${cur} ${w}`)) { cur += ' ' + w; continue; }
+if (cur) lines.push(cur);
+while (s === min && w.length > 1 && wide(w)) { let n = w.length - 1; while (n > 1 && wide(w.slice(0, n))) n--; lines.push(w.slice(0, n)); w = w.slice(n); }   // מילה ארוכה בלי רווחים
+cur = w;
+}
+if (cur) lines.push(cur);
+if (lines.length <= maxLines && !lines.some(wide)) return { size: s, lines };
+if (s <= min) {
+const out = lines.slice(0, maxLines); let last = out[maxLines - 1];
+while (last && wide(last + '…')) last = last.slice(0, -1);
+out[maxLines - 1] = last.trim() + '…'; return { size: s, lines: out };
+}
+}
+}
+function kitText(g, text, x, y, o) {
+const f = kitFit(g, text, o.w, o.size, o.min || Math.round(o.size * .6), o.weight || 700, o.lines || 1), lh = Math.round(f.size * 1.22);
+g.font = kitFont(f.size, o.weight || 700); f.lines.forEach((l, i) => g.fillText(l, x, y + i * lh));
+return y + (f.lines.length - 1) * lh;
+}
+function kitRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function kitCover(g, im, x, y, w, h, r = 0) {   // ממלא את המסגרת בלי לעוות (חיתוך מהמרכז)
+const s = Math.max(w / im.width, h / im.height), iw = im.width * s, ih = im.height * s;
+g.save(); kitRound(g, x, y, w, h, r); g.clip(); g.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); g.restore();
+}
+async function kitLoad(src) {
+if (!src) return null;
+try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = await demoPhotoUrl(src); await im.decode(); return im; } catch (e) { return null; }   // בלי תמונה
+}
+function kitLogo(g, x, y, k, colors) {   // שלושת העמודים של הלוגו
+[[3, 23, 15], [15, 14, 24], [27, 5, 33]].forEach(([bx, by, bh], i) => { g.fillStyle = colors[i]; kitRound(g, x + bx * k, y + by * k, 9 * k, bh * k, 3 * k); g.fill(); });
+}
+const kitCarHead = x => x.hand != null && +x.hand === 0 ? 'רכב חדש למכירה' : 'חדש באתר: רכב למכירה';   // "רכב חדש" רק כשהרכב באמת חדש (יד 0)
+const kitArea = x => x.hood && x.hood !== x.city ? x.hood : x.city;
+async function shareImage(x, kind, type) {
+const story = type !== 'post', W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
 const css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v).trim() || '#333';
-g.fillStyle = col('--brand'); g.fillRect(0, 0, W, H);
 const pub = (kind === 'car' ? (typeof CAR_LISTINGS !== 'undefined' ? CAR_LISTINGS : []).find(c => c.id === 'uc' + x.id) : LISTINGS.find(l => l.id === 'u' + x.id)) || {};
-const src = (pub.photos || [])[0] || pub.img;
-const ph = story ? 1150 : 700;
-if (src) { try { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = typeof demoPhotoUrl === 'function' ? await demoPhotoUrl(src) : src; await im.decode();
-const s = Math.max(W / im.width, ph / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, (W - w) / 2, (ph - h) / 2, w, h); } catch (e) { /* בלי תמונה */ } }
-g.fillStyle = col('--white'); g.textAlign = 'right'; g.direction = 'rtl';
-const y0 = ph + (story ? 140 : 110), font = (s, w) => `${w || 700} ${s}px Heebo, Arial, sans-serif`;
-g.font = font(story ? 110 : 90, 800); g.fillText(fmtPrice(x.price) + (x.mode === 'rent' ? ' לחודש' : ''), W - 60, y0);
-g.font = font(story ? 60 : 50, 600); g.fillText(kind === 'car' ? `${x.make} ${x.model} ${x.year}` : `${x.street}, ${x.city}`, W - 60, y0 + (story ? 110 : 85));
-g.font = font(story ? 48 : 40, 400); g.fillText(kind === 'car' ? `יד ${x.hand || '-'} · ${nf.format(x.km || 0)} ק״מ · ${x.city}` : [x.rooms && `${x.rooms} חדרים`, x.sqm && `${x.sqm} מ״ר`, x.floor != null && `קומה ${x.floor}`].filter(Boolean).join(' · '), W - 60, y0 + (story ? 200 : 155));
-g.font = font(story ? 52 : 42, 800); g.textAlign = 'left'; g.fillText('NexIL', 60, H - 60);
+if (document.fonts && document.fonts.load) await Promise.all([400, 600, 800].map(w => document.fonts.load(kitFont(48, w), '\u05d0 a'))).catch(() => {});
+const im = await kitLoad((pub.photos || [])[0] || (x.photos || [])[0] || pub.img);
+const price = I18N.tr(fmtPrice(x.price) + (isRentAd(x) ? ' לחודש' : '')), name = I18N.tr(kind === 'car' ? `${x.make} ${x.model} ${x.year}` : `${x.street}, ${x.city}`), facts = I18N.tr(adFacts(x, kind));
+g.direction = LANG === 'en' ? 'ltr' : 'rtl';
+if (type === 'card') await kitCard(g, x, kind, col, im, { price, name, facts });
+else {
+g.fillStyle = col('--brand'); g.fillRect(0, 0, W, H);
+const ph = story ? 1150 : 660, rtl = LANG !== 'en', tx = rtl ? W - 60 : 60, w = W - 120;
+if (im) kitCover(g, im, 0, 0, W, ph); else kitLogo(g, W / 2 - 22 * 7, ph / 2 - 20 * 7, 7, [col('--sun'), col('--brand-3'), col('--white')]);
+g.fillStyle = col('--white'); g.textAlign = rtl ? 'right' : 'left';
+let y = kitText(g, price, tx, ph + (story ? 140 : 110), { w, size: story ? 110 : 90, weight: 800 });
+y = kitText(g, name, tx, y + (story ? 110 : 85), { w, size: story ? 60 : 50, weight: 600, lines: 2 });
+kitText(g, facts, tx, y + (story ? 90 : 70), { w, size: story ? 48 : 40, weight: 400 });
+g.textAlign = rtl ? 'left' : 'right'; g.font = kitFont(story ? 52 : 42, 800); g.fillText('NexIL', rtl ? 60 : W - 60, H - (story ? 60 : 44));
+}
 return cv;
+}
+async function kitCard(g, x, kind, col, im, t) {
+const W = 1080, H = 1920, u = Backend.user() || {}, biz = BIZ_ROLES.includes(u.role) ? u.company || u.full_name || '' : '';
+g.fillStyle = col('--paper'); g.fillRect(0, 0, W, H);
+g.fillStyle = col('--brand'); g.fillRect(0, 0, W, 660);
+kitLogo(g, W / 2 - 22 * 2, 100, 2, [col('--sun'), col('--brand-3'), col('--white')]);
+g.textAlign = 'center'; g.fillStyle = col('--white');
+const head = I18N.tr(kind === 'car' ? kitCarHead(x) : `נכס חדש ב${kitArea(x)}`), f = kitFit(g, head, W - 140, 104, 60, 800, 2), lh = Math.round(f.size * 1.2);
+g.font = kitFont(f.size, 800); f.lines.forEach((l, i) => g.fillText(l, W / 2, 340 + i * lh - (f.lines.length - 1) * lh / 2 + f.size * .35));
+if (im) kitCover(g, im, 60, 540, W - 120, 720, 44);
+else { g.fillStyle = col('--mint-2'); kitRound(g, 60, 540, W - 120, 720, 44); g.fill(); kitLogo(g, W / 2 - 22 * 8, 900 - 20 * 8, 8, [col('--sun'), col('--brand-2'), col('--brand')]); }
+g.fillStyle = col('--brand-d'); kitText(g, t.price, W / 2, 1385, { w: W - 120, size: 112, weight: 800 });
+g.fillStyle = col('--ink'); const y = kitText(g, t.name, W / 2, 1470, { w: W - 140, size: 52, weight: 600, lines: 2 });
+g.fillStyle = col('--muted'); kitText(g, t.facts, W / 2, y + 66, { w: W - 140, size: 42, weight: 400 });
+if (biz) {
+const logo = await kitLoad(typeof bizImgUrl === 'function' ? bizImgUrl(u.store_image) : ''), d = logo ? 108 : 0, gap = logo ? 24 : 0;
+const b = kitFit(g, biz, W - 160 - d - gap, 48, 32, 700); g.font = kitFont(b.size, 700);
+const tw = g.measureText(b.lines[0]).width, left = (W - (d + gap + tw)) / 2, rtl = LANG !== 'en', cy = 1700;
+if (logo) kitCover(g, logo, rtl ? left + tw + gap : left, cy - d / 2, d, d, d / 2);
+g.fillStyle = col('--ink'); g.textAlign = 'center'; g.fillText(b.lines[0], rtl ? left + tw / 2 : left + d + gap + tw / 2, cy + b.size * .35);
+}
+g.fillStyle = col('--sand'); g.fillRect(0, 1790, W, H - 1790);
+g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = col('--brand-d');   // הכתובת הקצרה, בלי utm
+kitText(g, landingUrl(kind, x.id).replace(/^https?:\/\//, '').replace(/&demo$/, ''), W / 2, 1868, { w: W - 80, size: 40, min: 22, weight: 600 });
+}
+async function saveOrShareFile(blob, name) {
+if (navigator.share && navigator.canShare && typeof File === 'function' && matchMedia('(pointer:coarse)').matches) {
+const files = [new File([blob], name, { type: blob.type })];
+if (navigator.canShare({ files })) {
+try { await navigator.share({ files }); return; } catch (e) { if (e && e.name === 'AbortError') return; }   // ביטול — בשקט; תקלה אחרת — הורדה
+}
+}
+const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name;
+document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function shareKit(kind, id) {
 const list = kind === 'car' ? await Backend.myCars() : await Backend.myListings(), x = list.find(i => String(i.id) === String(id)); if (!x) return;
-const st = shareText(x, kind);
+const st = shareText(x, kind), land = landingUrl(kind, x.id);
+const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUtm(land, 'facebook'))}`;
+const wa = text => `https://wa.me/?text=${encodeURIComponent(text.replace('utm_source=social', 'utm_source=whatsapp'))}`;
+const kinds = [['post', 'פוסט'], ['story', 'סטורי'], ['card', kind === 'car' ? kitCarHead(x) : 'נכס חדש באזור']];
 openDlg('html', { kind: 'sharekit', html: `<h3 id="dlgTitle"><i class="ti ti-photo-share"></i> ערכת שיתוף</h3>
-<div class="sk-prev"><canvas class="sk-cv" aria-label="תצוגה מקדימה של תמונת הפוסט"></canvas></div>
-<div class="offer-acts"><button class="btn btn-primary sm" data-sk="post">הורדת תמונת פוסט (ריבוע)</button><button class="btn btn-line sm" data-sk="story">הורדת תמונת סטורי</button></div>
+<div class="sk-link"><label class="sk-lab"><span>הקישור לדף המודעה</span><input type="text" readonly dir="ltr" value="${escH(land)}"></label>
+<button type="button" class="btn btn-line sm" data-sk="link"><i class="ti ti-copy"></i>העתקה</button><a class="btn btn-line sm" href="${escH(land)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>פתיחה</a></div>
+<div class="offer-acts sk-nets"><a class="btn btn-primary sm" href="${escH(fb)}" target="_blank" rel="noopener"><i class="ti ti-brand-facebook"></i>שיתוף לפייסבוק</a><a class="btn btn-primary sm" data-sk-wa href="${escH(wa(st.text))}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i>שיתוף לוואטסאפ</a></div>
+<div class="sk-kinds" role="group" aria-label="סוג התמונה">${kinds.map(([k, t], i) => `<button type="button" data-sk-img="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>
+<div class="sk-prev" aria-busy="true"><canvas class="sk-cv" role="img" aria-label="תצוגה מקדימה של התמונה"></canvas></div>
+<div class="offer-acts sk-save"><button type="button" class="btn btn-line sm" data-sk="save" disabled><i class="ti ti-download"></i>שמירת התמונה</button></div>
 <label class="sk-lab"><span>טקסט לפוסט</span><textarea class="sk-text" rows="7">${escH(st.text)}</textarea></label>
-<div class="offer-acts"><button class="btn btn-line sm" data-sk="copy">העתקת הטקסט</button></div>
+<div class="offer-acts"><button type="button" class="btn btn-line sm" data-sk="copy">העתקת הטקסט</button></div>
 <p class="sm tc-note">הקישור כולל סימון utm, כך שכלי סטטיסטיקה (אם תחברו) יראו שהגולשים הגיעו מהרשתות.</p>` });
-const prev = await shareImage(x, kind, false), pc = $('.sk-cv'); pc.width = 540; pc.height = 540; pc.getContext('2d').drawImage(prev, 0, 0, 540, 540);
-$$('[data-sk]').forEach(b => b.addEventListener('click', async () => {
-if (b.dataset.sk === 'copy') { try { await navigator.clipboard.writeText($('.sk-text').value); toast('הטקסט הועתק'); } catch (e) { $('.sk-text').select(); } return; }
-const cv = b.dataset.sk === 'post' ? prev : await shareImage(x, kind, true), a = document.createElement('a');
-try { a.href = cv.toDataURL('image/jpeg', 0.9); } catch (e) { toast('התמונה של המודעה לא מאפשרת הורדה. נסו שוב בלי תמונה.'); return; }
-a.download = `nexil-${kind}-${x.id}-${b.dataset.sk}.jpg`; a.click();
-}));
+const pc = $('.sk-cv'), box = pc.parentElement, save = $('[data-sk="save"]'), area = $('.sk-text'), waBtn = $('[data-sk-wa]');
+let type = 'post', full = null, seq = 0;
+const draw = async () => {
+const n = ++seq; full = null; save.disabled = true; box.setAttribute('aria-busy', 'true');
+let cv; try { cv = await shareImage(x, kind, type); } catch (e) {
+console.warn(e);
+if (n === seq) toast('לא הצלחנו ליצור את התמונה. נסו שוב.');
+return;
+}
+if (n !== seq) return;   // בינתיים נבחר סוג אחר
+full = cv; pc.width = cv.width / 2; pc.height = cv.height / 2; pc.getContext('2d').drawImage(cv, 0, 0, pc.width, pc.height);
+save.disabled = false; box.removeAttribute('aria-busy');
+};
+const copy = async (text, ok, field) => { try { await navigator.clipboard.writeText(text); toast(ok); } catch (e) { field.select(); } };
+area.addEventListener('input', () => { waBtn.href = wa(area.value); });
+$('[data-sk="link"]').addEventListener('click', () => copy(land, 'הקישור הועתק', $('.sk-link input')));
+$('[data-sk="copy"]').addEventListener('click', () => copy(area.value, 'הטקסט הועתק', area));
+$$('[data-sk-img]').forEach(b => b.addEventListener('click', () => { type = b.dataset.skImg; $$('[data-sk-img]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); draw(); }));
+save.addEventListener('click', () => {
+const fail = () => toast('התמונה של המודעה לא מאפשרת הורדה. נסו שוב בלי תמונה.'); if (!full) return;
+try { full.toBlob(b => { if (b) saveOrShareFile(b, `nexil-${kind}-${x.id}-${type}.jpg`); else fail(); }, 'image/jpeg', 0.9); } catch (e) { fail(); }
+});
+draw();
 }
 const crmKey = () => 'nadlanplus_crm_' + ((Backend.user() || {}).id || '');
 const crmLoad = () => { try { return JSON.parse(localStorage.getItem(crmKey())) || {}; } catch (e) { return {}; } };
 const crmSave = m => localStorage.setItem(crmKey(), JSON.stringify(m));
-async function crmLeads() {
-const [cs, os] = await Promise.all([Backend.conversations ? Backend.conversations().catch(() => []) : [], Backend.offers ? Backend.offers().catch(() => []) : []]);
-return [...cs.filter(c => c.mine === 'seller').map(c => ({ key: 'c' + c.id, name: c.other_name, title: c.title, src: 'צ׳אט', at: c.last_at, chat: c.id })),
-...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ${fmtPrice(o.amount)}`, at: o.updated_at }))];
+async function crmLeads() {   // זורק שגיאה כשהטעינה נכשלה — הרענון (app53) משאיר את מה שכבר מוצג
+const [cs, os] = await Promise.all([Backend.conversations ? Backend.conversations() : [], Backend.offers ? Backend.offers() : []]);
+return [...cs.filter(c => c.mine === 'seller').map(c => ({ key: 'c' + c.id, name: c.other_name, title: c.title, src: 'צ׳אט', at: c.created_at || c.last_at, chat: c.id })),
+...os.filter(o => o.mine === 'seller').map(o => ({ key: 'o' + o.id, name: o.other_name, title: o.title, src: `הצעה ${fmtPrice(o.amount)}`, at: o.created_at || o.updated_at }))]
+.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));   // מתי פנו לראשונה, החדשות קודם
 }
 async function renderBizArea(root) {
 const u = Backend.user(); if (!u || !BIZ_ROLES.includes(u.role)) return;
-let sec = $('#bizArea'); if (sec) sec.remove();
-sec = document.createElement('section'); sec.className = 'panel biz-area'; sec.id = 'bizArea';
-const [leads, homes, cars] = await Promise.all([crmLeads(), Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : []]);
-const m = crmLoad(), st = k => (m[k] || {}).stage || 'new', today = isoDay(Date.now());
-const appr = [...homes.filter(l => l.status === 'approved').map(l => ['home', l.id, `${l.street}, ${l.city}`]), ...cars.filter(c => c.status === 'approved').map(c => ['car', c.id, `${c.make} ${c.model} ${c.year}`])];
+const seq = bzStart(u);
+const [homes, cars] = await Promise.all([Backend.myListings().catch(() => []), Backend.myCars ? Backend.myCars().catch(() => []) : [], bzFetch()]);
+if (seq !== BZ.seq) return;   // רינדור חדש התחיל — הישן עוצר
+BZ.ads = [...homes.map(l => ({ kind: 'home', id: l.id, status: l.status, title: `${l.street}, ${l.city}` })), ...cars.map(c => ({ kind: 'car', id: c.id, status: c.status, title: `${c.make} ${c.model} ${c.year}` }))];
+const appr = BZ.ads.filter(a => a.status === 'approved');
 const link = u.store_slug ? bizLink(u.store_slug, u.role) : '';   // חבילה 13: ?agent= / ?dealer= / ?agency=
+const sec = document.createElement('section'); sec.className = 'panel biz-area'; sec.id = 'bizArea';
 sec.innerHTML = `<h2 class="acc-h2"><i class="ti ti-briefcase"></i> אזור עסקים</h2>
-<details class="biz-blk" ${u.store_slug ? '' : 'open'}><summary><b>דף העסק שלך</b>${link ? ` <a href="${escH(link)}" target="_blank" rel="noopener" dir="ltr" class="sm">${escH(link.replace(/^https?:\/\//, ''))}</a>` : ''}</summary>
+${bzStatsBlock()}
+<details class="biz-blk" data-blk="store"${bzOpen('store', !u.store_slug)}><summary><b>דף העסק שלך</b>${link ? ` <a href="${escH(link)}" target="_blank" rel="noopener" dir="ltr" class="sm">${escH(link.replace(/^https?:\/\//, ''))}</a>` : ''}</summary>
 <form class="biz-store"><label><span>כתובת הדף (אותיות באנגלית, ספרות ומקף)</span><input name="store_slug" dir="ltr" pattern="[a-z0-9][a-z0-9\\-]{2,39}" maxlength="40" value="${escH(u.store_slug || '')}" placeholder="my-office"></label>
 <label><span>כמה מילים על העסק (עד 500 תווים)</span><textarea name="store_about" maxlength="500" rows="3">${escH(u.store_about || '')}</textarea></label>
 ${bizExtraHTML(u)}
 <div class="offer-acts"><button class="btn btn-primary sm">שמירה</button>${link ? '<button type="button" class="btn btn-line sm" data-biz-copy>העתקת הקישור</button>' : ''}</div><p class="form-err" hidden></p></form></details>
-<details class="biz-blk"><summary><b>ערכת שיתוף לרשתות</b> <small>${appr.length} מודעות מאושרות</small></summary>
-${appr.length ? `<ul class="ag-list">${appr.map(([k, id, t]) => `<li><button data-sharekit="${k}:${id}"><i class="ti ti-photo-share"></i><span>${escH(t)}</span></button></li>`).join('')}</ul>` : '<p class="tv-hint">כשתהיה מודעה מאושרת, אפשר ליצור לה כאן תמונה וטקסט לפוסט.</p>'}</details>
-<details class="biz-blk" open><summary><b>לידים</b> <small>${leads.length}</small></summary>
-${leads.length ? `<div class="crm-board">${CRM_STAGES.map(([k, t]) => { const ls = leads.filter(l => st(l.key) === k); return `<div class="crm-col"><h4>${t} <small>${ls.length}</small></h4>${ls.map(l => { const r = m[l.key] || {}, due = r.follow && r.follow <= today; return `<div class="crm-card${due ? ' due' : ''}" data-lead="${l.key}">
-<b>${escH(l.name)}</b><small>${escH(l.title)} · ${escH(l.src)}</small>
-<label class="sm">שלב <select data-crm="stage">${CRM_STAGES.map(([v, n]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-<label class="sm">מעקב <input type="date" data-crm="follow" value="${escH(r.follow || '')}"></label>${due ? '<span class="sm crm-due">הגיע זמן לחזור</span>' : ''}
-<textarea data-crm="note" rows="2" maxlength="500" placeholder="הערה">${escH(r.note || '')}</textarea>${l.chat ? `<button class="btn btn-ghost sm" data-chat="${l.chat}">לשיחה</button>` : ''}</div>`; }).join('')}</div>`; }).join('')}</div>
-<div class="offer-acts"><button class="btn btn-line sm" data-crm-csv><i class="ti ti-download"></i> ייצוא ל-CSV (אקסל)</button></div>
-<p class="sm tc-note">השלבים, ההערות ותאריכי המעקב נשמרים במכשיר הזה בלבד.</p>` : '<p class="tv-hint">כשמישהו יפנה בצ׳אט או יגיש הצעה על המודעות שלך, הוא יופיע כאן.</p>'}</details>`;
+<details class="biz-blk" data-blk="share"${bzOpen('share', false)}><summary><b>ערכת שיתוף לרשתות</b> <small>${appr.length} מודעות מאושרות</small></summary>
+${appr.length ? `<ul class="ag-list">${appr.map(a => `<li><button data-sharekit="${a.kind}:${a.id}"><i class="ti ti-photo-share"></i><span>${escH(a.title)}</span></button></li>`).join('')}</ul>` : '<p class="tv-hint">כשתהיה מודעה מאושרת, אפשר ליצור לה כאן תמונה וטקסט לפוסט.</p>'}</details>
+${bzLeadsBlock()}`;
+$$('#bizArea').forEach(x => x.remove());
 const after = $('#myOffers', root) || $('#myMessages', root) || $('.acc-grid', root); if (after) after.after(sec); else root.append(sec);
+bzMount(sec);
 $('.biz-store', sec).addEventListener('submit', async e => {
 e.preventDefault(); const f = e.target, er = $('.form-err', f), slug = f.store_slug.value.trim().toLowerCase();
-try { await Backend.saveProfile({ store_slug: slug || null, store_about: f.store_about.value.trim() || null, ...bizExtraVals(f) }); toast('נשמר'); renderBizArea(root); }
+try { await Backend.saveProfile({ store_slug: slug || null, store_about: f.store_about.value.trim() || null, ...bizExtraVals(f) }); toast('נשמר'); delete BZ.open.store; renderBizArea(root); }
 catch (ex) { er.textContent = /duplicate|unique|23505/.test(String(ex.message || ex.code)) ? 'הכתובת הזו כבר תפוסה. בחרו אחרת.' : 'השמירה נכשלה. בדקו את הכתובת (אנגלית קטנה, ספרות ומקף, 3–40 תווים).'; er.hidden = false; }
 });
 const cp = $('[data-biz-copy]', sec); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); toast('הקישור הועתק'); } catch (e) { prompt('הקישור:', link); } });
-sec.addEventListener('change', e => { const c = e.target.closest('[data-lead]'), f = e.target.dataset.crm; if (!c || !f) return; const mm = crmLoad(); mm[c.dataset.lead] = { ...(mm[c.dataset.lead] || {}), [f]: e.target.value }; crmSave(mm); if (f === 'stage') renderBizArea(root); });
-sec.addEventListener('click', e => {
-const k = e.target.closest('[data-sharekit]'); if (k) { const [kind, id] = k.dataset.sharekit.split(':'); shareKit(kind, id); return; }
-if (e.target.closest('[data-crm-csv]')) {
-const mm = crmLoad(), q = v => `"${String(v || '').replace(/"/g, '""')}"`, rows = [['שם', 'מודעה', 'מקור', 'שלב', 'מעקב', 'הערה', 'עדכון אחרון']].concat(leads.map(l => { const r = mm[l.key] || {}; return [l.name, l.title, l.src, (CRM_STAGES.find(s => s[0] === (r.stage || 'new')) || [])[1], r.follow, r.note, (l.at || '').slice(0, 10)]; }));
-const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'nexil-leads.csv'; a.click();
-}
-});
+sec.addEventListener('click', e => { const k = e.target.closest('[data-sharekit]'); if (k) { const [kind, id] = k.dataset.sharekit.split(':'); shareKit(kind, id); } });
 }
 const BUMP_H = 4, BUMP_MS = BUMP_H * 3600e3;
 const tsOf = v => (v ? Date.parse(v) || 0 : 0);
@@ -6696,7 +6826,7 @@ const late = typeof itemDaysLeft === 'function' && itemDaysLeft(x) <= 1, can = (
 bar.insertAdjacentHTML('beforeend', `<span class="bump-acts">${auto ? `<span class="tl bump-on"><i class="ti ti-refresh"></i>הקפצה אוטומטית</span>`
 : `<button class="tl" data-bump="${kind}:${x.id}" ${wait > 0 || !can ? 'disabled' : ''} title="${late ? 'המודעה נמחקת בקרוב, אין טעם להקפיץ' : wait > 0 ? 'אפשר להקפיץ שוב בעוד ' + hhmm(wait) + ' שעות' : ''}"><i class="ti ti-arrow-big-up-lines"></i>${wait > 0 ? 'הקפצה בעוד ' + hhmm(wait) : 'הקפצה'}</button>`}
 ${st.premium ? `<button class="tl" data-autobump="${kind}:${x.id}:${auto ? 0 : 1}" ${late && !auto ? 'disabled' : ''}><i class="ti ti-${auto ? 'player-pause' : 'refresh'}"></i>${auto ? 'עצירת אוטומטית' : 'אוטומטית כל 4 שעות'}</button>` : ''}
-<button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתונים</button></span>`);
+<button class="tl" data-stats="${kind}:${x.id}"><i class="ti ti-chart-bar"></i>נתוני המודעה</button></span>`);
 });
 }
 async function statsDialog(kind, id) {
@@ -7866,5 +7996,244 @@ $('#dirCityIn').addEventListener('change', () => { const v = $('#dirCityIn').val
 }
 }
 setTimeout(() => { if (curView === 'agents' && !ADIR.seq) dirRender(); }, 0);   // נכנסו ישר ל-#agents
+const BZ_EVERY = 45000;
+const BZ_ZERO = { view: 0, lead: 0, fav: 0 };
+const BZ = { uid: null, seq: 0, fid: 0, applied: 0, rev: 0, busy: 0, down: 0, timer: 0, days: 7, view: 'list', filter: 'all', open: {}, ads: [], leads: null, stats: null, srv: null, opt: {}, seen: null, tried: new Set(), no: {}, html: {}, late: {}, q: Promise.resolve() };
+const bzGone = e => /^(PGRST202|PGRST205|42883|42P01)$/.test(String((e && e.code) || '')) || /could not find the (function|table)|does not exist/i.test(String((e && e.message) || ''));   // 032 עוד לא הורץ
+const bzDayBack = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); };   // חישוב על תאריכים, בלי שעון קיץ
+const bzStageOk = s => CRM_STAGES.some(x => x[0] === s);
+Object.assign(Live, {
+async businessStats() { const { data, error } = await this.sb.rpc('my_business_stats'); if (error) throw error; return data; },
+async leadStages() {
+const { data, error } = await this.sb.from('lead_stages').select('conversation_id, offer_id, stage').order('id', { ascending: false }); if (error) throw error;
+return Object.fromEntries((data || []).map(r => [r.conversation_id != null ? 'c' + r.conversation_id : 'o' + r.offer_id, r.stage]));
+},
+async _putStages(map, keep) {   // keep: רק מה שאין בשרת (השרת קובע)
+for (const [p, col] of [['c', 'conversation_id'], ['o', 'offer_id']]) {
+const rows = Object.entries(map).filter(([k]) => k[0] === p).map(([k, stage]) => ({ owner_id: this.session.user.id, [col]: +k.slice(1), stage })); if (!rows.length) continue;
+const { error } = await this.sb.from('lead_stages').upsert(rows, { onConflict: 'owner_id,' + col, ignoreDuplicates: !!keep }); if (error) throw error;
+}
+},
+async setLeadStage(key, stage) { await this._putStages({ [key]: stage }); },
+async addLeadStages(map) { await this._putStages(map, true); }
+});
+Object.assign(Demo, {
+async businessStats() {
+const d = this.db(), today = ilDay(new Date()), from = bzDayBack(today, 29), week = bzDayBack(today, 6), sum = {}, items = [];
+const days = [...Array(30)].map((_, i) => ({ day: bzDayBack(today, 29 - i), view: 0, lead: 0 })), by = Object.fromEntries(days.map(x => [x.day, x]));
+[['home', d.listings], ['car', d.cars || []]].forEach(([kind, list]) => list.filter(x => d.session && x.owner_id === d.session).forEach(x => {
+const it = { kind, id: x.id, w: { ...BZ_ZERO }, m: { ...BZ_ZERO } }; items.push(it);
+(((d.stats || {})[kind + x.id]) || []).forEach(([t, ev]) => {
+const k = ev === 'phone' || ev === 'msg' ? 'lead' : ev, day = ilDay(new Date(t)); if (!(k in BZ_ZERO) || day < from || day > today) return;
+it.m[k]++; if (day >= week) it.w[k]++; if (k !== 'fav') by[day][k]++;
+});
+}));
+return { today, items, days };
+},
+_leadMine(d, key) { const id = +key.slice(1), l = key[0] === 'c' ? (d.convs || []).find(x => x.id === id) : (d.offers || []).find(x => x.id === id); return !!l && l.seller_id === d.session; },
+async leadStages() { const d = this.db(); return { ...((d.lead_stages || {})[d.session] || {}) }; },
+async setLeadStage(key, stage) {
+const d = this.db(); if (!bzStageOk(stage) || !this._leadMine(d, key)) throw new Error('not allowed');
+d.lead_stages = d.lead_stages || {}; (d.lead_stages[d.session] = d.lead_stages[d.session] || {})[key] = stage; this.save(d);
+},
+async addLeadStages(map) { const have = await this.leadStages(); for (const [k, s] of Object.entries(map)) if (!(k in have)) await this.setLeadStage(k, s); }
+});
+const bzStage = k => { const s = BZ.opt[k] || (BZ.srv && BZ.srv[k]) || (crmLoad()[k] || {}).stage; return bzStageOk(s) ? s : 'new'; };
+const bzLocal = (k, o) => { try { const m = crmLoad(); m[k] = { ...(m[k] || {}), ...o }; crmSave(m); return true; } catch (e) { return false; } };
+const bzTry = async (what, fn) => { if (BZ.no[what]) return null; try { return await fn(); } catch (e) { if (bzGone(e)) { BZ.no[what] = true; return null; } return undefined; } };   // null = אין בשרת, undefined = תקלה זמנית
+async function bzFetch() {
+const fid = ++BZ.fid, rev = BZ.rev, uid = BZ.uid;
+const [leads, stats, srv] = await Promise.all([crmLeads().catch(() => undefined), bzTry('stats', () => Backend.businessStats()), bzTry('stages', () => Backend.leadStages())]);
+if (uid !== BZ.uid || uid !== (Backend.user() || {}).id || fid < BZ.applied) return;   // משתמש אחר, או תשובה ישנה שהגיעה אחרי חדשה
+BZ.applied = fid;
+if (stats !== undefined) BZ.stats = stats;
+if (srv && rev === BZ.rev) BZ.srv = srv;   // שלב ששונה בזמן הטעינה — לא חוזרים אחורה
+if (leads) {
+const fresh = BZ.seen ? leads.filter(l => !BZ.seen.has(l.key)) : [];
+BZ.seen = BZ.seen || new Set(); leads.forEach(l => BZ.seen.add(l.key)); BZ.leads = leads;
+if (fresh.length) toast(fresh.length === 1 ? I18N.tr('פנייה חדשה:') + ' ' + fresh[0].name : `${fresh.length} פניות חדשות`);   // #toast הוא role=status — גם מוקרא
+}
+bzUpload();
+}
+function bzUpload() {   // שלבים שקיימים רק במכשיר עולים לשרת פעם אחת
+if (!BZ.srv || !BZ.leads) return;
+const loc = crmLoad(), up = {}, uid = BZ.uid;
+BZ.leads.forEach(({ key: k }) => { const s = (loc[k] || {}).stage; if (bzStageOk(s) && s !== 'new' && !BZ.srv[k] && !BZ.opt[k] && !BZ.tried.has(k)) { up[k] = s; BZ.tried.add(k); } });
+if (Object.keys(up).length) BZ.q = BZ.q.then(async () => { if (uid !== BZ.uid) return; try { await Backend.addLeadStages(up); BZ.rev++; } catch (e) { console.warn('העלאת שלבים', e); } });
+}
+function bzSetStage(key, stage) {
+if (!bzStageOk(stage) || bzStage(key) === stage) return;
+const uid = BZ.uid; BZ.opt[key] = stage; BZ.rev++;
+BZ.q = BZ.q.then(async () => {   // לפי הסדר: הבחירה האחרונה היא זו שנשארת
+if (uid !== BZ.uid) return;
+let ok = true;
+if (!BZ.no.stages) try { await Backend.setLeadStage(key, stage); if (uid === BZ.uid) (BZ.srv = BZ.srv || {})[key] = stage; } catch (e) { if (bzGone(e)) BZ.no.stages = true; else ok = false; }
+if (uid !== BZ.uid) return;
+if (ok) ok = bzLocal(key, { stage }) || !BZ.no.stages;   // גם במכשיר — למקרה שהשרת לא זמין
+BZ.rev++; if (BZ.opt[key] !== stage) return;
+delete BZ.opt[key]; if (!ok) { toast('השינוי לא נשמר. בדקו את החיבור ונסו שוב.'); bzPaint('leads'); }
+});
+}
+const bzDayLbl = day => new Date(day + 'T12:00:00Z').toLocaleDateString(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'numeric' });
+const bzTop = v => { const p = 10 ** Math.floor(Math.log10(v)); return v <= 5 ? v : [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(x => x * p).find(x => x >= v); };   // ראש סולם עגול
+function bzBars(days, k, title) {
+const n = days.length, vals = days.map(d => +d[k] || 0), max = Math.max(...vals), top = bzTop(Math.max(1, max)), sum = vals.reduce((a, b) => a + b, 0), H = 76, W = 100 / n;
+const slot = i => (DIR === 'ltr' ? i : n - 1 - i) * W, start = DIR === 'ltr' ? ['0', 'start'] : ['100%', 'end'], end = DIR === 'ltr' ? ['100%', 'end'] : ['0', 'start'];
+return `<div class="bz-fig bz-k-${k}" data-bz-fig="${k}"><div class="bz-fig-h"><h4>${title}</h4><span class="bz-read" aria-hidden="true">הכי הרבה ביום: ${nf.format(max)}</span></div>
+<svg class="bz-svg" width="100%" height="${H + 34}" role="img" aria-label="${title}: ${nf.format(sum)}. הכי הרבה ביום אחד: ${nf.format(max)}.">
+<line x1="0" x2="100%" y1="16.5" y2="16.5" class="bz-grid"/><text x="${start[0]}" y="11" text-anchor="${start[1]}">${nf.format(top)}</text>
+<svg x="0" y="17" width="100%" height="${H}" overflow="hidden">${vals.map((v, i) => { const h = v ? Math.max(3, Math.round(v / top * H)) : 0; return h ? `<rect data-i="${i}" x="${(slot(i) + W * .14).toFixed(2)}%" y="${H - h}" width="${(W * .72).toFixed(2)}%" height="${h + 6}" rx="4"/>` : ''; }).join('')}</svg>
+<line x1="0" x2="100%" y1="${H + 17.5}" y2="${H + 17.5}" class="bz-base"/>
+<text x="${start[0]}" y="${H + 31}" text-anchor="${start[1]}">${bzDayLbl(days[0].day)}</text><text x="${(slot(15) + W / 2).toFixed(2)}%" y="${H + 31}" text-anchor="middle">${bzDayLbl(days[15].day)}</text><text x="${end[0]}" y="${H + 31}" text-anchor="${end[1]}">היום</text></svg></div>`;
+}
+function bzStatsHTML() {
+const s = BZ.stats; if (!s) return '<p class="tv-hint">לא הצלחנו לטעון את הנתונים</p><button type="button" class="btn btn-line sm" data-bz-retry>לנסות שוב</button>';
+const items = s.items || [], days = s.days || [], p = BZ.days === 7 ? 'w' : 'm', by = Object.fromEntries(items.map(i => [i.kind + i.id, i]));
+if (!BZ.ads.length && !items.length) return '<p class="tv-hint">עוד אין לך מודעות. כשתפרסמו מודעה, יופיעו כאן הצפיות, הפניות והשמירות שלה.</p>';
+const tot = items.reduce((a, i) => ({ view: a.view + +i[p].view, lead: a.lead + +i[p].lead, fav: a.fav + +i[p].fav }), BZ_ZERO);
+const rows = BZ.ads.map(a => ({ ...a, n: (by[a.kind + a.id] || {})[p] || BZ_ZERO })).sort((a, b) => b.n.view - a.n.view || b.n.lead - a.n.lead || b.n.fav - a.n.fav);
+const any = days.some(d => +d.view || +d.lead), favs = tot.fav > 0 || BZ.ads.some(a => a.kind === 'home');   // לרכב אין עדיין כפתור לב: לא מציגים 0 שנראה כמו נתון
+return `<div class="bz-bar"><div class="seg" role="group" aria-label="תקופת הנתונים">${[[7, '7 ימים'], [30, '30 ימים']].map(([n, t]) => `<button type="button" data-bz-days="${n}" aria-pressed="${BZ.days === n}">${t}</button>`).join('')}</div></div>
+<div class="st-tot bz-tot${favs ? '' : ' two'}"><div><b class="num">${nf.format(tot.view)}</b><span>צפיות</span></div><div><b class="num">${nf.format(tot.lead)}</b><span>פניות</span></div>${favs ? `<div><b class="num">${nf.format(tot.fav)}</b><span>שמירות למועדפים</span></div>` : ''}</div>
+<p class="sm tc-note">פניות = הצגת טלפון, פנייה בוואטסאפ או פתיחת צ׳אט. כשהחשבון שלך מחובר, הצפיות והפניות שלך לא נספרות. כשמודעה נמחקת או מסתיימת, גם הנתונים שלה נמחקים ויורדים מהסיכום ומהגרף.</p>
+${any ? `<div class="bz-figs">${bzBars(days, 'view', 'צפיות ב-30 הימים האחרונים')}${bzBars(days, 'lead', 'פניות ב-30 הימים האחרונים')}</div>
+<details class="bz-table" data-blk="table"${BZ.open.table ? ' open' : ''}><summary>הנתונים לפי יום, בטבלה</summary><div class="bz-scroll" tabindex="0" role="region" aria-label="הנתונים לפי יום, בטבלה" data-bz-scroll="table"><table><thead><tr><th scope="col">תאריך</th><th scope="col">צפיות</th><th scope="col">פניות</th></tr></thead>
+<tbody>${[...days].reverse().map(d => `<tr><th scope="row">${bzDayLbl(d.day)}</th><td>${nf.format(+d.view || 0)}</td><td>${nf.format(+d.lead || 0)}</td></tr>`).join('')}</tbody></table></div></details>`
+: '<p class="tv-hint">עוד אין צפיות או פניות ב-30 הימים האחרונים. שיתוף המודעה ברשתות עוזר להתחיל.</p>'}
+${rows.length ? `<h4>לפי מודעה</h4><ul class="bz-ads">${rows.map(a => `<li><button type="button" data-stats="${a.kind}:${a.id}"><i class="ti ti-${a.kind === 'car' ? 'car' : 'home'}" aria-hidden="true"></i><span class="bz-ad-t"><b>${escH(a.title)}</b>${a.status !== 'approved' ? ` <span class="st st-${escH(a.status)}">${STATUS_LABEL[a.status] || ''}</span>` : ''}</span>
+<span class="bz-ad-n"><span><b class="num">${nf.format(a.n.view)}</b> צפיות</span><span><b class="num">${nf.format(a.n.lead)}</b> פניות</span>${a.kind === 'car' ? '' : `<span><b class="num">${nf.format(a.n.fav)}</b> שמירות</span>`}</span></button></li>`).join('')}</ul>` : ''}`;
+}
+const bzWhen = at => { const d = new Date(at), z = { timeZone: 'Asia/Jerusalem' }; return isNaN(d) ? ['', ''] : [d.toLocaleDateString(LOCALE, { ...z, day: 'numeric', month: 'numeric', year: 'numeric' }), d.toLocaleTimeString(LOCALE, { ...z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })]; };
+const bzStageName = k => (CRM_STAGES.find(s => s[0] === k) || CRM_STAGES[0])[1];
+const bzPass = (l, f) => f === 'all' || bzStage(l.key) === f;
+const bzShown = () => (BZ.leads || []).filter(l => BZ.view === 'board' || bzPass(l, BZ.filter));   // בלוח רואים הכול
+const bzName = l => `<b${UC(!/^משתמש/.test(l.name || ''))}>${escH(l.name)}</b>`;
+function bzLeadsHTML() {
+if (!BZ.leads) return '<p class="tv-hint">לא הצלחנו לטעון את הפניות.</p><button type="button" class="btn btn-line sm" data-bz-retry>לנסות שוב</button>';
+const leads = BZ.leads, hint = BZ.stats ? '<p class="sm tc-note">מי שרק פתח את מספר הטלפון נספר ב"נתונים", בלי שם, ולכן לא מופיע כאן.</p>' : '';
+if (!leads.length) return '<p class="tv-hint">כשמישהו יפנה בצ׳אט או יגיש הצעה על המודעות שלך, הוא יופיע כאן.</p>' + hint;
+const m = crmLoad(), today = ilDay(new Date()), due = l => { const f = (m[l.key] || {}).follow; return !!f && f <= today; }, dueTag = '<span class="sm crm-due">הגיע זמן לחזור</span>';
+const chatBtn = l => l.chat ? `<button type="button" class="btn btn-ghost sm" data-chat="${l.chat}">לשיחה</button>` : '';
+const list = () => { const ls = bzShown(); return ls.length ? `<ul class="bz-leads">${ls.map(l => { const s = bzStage(l.key), [d, t] = bzWhen(l.at); return `<li class="bz-lead" data-lead="${l.key}">
+<span class="bz-l-at"><time datetime="${escH(l.at || '')}">${d} <span class="num">${t}</span></time></span>
+<span class="bz-l-who">${bzName(l)}<small>${escH(l.title)}</small></span>
+<span class="bz-l-how"><i class="ti ti-${l.chat ? 'message-2' : 'gavel'}" aria-hidden="true"></i>${escH(l.src)}</span>
+<span class="bz-l-st"><span class="st bz-st-${s}">${bzStageName(s)}</span>${due(l) ? dueTag : ''}</span>
+<span class="bz-l-act"><button type="button" class="btn btn-line sm" data-bz-act="${s === 'done' ? 'new' : 'done'}">${s === 'done' ? 'החזרה לחדש' : 'סימון כטופל'}</button>${chatBtn(l)}</span></li>`; }).join('')}</ul>` : '<p class="tv-hint">אין פניות בסינון הזה.</p>'; };
+const board = () => `<div class="crm-board" data-bz-scroll="board">${CRM_STAGES.map(([k, t]) => { const ls = leads.filter(l => bzStage(l.key) === k); return `<div class="crm-col"><h4>${t} <small>${ls.length}</small></h4>${ls.map(l => { const r = m[l.key] || {}; return `<div class="crm-card${due(l) ? ' due' : ''}" data-lead="${l.key}">
+${bzName(l)}<small>${escH(l.title)} · ${escH(l.src)}</small>
+<label class="sm">שלב <select data-crm="stage">${CRM_STAGES.map(([v, n]) => `<option value="${v}"${v === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label class="sm">מעקב <input type="date" data-crm="follow" value="${escH(r.follow || '')}"></label>${due(l) ? dueTag : ''}
+<textarea data-crm="note" rows="2" maxlength="500" placeholder="הערה" aria-label="הערה">${escH(r.note || '')}</textarea>${chatBtn(l)}</div>`; }).join('')}</div>`; }).join('')}</div>`;
+return `<div class="bz-bar"><div class="seg" role="group" aria-label="תצוגה">${[['list', 'רשימה', 'list-details'], ['board', 'לוח', 'layout-kanban']].map(([k, t, ic]) => `<button type="button" data-bz-view="${k}" aria-pressed="${BZ.view === k}"><i class="ti ti-${ic}" aria-hidden="true"></i> ${t}</button>`).join('')}</div>
+${BZ.view === 'list' ? `<div class="bz-chips" role="group" aria-label="סינון">${[['all', 'הכול'], ['new', 'חדשות'], ['done', 'טופלו']].map(([k, t]) => `<button type="button" class="chip" data-bz-filter="${k}" aria-pressed="${BZ.filter === k}">${t} <small>${leads.filter(l => bzPass(l, k)).length}</small></button>`).join('')}</div>` : ''}</div>
+${BZ.view === 'list' ? list() : board()}
+<div class="offer-acts"><button type="button" class="btn btn-line sm" data-crm-csv${bzShown().length ? '' : ' disabled'}><i class="ti ti-download" aria-hidden="true"></i> ייצוא ל-CSV (אקסל)</button></div>
+<p class="sm tc-note">${BZ.no.stages ? 'השלבים, ההערות ותאריכי המעקב נשמרים במכשיר הזה בלבד.' : 'השלב של כל פנייה נשמר בחשבון שלך ומופיע בכל המכשירים. ההערות ותאריכי המעקב נשמרים במכשיר הזה בלבד.'}</p>${hint}`;
+}
+const bzCell = v => { let s = String(v == null ? '' : v).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\0]/g, '').replace(/\u00a0/g, ' '); if (/^[\t\r\n]|^\s*[=+\-@＝＋－＠]/.test(s)) s = "'" + s; return '"' + s.replace(/\r\n?/g, '\n').replace(/"/g, '""') + '"'; };
+function bzCsv(leads) {
+const m = crmLoad(), dmy = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('/') : '', tr = s => I18N.tr(s);
+const rows = [['תאריך', 'שעה', 'שם', 'מודעה', 'איך פנו', 'סטטוס', 'מעקב', 'הערה'].map(tr)];
+leads.forEach(l => { const r = m[l.key] || {}, d = new Date(l.at), ok = !isNaN(d);
+rows.push([ok ? dmy(ilDay(d)) : '', ok ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(d) : '', l.name, l.title, tr(l.src), tr(bzStageName(bzStage(l.key))), dmy(r.follow), r.note]); });
+return '\ufeff' + rows.map(r => r.map(bzCell).join(',')).join('\r\n') + '\r\n';
+}
+function bzExport() {
+const blob = new Blob([bzCsv(bzShown())], { type: 'text/csv;charset=utf-8' }), name = `nexil-leads-${ilDay(new Date())}.csv`;
+if (typeof saveOrShareFile === 'function') { saveOrShareFile(blob, name); return; }
+const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const BZ_HTML = { stats: bzStatsHTML, leads: bzLeadsHTML };
+function bzHold(box) {   // לא נוגעים עכשיו: מקלידים / בוחרים, באמצע לחיצה, או שחלון פתוח מעל
+const a = document.activeElement;
+return !!(a && box.contains(a) && a.matches('input,textarea,select')) || Date.now() - BZ.down < 5000 || !!document.querySelector('dialog[open]');
+}
+const BZ_FOC = ['data-crm', 'data-bz-act', 'data-chat', 'data-stats', 'data-bz-days', 'data-bz-view', 'data-bz-filter', 'data-crm-csv', 'data-bz-scroll', 'data-bz-retry'];
+function bzFocusOf(box) {
+const a = document.activeElement; if (!a || a === box || !box.contains(a)) return null;
+const row = a.closest('[data-lead]'), at = BZ_FOC.find(n => a.hasAttribute(n));
+return { key: row && row.dataset.lead, i: row ? $$('[data-lead]', box).indexOf(row) : -1, sel: at ? row ? `[${at}]${at === 'data-crm' ? `[${at}="${a.dataset.crm}"]` : ''}` : `[${at}="${a.getAttribute(at)}"]` : a.closest('.bz-table') ? '.bz-table>summary' : null };
+}
+function bzFocusBack(box, f) {
+if (!f || !f.sel) return; let el;
+if (f.i < 0) el = $(f.sel, box);
+else { const rows = $$('[data-lead]', box), row = rows.find(r => r.dataset.lead === f.key) || rows[Math.min(f.i, rows.length - 1)]; el = (row && $(f.sel, row)) || $('[data-bz-filter][aria-pressed="true"]', box); }   // השורה יצאה מהסינון — לשורה שבאה במקומה
+if (el) el.focus({ preventScroll: true });
+}
+function bzPaint(what, now) {   // now: פעולה של המשתמש — מיד. רענון — רק כשלא מפריע
+const sec = $('#bizArea'), box = sec && $(`[data-bz="${what}"]`, sec); if (!box) return;
+const blk = box.closest('.biz-blk'); if (what === 'stats') blk.hidden = !!BZ.no.stats;
+const n = $('[data-bz-n]', blk); if (n) n.textContent = BZ.leads ? BZ.leads.length : '';
+const html = BZ_HTML[what](); if (BZ.html[what] === html && box.firstChild) { BZ.late[what] = false; return; }
+if (!now && bzHold(box)) { BZ.late[what] = true; return; }
+const f = bzFocusOf(box), sc = $$('[data-bz-scroll]', box).map(e => [e.dataset.bzScroll, e.scrollLeft, e.scrollTop]);
+const rows = $$('[data-lead]', box), first = rows.find(r => r.getBoundingClientRect().bottom > 0), top = !now && first && first !== rows[0] ? first.getBoundingClientRect().top : null;   // קוראים באמצע הרשימה — שורה חדשה למעלה לא מזיזה את המסך
+box.innerHTML = html; BZ.html[what] = html; BZ.late[what] = false;
+sc.forEach(([k, l, t]) => { const e = $(`[data-bz-scroll="${k}"]`, box); if (e) { e.scrollLeft = l; e.scrollTop = t; } });
+if (top != null) { const r = $(`[data-lead="${first.dataset.lead}"]`, box), dy = r ? r.getBoundingClientRect().top - top : 0; if (Math.abs(dy) > 1) scrollBy({ top: dy, behavior: 'instant' }); }
+bzFocusBack(box, f);
+}
+function bzFlush() { for (const k of Object.keys(BZ_HTML)) if (BZ.late[k]) bzPaint(k); }
+async function bzRefresh() {
+if (BZ.busy && Date.now() - BZ.busy < 30000) return; const t = BZ.busy = Date.now();   // בקשה שנתקעה לא עוצרת את הבאות
+try { await bzFetch(); } finally { if (BZ.busy === t) BZ.busy = 0; }
+bzPaint('stats'); bzPaint('leads');
+}
+function bzTick() {
+const sec = $('#bizArea'); if (!sec) { clearInterval(BZ.timer); BZ.timer = 0; return; }   // יצאו מהחשבון — הטיימר נעצר
+if (document.hidden || !sec.getClientRects().length) return Promise.resolve();
+return bzRefresh();
+}
+function bzTimer() { clearInterval(BZ.timer); BZ.timer = setInterval(bzTick, BZ_EVERY); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#bizArea')) { bzTimer(); bzTick(); } });
+document.addEventListener('pointerdown', () => { BZ.down = Date.now(); }, true);
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { BZ.down = 0; setTimeout(bzFlush, 80); }, true));   // אחרי ה-click, כדי שהכפתור לא יוחלף באמצע לחיצה
+document.addEventListener('close', () => setTimeout(bzFlush, 0), true);   // חלון נסגר (האירוע לא מבעבע)
+function bzStart(u) {   // משתמש אחר — מתחילים נקי (לא מערבבים פניות בין חשבונות)
+if (BZ.uid !== u.id) Object.assign(BZ, { uid: u.id, applied: BZ.fid, leads: null, stats: null, srv: null, opt: {}, seen: null, tried: new Set(), open: {}, view: 'list', filter: 'all', days: 7, q: Promise.resolve() });
+return ++BZ.seq;
+}
+const bzOpen = (k, def) => (k in BZ.open ? BZ.open[k] : def) ? ' open' : '';
+const bzStatsBlock = () => `<details class="biz-blk" data-blk="stats"${bzOpen('stats', true)}><summary><b class="bz-cap">נתונים</b></summary><div data-bz="stats"></div></details>`;
+const bzLeadsBlock = () => `<details class="biz-blk" data-blk="leads"${bzOpen('leads', true)}><summary><b>לידים</b> <small data-bz-n></small></summary><div data-bz="leads"></div></details>`;
+function bzMount(sec) {   // אחרי שהאזור בדף
+BZ.html = {}; BZ.late = {}; bzPaint('stats', true); bzPaint('leads', true); bzTimer();
+sec.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.blk; if (k && sec.isConnected) BZ.open[k] = e.target.open; }, true);
+sec.addEventListener('focusout', () => setTimeout(bzFlush, 0));
+sec.addEventListener('input', e => { const c = e.target.closest('[data-lead]'); if (c && e.target.dataset.crm === 'note') bzLocal(c.dataset.lead, { note: e.target.value }); });   // כל הקשה נשמרת — הערה לא הולכת לאיבוד
+sec.addEventListener('change', e => {
+const c = e.target.closest('[data-lead]'), f = e.target.dataset.crm; if (!c || !f) return;
+if (f !== 'stage') { bzLocal(c.dataset.lead, { [f]: e.target.value }); BZ.late.leads = true; return; }
+bzSetStage(c.dataset.lead, e.target.value); bzPaint('leads', true); const a = document.activeElement; if (a && a.closest('.crm-board')) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+sec.addEventListener('click', e => {
+const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+if (d.bzDays) { BZ.days = +d.bzDays; bzPaint('stats', true); }
+else if (d.bzView) { BZ.view = d.bzView; bzPaint('leads', true); }
+else if (d.bzFilter) { BZ.filter = d.bzFilter; bzPaint('leads', true); }
+else if (d.bzAct) { bzSetStage(b.closest('[data-lead]').dataset.lead, d.bzAct); bzPaint('leads', true); toast(d.bzAct === 'done' ? 'הפנייה סומנה כטופלה' : 'הפנייה חזרה ל"חדש"'); }
+else if ('bzRetry' in d) { b.disabled = true; bzRefresh().finally(() => { b.disabled = false; }); }
+else if ('crmCsv' in d) bzExport();
+});
+const read = (fig, x) => {   // מעבר על הגרף (עכבר או אצבע): היום והמספר בכותרת
+const days = (BZ.stats || {}).days || [], r = $('.bz-svg', fig).getBoundingClientRect(), n = days.length, out = $('.bz-read', fig); if (!n || !r.width) return;
+const p = Math.min(n - 1, Math.max(0, Math.floor((x - r.left) / r.width * n))), i = DIR === 'ltr' ? p : n - 1 - p;
+if (!out.dataset.def) out.dataset.def = out.textContent; out.textContent = `${bzDayLbl(days[i].day)}: ${nf.format(+days[i][fig.dataset.bzFig] || 0)}`;
+$$('rect[data-i]', fig).forEach(q => q.classList.toggle('on', +q.dataset.i === i));
+};
+['pointermove', 'pointerdown'].forEach(ev => sec.addEventListener(ev, e => { const f = e.target.closest('[data-bz-fig]'); if (f) read(f, e.clientX); }));
+sec.addEventListener('pointerout', e => { const f = e.target.closest('[data-bz-fig]'); if (!f || f.contains(e.relatedTarget)) return; const o = $('.bz-read', f); if (o.dataset.def) o.textContent = o.dataset.def; $$('rect.on', f).forEach(q => q.classList.remove('on')); });
+}
+const BZ_FAVLOG = 'nadlanplus_favlog';
+function bzLogFav(siteId) {
+const m = /^(uc|u)(\d+)$/.exec(String(siteId || '')); if (!m || !Backend.logEvent) return;
+let a = []; try { a = JSON.parse(localStorage.getItem(BZ_FAVLOG)) || []; } catch (e) { /* ignore */ }
+if (!Array.isArray(a)) a = []; if (a.includes(m[0])) return;
+try { localStorage.setItem(BZ_FAVLOG, JSON.stringify([...a, m[0]].slice(-500))); } catch (e) { return; }   // אי אפשר לזכור — לא סופרים, כדי לא לספור פעמיים
+Backend.logEvent(m[1] === 'uc' ? 'car' : 'home', m[2], 'fav');
+}
+const _toggleFav14 = toggleFav;
+toggleFav = function (id) { const had = S.fav.has(id), r = _toggleFav14.apply(this, arguments); if (!had && S.fav.has(id)) bzLogFav(id); return r; };
 init();
 })();

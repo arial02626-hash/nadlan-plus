@@ -7,6 +7,7 @@
   assets/icons/*.png    — אייקוני האפליקציה ותמונת שיתוף (נוצרים פעם אחת)
   manifest.webmanifest, sw.js — התקנה כאפליקציה ועבודה בלי אינטרנט
   robots.txt, sitemap.xml, 404.html — קידום בגוגל
+  p/index.html          — דף נחיתה קצר לכל מודעה (מ-src/p.html)
 
 הגדרות בראש הקובץ: SITE_URL (כתובת האתר אחרי העלאה).
 """
@@ -16,7 +17,7 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js', 'app52.js']
+JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js', 'app52.js', 'app53.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent
@@ -210,6 +211,16 @@ if not _m or not _m.group(1) or not _m.group(2):
     (root / 'admin.html').unlink(missing_ok=True)
 else:
     (root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
+
+# ===== חבילה 14: דף נחיתה למודעה (p/?123 · p/?c123), מ-src/p.html. ערכות הצבעים מגיעות מ-style.css =====
+(root / 'p').mkdir(exist_ok=True)
+if not _m or not _m.group(1) or not _m.group(2):
+    (root / 'p' / 'index.html').unlink(missing_ok=True)
+else:
+    _theme = ''.join(re.findall(r'^(?::root,)?\[data-theme=\w+\]\{[^{}]*\}\n?', css, flags=re.M))
+    if not _theme: print('אזהרה: לא נמצאו ערכות הצבעים ב-style.css, ולכן דף הנחיתה (p/) בלי צבעים')
+    _land = (d / 'p.html').read_text(encoding='utf8').replace('/*__THEME__*/', _theme).replace('__SITE_URL__', SITE_URL)
+    (root / 'p' / 'index.html').write_text(_land.replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
 
 # ===== גוגל: robots, sitemap, 404 =====
 (root / 'robots.txt').write_text('User-agent: *\nAllow: /\n' + (f'Sitemap: {SITE_URL}sitemap.xml\n' if SITE_URL else ''), encoding='utf8')

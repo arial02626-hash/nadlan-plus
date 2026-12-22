@@ -98,17 +98,31 @@ function startPublish() { if (Backend.user()) openEditorAfterRender('home'); els
 /* ----- "החשבון שלי" ----- */
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
 const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
-async function renderAccount() {
+/* supabase שולח אירוע חיבור גם בכל חזרה ללשונית ובכל חידוש אסימון. אם זה אותו משתמש — לא מציירים מתחת לידיים:
+   רק כשעומדים בראש הדף, בלי שדה פעיל, בלי טקסט שעוד לא נשמר ובלי חלון פתוח */
+const accUserKey = () => JSON.stringify(Backend.user() || null, (k, v) => k === 'bump_credits' ? undefined : v);   // יתרת ההקפצות מתעדכנת לבד (renderBumpUI)
+function viewBusy(sel) {
+  const r = $(sel), a = document.activeElement; if (!r) return false;
+  return scrollY > 160 || !!document.querySelector('dialog[open]') || (!!a && a !== document.body && r.contains(a))
+    || $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked : e.matches('select') ? [...e.options].some(o => o.selected !== o.defaultSelected) : e.value !== e.defaultValue);
+}
+const MY_ADS_KEY = 'nadlanplus_myads';   // מספרי המודעות שלי — דף הנחיתה (p/) לא סופר בהן צפיות שלי גם כשהאסימון השמור פג
+async function renderAccount(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש
   const root = $('#accountRoot'); if (!root) return;
-  const u = Backend.user();
+  const u = Backend.user(); ACC.key = accUserKey();
+  const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל (או יציאה מהחשבון) — הישן עוצר, בלי לוחות כפולים. ACC.done: הציור האחרון שהסתיים
   if (!u) {
+    ACC.done = seq;
+    try { localStorage.removeItem(MY_ADS_KEY); } catch (e) { /* ignore */ }
     root.innerHTML = `<div class="page-head"><h1>החשבון שלי</h1><p class="lead">בעלי נכסים, מתווכים ויזמים: מפרסמים נכסים, עוקבים אחרי הסטטוס ומעדכנים בכל רגע.</p></div>
       <div class="acc-empty panel"><i class="ti ti-user-circle"></i><p>כדי לפרסם נכס צריך להיכנס. ההרשמה בחינם ולוקחת חצי דקה.</p><button class="btn btn-primary btn-lg" data-auth><i class="ti ti-login-2"></i>כניסה או הרשמה</button></div>`;
     return;
   }
-  const seq = ACC.seq = (ACC.seq || 0) + 1, stale = () => seq !== ACC.seq;   // רינדור חדש התחיל — הישן עוצר (בלי לוחות כפולים)
-  const homes = await Backend.myListings().catch(() => []), cars = Backend.myCars ? await Backend.myCars().catch(() => []) : [];
+  let failed = false; const none = () => { failed = true; return []; };
+  const homes = await Backend.myListings().catch(none), cars = Backend.myCars ? await Backend.myCars().catch(none) : [];
   if (stale()) return;
+  if (quiet === true && (failed || viewBusy('#accountRoot'))) { ACC.done = seq; return; }   // התחילו להקליד בזמן הטעינה, או שהרשת נפלה: מה שמוצג נשאר
+  if (Backend.mode === 'live' && !failed) try { localStorage.setItem(MY_ADS_KEY, JSON.stringify({ u: u.id, ids: [...homes.map(l => 'home' + l.id), ...cars.map(c => 'car' + c.id)] })); } catch (e) { /* ignore */ }
   const list = [...homes.map(l => ({ ...l, _k: 'home' })), ...cars.map(c => ({ ...c, _k: 'car' }))].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   root.innerHTML = `<div class="page-head acc-head"><div><h1>שלום${u.full_name ? ', ' + escH(u.full_name.split(' ')[0]) : ''}</h1>
       <p class="lead"><span class="role-tag">${ROLE_LABEL[u.role] || ''}</span>${premiumActive(u) ? `<span class="prem-tag static"><i class="ti ti-crown"></i>פרימיום עד ${new Date(u.premium_until).toLocaleDateString(LOCALE)}</span>` : ''} <span dir="ltr" class="acc-mail">${escH(u.email || '')}</span></p></div>
@@ -129,7 +143,7 @@ async function renderAccount() {
   if (typeof renderBumpUI === 'function') await renderBumpUI(root); if (stale()) return;
   if (typeof renderMySubscription === 'function') await renderMySubscription(root); if (stale()) return;
   ['#myMessages', '#mySub', '#myFc', '.prj-acc'].forEach(s => { const els = root.querySelectorAll(s); for (let i = 0; i < els.length - 1; i++) els[i].remove(); });   // ליתר ביטחון
-  bindProfileForm(); hydrateThumbs(root);
+  bindProfileForm(); hydrateThumbs(root); ACC.done = seq;
 }
 function accRowHTML(l) {
   const ph = (l.photos || [])[0];
@@ -143,7 +157,7 @@ function profileFormHTML(u) {
   return `<form id="profForm" class="adv-form" novalidate>
     <label><span>שם מלא *</span><input name="full_name" required maxlength="80" value="${escH(u.full_name || '')}" autocomplete="name"></label>
     <label><span>טלפון *</span><input name="phone" type="tel" required dir="ltr" inputmode="tel" value="${escH(u.phone || '')}" autocomplete="tel"></label>
-    <label><span>אני</span><select name="role">${['owner', 'broker', 'developer', 'dealer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}${u.role === 'admin' ? '<option value="admin" selected>מנהל האתר</option>' : ''}</select></label>
+    <label><span>אני</span><select name="role">${u.role === 'admin' ? '<option value="admin" selected>מנהל האתר</option>' /* בלי אפשרויות אחרות: בחירה אחרת הייתה מוחקת את הרשאת המנהל */ : ['owner', 'broker', 'developer', 'dealer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
     <label class="f-company"><span>משרד / חברה</span><input name="company" maxlength="80" value="${escH(u.company || '')}" autocomplete="organization"></label>
     <label class="f-license"><span>מספר רישיון תיווך *</span><input name="license_no" maxlength="20" dir="ltr" value="${escH(u.license_no || '')}"></label>
     <label class="chk"><input type="checkbox" name="email_alerts"${u.email_alerts === false ? '' : ' checked'}><span>מייל כשמגיעה אליי הודעה חדשה באתר (בלי תוכן ההודעה, לכל היותר פעם ברבע שעה לשיחה)</span></label>
@@ -294,7 +308,13 @@ function initAccount() {
     if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
     const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
   }, true);
-  Backend.onChange(() => { syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive(); if (curView === 'account') renderAccount(); if (curView === 'admin' && typeof renderAdmin === 'function') renderAdmin(); });
+  ACC.key = accUserKey();
+  Backend.onChange(() => {
+    const k = accUserKey(), same = k === ACC.key; ACC.key = k;
+    syncAuthButtons(); if (typeof renderAdsLive === 'function') renderAdsLive();
+    if (curView === 'account' && !(same && (ACC.seq !== ACC.done || viewBusy('#accountRoot')))) renderAccount(same);
+    if (curView === 'admin' && typeof renderAdmin === 'function' && !(same && viewBusy('#adminRoot'))) renderAdmin(same);
+  });
   addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
   syncAuthButtons();
   if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען

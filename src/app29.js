@@ -32,12 +32,15 @@ function mdToHtml(md) {
   }
   flush(); return out.join('');
 }
-async function loadLegalDocs() {
-  await Promise.all(Object.entries(LEGAL_FILES).map(async ([k, f]) => {
-    try {
-      const r = await fetch('docs/legal/' + encodeURIComponent(f), { cache: 'no-cache' }); if (!r.ok) return;
-      const html = mdToHtml(await r.text()); if (html.length > 400 && LEGAL[k]) LEGAL[k][1] = html;
-    } catch (e) { /* נשאר הנוסח המקוצר */ }
-  }));
+const legalJobs = {};   // מסמך → טעינה אחת. טעינה שנכשלה נמחקת, ומנסים שוב בפתיחה הבאה של המסמך
+function loadLegal(k) {
+  if (!LEGAL_FILES[k] || !LEGAL[k]) return Promise.resolve();
+  return legalJobs[k] || (legalJobs[k] = (async () => {
+    const r = await fetch('docs/legal/' + encodeURIComponent(LEGAL_FILES[k]), { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const html = mdToHtml(await r.text()); if (html.length <= 400) throw new Error('short');
+    LEGAL[k][1] = html;
+    const box = $(`.legal[data-doc="${k}"]`, dlgBody); if (box) box.innerHTML = html;   // נפתח מקישור ישיר (?doc=terms) לפני שהמסמך הגיע
+  })().catch(() => { delete legalJobs[k]; }));   // נשאר התקציר שב-app3.js
 }
+function loadLegalDocs() { return Promise.all(Object.keys(LEGAL_FILES).map(loadLegal)); }
 function initLegalDocs() { (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => loadLegalDocs(), { timeout: 4000 }); }

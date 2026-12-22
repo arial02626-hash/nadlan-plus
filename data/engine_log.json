@@ -553,5 +553,84 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-22",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "מבנה גוף הכתבה לא תקין"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "מבנה גוף הכתבה לא תקין"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-22",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "פחות מ-60% מהטענות אומתו"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "פחות מ-60% מהטענות אומתו"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-22",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "פחות מ-60% מהטענות אומתו"
+   },
+   {
+    "category": "cars",
+    "status": "published",
+    "reason": null
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-22",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "published",
+    "reason": null
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

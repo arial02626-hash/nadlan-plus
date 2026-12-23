@@ -101,10 +101,12 @@ const premiumActive = u => u && u.premium_until && u.premium_until >= new Date()
 /* supabase שולח אירוע חיבור גם בכל חזרה ללשונית ובכל חידוש אסימון. אם זה אותו משתמש — לא מציירים מתחת לידיים:
    רק כשעומדים בראש הדף, בלי שדה פעיל, בלי טקסט שעוד לא נשמר ובלי חלון פתוח */
 const accUserKey = () => JSON.stringify(Backend.user() || null, (k, v) => k === 'bump_credits' ? undefined : v);   // יתרת ההקפצות מתעדכנת לבד (renderBumpUI)
+const formDirty = r => $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked
+  : e.matches('select') ? e.selectedIndex !== Math.max(0, [...e.options].findIndex(o => o.defaultSelected)) : e.value !== e.defaultValue);
 function viewBusy(sel) {
   const r = $(sel), a = document.activeElement; if (!r) return false;
   return scrollY > 160 || !!document.querySelector('dialog[open]') || (!!a && a !== document.body && r.contains(a))
-    || $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked : e.matches('select') ? [...e.options].some(o => o.selected !== o.defaultSelected) : e.value !== e.defaultValue);
+    || formDirty(r);
 }
 const MY_ADS_KEY = 'nadlanplus_myads';   // מספרי המודעות שלי — דף הנחיתה (p/) לא סופר בהן צפיות שלי גם כשהאסימון השמור פג
 async function renderAccount(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש
@@ -176,7 +178,7 @@ function bindProfileForm() {
 
 /* ----- טופס מודעה ----- */
 async function openEditor(id) {
-  const u = Backend.user(); if (!u) { startPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
+  const u = Backend.user(); if (!u) { startPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; } if (!closePrjForm()) return;
   const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
   const box = pubOpen(l ? 'עריכת מודעה' : 'פרסום נכס', 'home');
   ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null; ACC.plan = l && l.plan || null; ACC.newPlan = null;
@@ -227,12 +229,7 @@ async function openEditor(id) {
   const dr = !l && pubDraftLoad('home'); if (dr) pubDraftApply(f, dr, () => { kMode = null; sync(); });
   renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l || (dr && dr.x) || null);
   pubRooms(f); pubPpm(f); if (!l) pubDraftWatch(f, 'home', () => LOC.set ? { lat: LOC.lat, lng: LOC.lng } : null); pubSteps(f, { draftKey: l ? null : 'home' });
-  $('#lstVid').addEventListener('change', async e => {
-    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
-    const dur = await videoDuration(file); if (dur > 61) { toast(`הסרטון ארוך מדי (${Math.round(dur)} שניות). עד 60 שניות.`); return; }
-    ACC.newVideo = file; ACC.video = null; renderEditorVideo();
-  });
+  $('#lstVid').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (file) await pickEditorVideo(file); });
   $('#lstFiles').addEventListener('change', async e => {
     const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
     if (files.length > room) toast(`אפשר עוד ${Math.max(0, room)} תמונות`);
@@ -259,8 +256,13 @@ async function openEditor(id) {
     } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
   });
 }
+async function pickEditorVideo(file) {   // אותן מגבלות בנכס, ברכב ובפרויקט
+  if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
+  const dur = await videoDuration(file); if (dur > 61) { toast(`הסרטון ארוך מדי (${Math.round(dur)} שניות). עד 60 שניות.`); return; }
+  ACC.newVideo = file; ACC.video = null; renderEditorVideo();
+}
 function videoDuration(file) {   // אורך הסרטון בשניות (0 אם הדפדפן לא קורא את הסוג)
-  return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(v.duration || 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
+  return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(Number.isFinite(v.duration) ? v.duration : 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
 }
 async function renderEditorVideo() {
   const box = $('#lstVideo'); if (!box) return;
@@ -276,7 +278,7 @@ async function renderEditorPhotos() {
 /* ----- חיבור ----- */
 function syncAuthButtons() {
   const u = Backend.user();
-  $$('[data-open="login"]').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
+  $$('[data-open="login"]:not(.mb-me)').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
 }
 function initAccount() {
   document.addEventListener('click', async e => {
@@ -299,11 +301,11 @@ function initAccount() {
     if (t.closest('[data-new-listing]')) { openEditor(); return; }
     if (t.closest('[data-new-car]')) { openCarEditor(); return; }
     const ec = t.closest('[data-edit-car]'); if (ec) { openCarEditor(ec.dataset.editCar); return; }
-    const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
+    const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? התמונות והסרטון שלה יימחקו. אפשר לפרסם אותה מחדש אחר כך, ואז מעלים אותם שוב.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
     const vc = t.closest('[data-view-car]'); if (vc) { openCar(vc.dataset.viewCar); return; }
     if (t.closest('[data-cancel-editor]')) { ACC.editing = null; pubTryClose(); return; }
     const ed = t.closest('[data-edit-listing]'); if (ed) { openEditor(ed.dataset.editListing); return; }
-    const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
+    const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? התמונות והסרטון שלה יימחקו. אפשר לפרסם אותה מחדש אחר כך, ואז מעלים אותם שוב.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
     const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.viewListing); return; }
     if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
     const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }

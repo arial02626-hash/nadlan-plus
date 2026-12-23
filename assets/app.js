@@ -109,7 +109,7 @@ const mine = new WeakMap();   // מה שהתרגום עצמו כתב — כדי 
 function txt(n) {
 const v = n.nodeValue;
 if (!v || !HEB.test(v) || mine.get(n) === v || (n.parentElement && n.parentElement.tagName === 'TEXTAREA')) return;
-const t = tr(v);
+const t = (LANG !== 'he' && n.parentElement && n.parentElement.getAttribute('data-' + LANG)) || tr(v);   // מילה עם שני מובנים ("אני" בסרגל / בטופס): data-en / data-ar על האלמנט
 if (t !== v) {
 const p = n.parentElement;   // <option> בלי value: הערך נשאר בעברית (סינון ושמירה בקוד), רק הטקסט מתורגם
 if (p && p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value);
@@ -170,6 +170,9 @@ if (LANG === 'he' || !T || !q || HEB.test(q)) return q;
 if (!REV) {
 REV = new Map();
 const add = (e, k) => { if (e.length >= 2 && !STOP.has(e) && !/\d/.test(e) && !REV.has(e)) REV.set(e, k); };
+Object.entries({ בית: 'home house بيت منزل', בתים: 'homes houses بيوت منازل', דירה: 'flat', דירות: 'flats', רכב: 'car سيارة', רכבים: 'cars سيارات', וילה: 'villa فيلا', חנות: 'shop store محل', מכירה: 'sale', השכרה: 'rent',
+'יד שנייה': 'second_hand pre_owned', משומש: 'used مستعمل مستعملة', חדש: 'new جديد جديدة' })
+.forEach(([he, l]) => l.split(' ').forEach(w => add(w.replace('_', ' '), he)));
 for (const [k, v] of T) {   // הערים והיצרנים ראשונים במילון, ולכן הם קודמים
 if (/\{\d+\}/.test(k) || k.split(' ').length > 3 || !HEB.test(k)) continue;
 const e = rn(v); if (!e || e.split(' ').length > 3) continue;
@@ -338,8 +341,8 @@ const PLACES = [
 { t: 'street', n: 'שינקין', s: 'רחוב, תל אביב-יפו', c: 48 }, { t: 'street', n: 'רוטשילד', s: 'רחוב, תל אביב-יפו', c: 63 },
 { t: 'street', n: 'דיזנגוף', s: 'רחוב, תל אביב-יפו', c: 77 }, { t: 'street', n: 'ארלוזורוב', s: 'רחוב, תל אביב-יפו', c: 52 }
 ];
-const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road' };
-const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
+const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road', agent: 'ti-building-store', prj: 'ti-building-skyscraper' };
+const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), src: {}, layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
 const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode === 'business' ? 'biz' : S.mode;
 function filtered() {
 const R = RANGES[rkey()];
@@ -464,33 +467,47 @@ pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.
 pill.classList.toggle('blue', nonRes(S.mode));
 }
 initSearch.movePill = movePill;
-tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+tabs.addEventListener('click', e => {   // הלשוניות בתוך חלונית הסינון: מה שכבר הוקלד בשדה החיפוש נשאר
+const b = e.target.closest('button[data-mode]'); if (!b) return; const v = $('#q').value; setMode(b.dataset.mode); $$('#q, #q2').forEach(i => { i.value = v; });
+});
 window.addEventListener('resize', movePill);
 document.fonts && document.fonts.ready.then(movePill);
 document.addEventListener('np-i18n-ready', movePill);   // חבילה 11: אחרי התרגום הרוחב של הלשוניות משתנה
 const sub = document.createElement('div'); sub.className = 'full'; sub.id = 'subWrap'; sub.style.display = 'none';
 sub.innerHTML = '<div class="lbl"><span>סוג עסקה</span></div><div class="chips"><button class="chip" type="button" data-s="rent" aria-pressed="true">להשכרה</button><button class="chip" type="button" data-s="sale" aria-pressed="false">למכירה</button></div>';
 $('.adv-inner').appendChild(sub);
-sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); syncRanges(); renderAll(); });
+sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); S.src = {}; syncRanges(); renderAll(); });
 rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
 rSize = dualRange($('#rSize'), (lo, hi) => { S.size = [lo, hi]; const R = RANGES[rkey()]; $('#sizeOut').textContent = lo + ' – ' + outFmt(hi, R.size[1]); renderAll(); });
-$('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); renderAll(); });
+$('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); S.src.rooms = 'own'; renderAll(); });
+[['#rPrice', 'price'], ['#rSize', 'size']].forEach(([h, k]) => $(h).addEventListener('input', () => { S.src[k] = 'own'; }, true));   // S.src: הגולש קבע בעצמו (own) או שהגיע מהטקסט (text). חיפוש חדש מאפס רק את מה שהגיע מטקסט (smartApply ב-app33)
 const tg = $('#advToggle'), adv = $('#adv');
 tg.addEventListener('click', () => { const o = adv.classList.toggle('open'); tg.setAttribute('aria-expanded', o); });
 const q = $('#q'), box = $('#suggest'); let items = [], sel = -1;
-function render() {
+function render(keep) {   // keep: רשימה שהגיעה מאוחר לא מזיזה את מה שכבר נבחר בחיצים
+const was = keep === true && sel >= 0 ? items[sel] : null, moved = !!(was && q.getAttribute('aria-activedescendant'));
 const v = q.value.trim().replace(/-/g, ' ');
 items = (v ? PLACES.filter(p => p.n.replace(/-/g, ' ').includes(v) || p.s.includes(v)) : PLACES.filter(p => [0, 8, 14, 15, 1, 11].includes(PLACES.indexOf(p)))).slice(0, 7);
 if (v && LISTS.cities) { const have = new Set(items.map(p => normHe(p.n))); acMatch(LISTS.cities, v, 7).forEach(c => { if (items.length < 8 && !have.has(c.k)) items.push({ t: 'city', n: c.v, s: 'יישוב' }); }); }   // כל היישובים (app48)
-sel = items.length ? 0 : -1;
+if (v.length > 1) items.push(...findBiz(q.value));   // מתווכים, סוכנויות ופרויקטים לפי שם (חבילה 17, app54)
+const f = items[0], full = f && normHe(f.n) === normHe(q.value), he = smartNorm(I18N.toHe(v)), words = PRJ_Q.test(he) || CAR_Q.test(he) || he.split(' ').every(w => SMART_STOP.has(w));
+sel = v && f && (full || !(words || ['agent', 'prj'].includes(f.t))) ? 0 : -1;   // נבחר מראש רק יישוב או מקום. עסק, פרויקט ומילה כללית ("בית") — רק כשזה השם המלא; אחרת Enter מחפש
+if (was) { const k = items.findIndex(p => p.t === was.t && p.n === was.n); if (k >= 0) sel = k; }
 if (!items.length) { box.innerHTML = '<li class="foot" role="option" aria-selected="false">לא מצאנו התאמה — אפשר לחפש בכל זאת בטקסט חופשי</li>'; }
-else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
+else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t"${UC(p.own)}>${escH(p.n)}<small>${escH(p.s)}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + (items.some(p => p.c != null) ? '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>' : '');
 box.classList.add('show'); q.setAttribute('aria-expanded', 'true');
+if (moved && sel >= 0) q.setAttribute('aria-activedescendant', 'sg' + sel); else q.removeAttribute('aria-activedescendant');
 }
 function hide() { box.classList.remove('show'); q.setAttribute('aria-expanded', 'false'); }
 function mark() { $$('li[data-i]', box).forEach((li, i) => li.setAttribute('aria-selected', i === sel)); q.setAttribute('aria-activedescendant', sel >= 0 ? 'sg' + sel : ''); }
-function pick(i) { const p = items[i]; if (!p) return; q.value = p.n; hide(); runSearch(); }
-q.addEventListener('input', render); q.addEventListener('focus', () => { render(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(); }); });
+function pick(i) {
+const p = items[i]; if (!p) return; hide();
+if (p.t === 'agent' || p.t === 'prj') { q.value = ''; q.blur(); if (p.t === 'agent') openAgency(p.slug); else openProjectPage(p.id); return; }
+q.value = p.n; runSearch();
+}
+const loadBiz = () => bizIndex().then(() => { if (q.value.trim().length > 1 && box.classList.contains('show')) render(true); });
+q.addEventListener('input', () => { render(); if (!BIZ_IDX.p) loadBiz(); });   // גם כשהטקסט הגיע מההקלטה הקולית, בלי פוקוס
+q.addEventListener('focus', () => { render(); loadBiz(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(true); }); });
 q.addEventListener('keydown', e => {
 if (e.key === 'ArrowDown') { e.preventDefault(); if (!box.classList.contains('show')) render(); sel = Math.min(items.length - 1, sel + 1); mark(); }
 else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
@@ -499,15 +516,36 @@ else if (e.key === 'Escape') hide();
 });
 box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
 document.addEventListener('click', e => { if (!e.target.closest('.field')) hide(); });
-$('#searchForm').addEventListener('submit', e => {
+$('#searchForm').addEventListener('submit', async e => {
 e.preventDefault(); hide();
 if (matchMedia('(max-width:720px)').matches && document.activeElement && document.activeElement.blur) document.activeElement.blur();
-runSearch();
+if (!await searchByName(q.value.trim())) runSearch();
 });
 const pop = $('#popular');
 ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
 syncRanges(); fillKindSel();
 $('#kindSel')?.addEventListener('change', e => { S.kind = e.target.value; S.limit = 6; renderAll(); });
+}
+const PRJ_Q = /^ה?פרוי?י?קט(ים)?( ה?חדש(ים)?)?$/;
+const CAR_Q = /^((יד שניי?ה|חדש(ים|ות|ה)?|משומש(ים|ות|ת)?|ל?מכירה) )*(אוטו|רכב(ים|י)?|מכוני(ת|ות))( (יד שניי?ה|חדש(ים|ות|ה)?|משומש(ים|ות|ת)?|ל?מכירה))*$/;   // גם "רכב למכירה", used cars
+async function searchByName(raw) {
+const he = smartNorm(I18N.toHe(raw));   // גם projects / cars באנגלית ובערבית
+if (PRJ_Q.test(he)) { PRJ.cur = null; goTo('projects'); renderProjects(); return true; }
+if (CAR_Q.test(he)) { goTo('cars'); return true; }
+const p = raw ? smartParse(raw) : null;
+if (!p || !p.said.length || p.mode || p.kind || p.rooms || p.price || p.size || p.feats.length || p.place.length) return false;
+await Promise.race([Promise.all([bizIndex(), loadList('cities')]), new Promise(r => setTimeout(r, 1500))]);
+if (cityKnownName(raw)) return false;   // שם של יישוב: תמיד מודעות, גם כשיש עסק בשם דומה
+const hits = findBiz(raw), a = hits.find(h => h.t === 'agent'); if (!hits.length) return false;
+if (a) { Object.assign(ADIR, { role: a.role === 'dealer' ? 'dealer' : 'broker', tab: 'free', q: raw, mine: false }); $('#dirQ').value = raw; goTo('agents'); }
+else if (hits.length === 1) openProjectPage(hits[0].id); else { PRJ.cur = null; goTo('projects'); renderProjects(); }
+return true;
+}
+const narrowed = k => { const v = S[k], R = RANGES[rkey()][k]; return !!v && (v[0] > R[0] || v[1] < R[1]); };
+function searchMark() {   // הסוג והסינון הפעילים נראים בדף הבית גם כשחלונית הסינון סגורה
+$$('.qchip[data-mode]').forEach(c => { if (c.dataset.mode === S.mode) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+const tg = $('#advToggle'), on = S.mode !== 'buy' || (S.rooms.size > 0 && !nonRes(S.mode)) || narrowed('price') || narrowed('size'); if (!tg || tg.classList.contains('on') === on) return;
+tg.classList.toggle('on', on); tg.setAttribute('aria-label', on ? 'סינון פעיל: סוג עסקה, תקציב, גודל וחדרים' : 'סינון: סוג עסקה, תקציב, גודל וחדרים');
 }
 function fillKindSel() {   // סינון לפי סוג נכס — הרשימה לפי מגורים / מסחרי / עסקים
 const s = $('#kindSel'); if (!s) return;
@@ -517,14 +555,13 @@ function runSearch(text) {   // text: משורת החיפוש בעמוד הנכ�
 const raw = text != null ? text : $('#q').value;
 if (typeof smartApply === 'function') smartApply(smartParse(raw), raw);   // מבין סוג, חדרים, תקציב, שטח ומאפיינים מהטקסט
 S.q = raw; S.area = null; resetAreaUI(); renderAll();
-if (typeof renderSmartChips === 'function') renderSmartChips();
 const n = filtered().length;
-toast(n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכסים — נסו להרחיב את החיפוש');
+toast(n === 1 ? 'נמצא נכס אחד מתאים' : n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכסים — נסו להרחיב את החיפוש');
 goTo('listings');   // שורת החיפוש נשארת מעל התוצאות
 }
 function setMode(m, scroll) {
 if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m === 'business' ? 'biz' : m]) return;
-S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
+S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.src = {}; S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
 $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
 $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
 $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
@@ -664,7 +701,7 @@ $('#layers').addEventListener('click', e => { const b = e.target.closest('[data-
 fitMap(); renderPins();
 }
 function renderAll(refit, keepView) {
-renderGrid(); renderMapList(); if (MAP.map) { if (refit) fitMap(); renderPins(); }
+searchMark(); renderSmartChips(); renderGrid(); renderMapList(); if (MAP.map) { if (refit) fitMap(); renderPins(); }
 }
 document.addEventListener('mouseover', e => { const c = e.target.closest('.map-list .card'); if (c && !c.dataset.hv) { c.dataset.hv = 1; const mk = MAP.markers.get(c.dataset.id), el = mk && mk.getElement(), pin = el && $('.pin', el); if (pin) pin.classList.add('on'); } });
 document.addEventListener('mouseout', e => { const c = e.target.closest('.map-list .card'); if (c && !c.contains(e.relatedTarget)) { delete c.dataset.hv; const mk = MAP.markers.get(c.dataset.id), el = mk && mk.getElement(), pin = el && $('.pin', el); if (pin) pin.classList.remove('on'); } });
@@ -1064,7 +1101,7 @@ host.innerHTML = HOODS.map(h => `<div class="hood reveal"><div class="h-name"><b
 }
 function showHood(n) {
 if (S.mode !== 'buy') setMode('buy');
-$('#q').value = n; S.q = n; S.limit = 6; S.area = null; resetAreaUI(); renderAll();
+smartApply(smartParse(n), n); S.q = n; S.limit = 6; S.area = null; resetAreaUI(); renderAll();
 goTo('listings');
 const k = filtered().length; toast(k ? `נמצאו ${k} נכסים ב${n}` : `אין כרגע נכסים לדוגמה ב${n}`);
 }
@@ -1350,7 +1387,7 @@ $('#aKv').innerHTML = `<div><span>משכנתא</span><b class="num">${short(Math
 [eq, inc, sh, rate, yrs].forEach(i => i.addEventListener('input', calc)); calc();
 $('#aGo').addEventListener('click', () => {
 if (S.mode !== 'buy') setMode('buy');
-const hi = $$('#rPrice input')[1]; hi.value = Math.min(maxPrice, +hi.max); hi.dispatchEvent(new Event('input'));
+const R = RANGES[rkey()].price; S.src.price = 'own'; rPrice.val(R[0], Math.min(maxPrice, R[1]));   // גם המינימום מתאפס: "מעל 3 מיליון" מחיפוש קודם לא נשאר
 goTo('listings');
 toast(`מוצגות דירות עד ${short(maxPrice)}`);
 });
@@ -1358,29 +1395,36 @@ toast(`מוצגות דירות עד ${short(maxPrice)}`);
 const SAVED_KEY = 'nadlanplus_saved';
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch (e) { return []; } };
 const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v.slice(0, 5))); } catch (e) { /* בלי שמירה */ } };
-function searchLabel(x) {
-const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
-const parts = [m]; if (x.q) parts.push(x.q);
-if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : fmtPrice(x.price[1])));
-if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
-if (x.commute) parts.push(`${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
-return parts.join(', ');
+function savedVals(x) {   // S.mode ו-S.sub כבר של החיפוש
+const t = smartVals(smartParse(x.q)), old = x.kind === undefined;
+return { kind: old ? t.kind : x.kind, price: x.price || (old && t.price) || null, size: x.size || (old && t.size) || null, rooms: x.rooms || [] };
 }
+function withSaved(x, fn) {   // כאילו החיפוש השמור פעיל עכשיו, ובסוף הכול חוזר למקום
+const keep = { mode: S.mode, sub: S.sub, q: S.q, kind: S.kind, price: S.price, size: S.size, rooms: S.rooms, area: S.area, commute: S.commute };
+Object.assign(S, { mode: x.mode, sub: x.sub || S.sub, q: x.q, area: null, commute: x.commute });
+try { const v = savedVals(x); Object.assign(S, v, { rooms: new Set(v.rooms) }); return fn(v); } finally { Object.assign(S, keep); }
+}
+const sameRooms = (a, b) => [...(a || [])].sort().join() === [...(b || [])].sort().join();
+const sameRng = (k, a, b) => (!a && !b) || (!!a && !!b && [0, 1].every(i => Math.abs(a[i] - b[i]) < RANGES[rkey()][k][2]));   // המחוון מעגל לפי הצעד שלו
+const searchParts = x => withSaved(x, v => {   // מה שכבר כתוב בטקסט לא חוזר פעמיים. כל חלק ב-span משלו, כדי שיתורגם לאנגלית ולערבית
+const t = smartVals(smartParse(x.q)), m = { buy: 'למכירה', rent: 'להשכרה', commercial: S.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה', business: 'עסקים למכירה' }[x.mode], parts = x.q.includes(m) ? [] : [m]; if (x.q) parts.push(x.q);
+if (v.kind && v.kind !== t.kind) parts.push(v.kind);
+['price', 'size'].forEach(k => { if (v[k] && !sameRng(k, v[k], t[k])) parts.push(rngTxt(k, ...openRng(k, v[k]))); });
+if (v.rooms.length && !sameRooms(v.rooms, t.rooms)) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
+if (x.commute) parts.push(`עד ${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
+return parts;
+}), searchLabel = x => searchParts(x).join(', ');
 function snapshot() {
-const R = RANGES[rkey()];
-return { id: Date.now().toString(36), mode: S.mode, sub: S.sub, q: S.q.trim(), price: S.price && S.price[1] < R.price[1] ? S.price : null, rooms: [...S.rooms], commute: S.commute, seen: filtered().map(l => l.id) };
+const rng = k => narrowed(k) ? S[k] : null;
+return { id: Date.now().toString(36), mode: S.mode, sub: S.sub, q: S.q.trim(), kind: S.kind || '', price: rng('price'), size: rng('size'), rooms: [...S.rooms], commute: S.commute, seen: filtered().map(l => l.id) };
 }
-function matchesFor(x) {
-const keep = { mode: S.mode, sub: S.sub, q: S.q, price: S.price, size: S.size, rooms: new Set(S.rooms), area: S.area, commute: S.commute };
-Object.assign(S, { mode: x.mode, sub: x.sub || S.sub, q: x.q, price: x.price, size: null, rooms: new Set(x.rooms), area: null, commute: x.commute });
-const ids = filtered().map(l => l.id); Object.assign(S, keep); return ids;
-}
+const matchesFor = x => withSaved(x, () => filtered().map(l => l.id));
 function renderSaved() {
 const host = $('#savedStrip'), list = loadSaved();
 host.hidden = !list.length; if (!list.length) return;
 host.innerHTML = `<i class="ti ti-bell"></i><span class="ss-t">החיפושים השמורים שלך:</span>` + list.map(x => {
 const ids = matchesFor(x), fresh = ids.filter(id => !x.seen.includes(id)).length;
-return `<span class="ss-chip"><button type="button" data-run="${x.id}">${escH(searchLabel(x))} <b class="num">${ids.length}</b>${fresh ? `<em>${fresh} חדשים</em>` : ''}</button><button type="button" class="ss-x" data-del="${x.id}" aria-label="מחיקת החיפוש"><i class="ti ti-x"></i></button></span>`;
+return `<span class="ss-chip"><button type="button" data-run="${x.id}"><span>${searchParts(x).map(p => `<span>${escH(p)}</span>`).join(', ')}</span> <b class="num">${ids.length}</b>${fresh ? `<em>${fresh} חדשים</em>` : ''}</button><button type="button" class="ss-x" data-del="${x.id}" aria-label="מחיקת החיפוש"><i class="ti ti-x"></i></button></span>`;
 }).join('');
 }
 function initSaved() {
@@ -1394,10 +1438,12 @@ const del = e.target.closest('[data-del]'), run = e.target.closest('[data-run]')
 if (del) { storeSaved(loadSaved().filter(x => x.id !== del.dataset.del)); renderSaved(); return; }
 if (!run) return;
 const list = loadSaved(), x = list.find(y => y.id === run.dataset.run); if (!x) return;
-if (S.mode !== x.mode) setMode(x.mode);
-S.q = x.q; $('#q').value = x.q; S.rooms = new Set(x.rooms); S.commute = x.commute;
-$$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r)));
-if (x.price) { const hi = $$('#rPrice input')[1]; hi.value = x.price[1]; hi.dispatchEvent(new Event('input')); } else renderAll();
+if (x.sub && x.mode === 'commercial' && x.sub !== S.sub) { S.sub = x.sub; $$('#subWrap [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === x.sub)); setMode(x.mode); }
+else if (S.mode !== x.mode) setMode(x.mode);
+const v = savedVals(x), t = smartVals(smartParse(x.q)), R = RANGES[rkey()];   // קובעים את כל המסננים, כך ששום דבר מחיפוש קודם לא נשאר
+S.q = x.q; $$('#q, #q2').forEach(i => { i.value = x.q; }); S.commute = x.commute; S.area = null; resetAreaUI(); S.kind = v.kind; fillKindSel(); setRooms(v.rooms);
+rPrice.val(...(v.price || R.price)); rSize.val(...(v.size || R.size));
+S.src = { rooms: sameRooms(v.rooms, t.rooms) ? 'text' : 'own', price: sameRng('price', v.price, t.price) ? 'text' : 'own', size: sameRng('size', v.size, t.size) ? 'text' : 'own' }; renderAll();
 $('#commuteBtn').setAttribute('aria-pressed', String(!!x.commute)); $('#commuteLbl').textContent = x.commute ? `עד ${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}` : 'זמן נסיעה';
 x.seen = matchesFor(x); storeSaved(list); renderSaved();
 });
@@ -1425,6 +1471,8 @@ renderRecent();
 function initV4() { initCommute(); initAfford(); initSaved(); initRecent(); }
 const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר', agents: 'משרדי תיווך וסוכנויות רכב' };
 let curView = null;
+const NAV = { on: false, at: 0, y: 0 };
+const navMark = () => { NAV.on = true; NAV.at = performance.now(); if (curView === 'home') NAV.y = scrollY; };
 function viewOf(id) {
 if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל
 if (!id || id === 'top' || id === 'main') return 'home';
@@ -1434,12 +1482,14 @@ return v ? v.dataset.view : null;
 }
 function route(id, smooth) {
 const v = viewOf(id); if (!v) return;            // עוגן שאינו עמוד (למשל בתוך חלון): לא נוגעים
+const y = v === 'home' && curView && curView !== 'home' && !(NAV.on && performance.now() - NAV.at < 3000) ? NAV.y : 0; NAV.on = false;
 if (v !== curView) {
 $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
 $$('.nav a, .mbar a, footer a').forEach(a => {
-const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && !a.dataset.mode && v !== 'home';
+const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && !a.dataset.mode && (v !== 'home' || a.closest('.mbar'));   // בסרגל התחתון גם "בית" מסומן
 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 });
+const me = $('.mb-me'); if (me) { if (v === 'account') me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); }
 const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
 document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? HOME_TITLE : VIEWS[v] + ' | NexIL';
 curView = v;
@@ -1449,15 +1499,16 @@ $$(`[data-view="${v}"] .reveal`).forEach(r => r.classList.add('in'));
 const el = id && id !== v && id !== 'top' && document.getElementById(id);
 requestAnimationFrame(() => {
 if (el) el.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
-else window.scrollTo({ top: 0, behavior: 'auto' });
+else window.scrollTo({ top: y, behavior: 'auto' });
 });
 }
 function goTo(id) {
 if (location.hash.slice(1) === id) route(id, true);
-else location.hash = id;                         // hashchange יפעיל את route
+else { navMark(); location.hash = id; }          // hashchange יפעיל את route
 }
 function initRouter() {
 window.addEventListener('hashchange', () => route(location.hash.slice(1), true));
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash !== location.hash) navMark(); }, true);
 document.addEventListener('click', e => {
 const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if ($('#nav').classList.contains('open')) $('#navClose').click(); goTo(g.dataset.go); }
 });
@@ -3050,8 +3101,9 @@ if (out) { const sync = () => inp.setAttribute('aria-valuetext', out.textContent
 });
 }
 function initV7() { initCityPage(); cityFooterLinks(); initPWA(); initAnalytics(); a11yFixes(); }
-let FEED_MODE = 'all';
 const MODE_LABEL = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסק למכירה' };
+const PREM_TAG = '<span class="prem-tag"><i class="ti ti-crown" aria-hidden="true"></i>פרימיום · מקודם</span>';
+const ROW_MAX = 12;
 function heroFeatHTML() {
 const list = LISTINGS.filter(l => l.premium).sort((a, b) => a.days - b.days).slice(0, 3);
 if (!list.length) return '';
@@ -3061,26 +3113,99 @@ ${list.map(l => `<article class="card hf-card" data-id="${l.id}" tabindex="0" ro
 <div class="hf-body"><b class="num">${money(l)}${l.unit === 'month' ? '<small> לחודש</small>' : ''}</b><span>${escH(l.street)}</span><small>${whereTxt(l)} · ${MODE_LABEL[l.mode]}</small></div></article>`).join('')}
 <a class="hf-all" href="#listings" data-go="listings">לכל הנכסים <i class="ti ti-arrow-left"></i></a>`;
 }
-function rowHTML(l) {     // שורת מודעה ברשימה (סגנון לוח מודעות)
-const [lab, hot] = dateLabel(l.days);
-return `<article class="card rowc${l.premium ? ' prem' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-label="${escH(l.street)}, ${escH(l.city)} — ${money(l)}">
-<div class="rw-art">${art(l, 'r')}</div>
-<div class="rw-main"><div class="rw-top"><span class="badge ${hot ? 'hot' : ''}">${hot ? '<i class="ti ti-bolt"></i>' : ''}${lab}</span>${l.premium ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rw-mode">${MODE_LABEL[l.mode]}${l.kind ? ' · ' + escH(l.kind) : ''}</span></div>
-<h3>${escH(l.street)}</h3><div class="where">${whereTxt(l)}</div><div class="facts">${factsHTML(l)}</div></div>
-<div class="rw-price"><b class="num">${money(l)}</b>${l.unit === 'month' ? '<small>לחודש</small>' : ''}${l.drop ? `<span class="drop"><i class="ti ti-trending-down"></i>ירד ${l.drop}%</span>` : ''}
-${shrBtn('l', l.id, 'fav shr-row')}<button class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${l.id}"><i class="ti ti-heart"></i></button></div></article>`;
+const tcA = (kind, id, inner) => `<a class="tc-a" href="?${{ home: 'listing', car: 'car', prj: 'prj' }[kind]}=${encodeURIComponent(id)}" data-tc="${kind}:${escH(id)}">${inner}</a>`;
+const tcTags = parts => { const h = parts.filter(Boolean).join(''); return h ? `<div class="tc-tags">${h}</div>` : ''; };
+const tcDate = d => { const [lab, hot] = dateLabel(d); return `<span class="tc-chip">${hot ? '<i class="ti ti-bolt" aria-hidden="true"></i>' : ''}${lab}</span>`; };
+function tcHome(l, ctx) {
+return `<article class="tcard${l.premium ? ' prem' : ''}"><div class="tc-media" aria-hidden="true">${art(l, ctx)}</div>
+${tcTags([l.match != null ? `<span class="tc-chip tc-match" title="התאמה לחיפוש שלך"><i class="ti ti-robot" aria-hidden="true"></i><span class="num">${l.match}%</span></span>` : '', l.premium ? PREM_TAG : tcDate(l.days)])}
+${tcA('home', l.id, `<b class="tc-price"><span class="num">${money(l)}</span>${l.unit === 'month' ? '<small>לחודש</small>' : ''}</b><span class="tc-t"${UC(l.user)}>${escH(l.street)}</span><span class="tc-w">${whereTxt(l)}</span><span class="tc-f">${factsHTML(l)}</span>`)}
+<button type="button" class="fav" aria-label="שמירה למועדפים" aria-pressed="${S.fav.has(l.id)}" data-fav="${escH(l.id)}"><i class="ti ti-heart"></i></button></article>`;
 }
+function tcCar(c) {
+const ph = c.photos && c.photos.length;
+return `<article class="tcard${c.premium ? ' prem' : ''}${ph ? '' : ' tc-ill'}"><div class="tc-media" aria-hidden="true">${ph ? phImg(c.photos[0], 'card') : carArt(c, false, 'h')}</div>
+${tcTags([c.premium ? PREM_TAG : tcDate(c.days), ph ? '' : '<span class="tc-chip">איור להמחשה</span>'])}
+${tcA('car', c.id, `<b class="tc-price"><span class="num">${fmtPrice(c.price)}</span></b><span class="tc-t">${escH(c.make)} ${escH(c.model)}</span><span class="tc-w">${escH(c.city)} · ${escH(c.fuel)}</span><span class="tc-f"><span>${c.year}</span><span>${handTxt(c.hand)}</span><span>${kmF(c.km)}</span></span>`)}</article>`;
+}
+const prjMin = p => { const a = p.units.filter(u => u.status === 'available' && u.price).map(u => u.price); return a.length ? Math.min(...a) : 0; };
+const prjWhere = p => `${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}`;
+const aptTxt = n => n === 1 ? 'דירה אחת' : `${nf.format(n)} דירות`;
+const prjMedia = p => p.photos && p.photos[0] ? phImg(p.photos[0], 'card') : '<i class="ti ti-building-skyscraper"></i>';
+function tcPrj(p) {
+const c = prjCounts(p), min = prjMin(p);
+return `<article class="tcard${p.premium ? ' prem' : ''}"><div class="tc-media" aria-hidden="true">${prjMedia(p)}</div>
+${tcTags([p.premium ? PREM_TAG : '', p.sample ? '<span class="tc-chip">דוגמה</span>' : '', p.video ? '<span class="tc-chip"><i class="ti ti-player-play-filled" aria-hidden="true"></i>סרטון</span>' : ''])}
+${tcA('prj', p.id, `${p.company ? `<span class="tc-dev">${p.sample ? '<span class="tc-logo biz-ini" aria-hidden="true"><i class="ti ti-building-skyscraper"></i></span>' : bizImgHTML(p.company_image, p.company, 'tc-logo')}<span${UC(!p.sample)}>${escH(p.company)}</span></span>` : ''}<b class="tc-price">${min ? `<small>החל מ-</small><span class="num">${moneyIn(p.currency, min)}</span>` : '<span class="tc-ask">מחיר בפנייה</span>'}</b><span class="tc-t"${UC(!p.sample)}>${escH(p.name)}</span><span class="tc-w">${prjWhere(p)}</span><span class="tc-f">${c.total ? `<span><i class="ti ti-building" aria-hidden="true"></i>${aptTxt(c.total)}</span><span>${c.available} פנויות</span>` : ''}</span>`)}</article>`;
+}
+function tcReel(p) {   // 9:16, אייקון הפעלה → ה-Reels נפתחים על הפרויקט הזה
+return `<article class="tcard tc-reel"><div class="tc-media" aria-hidden="true">${prjMedia(p)}</div>
+${tcTags([p.sample ? '<span class="tc-chip">דוגמה</span>' : ''])}<span class="tc-play" aria-hidden="true"><i class="ti ti-player-play-filled"></i></span>
+<a class="tc-a" href="${REELS_OK() ? '#reels' : '?prj=' + encodeURIComponent(p.id)}" data-tc="${REELS_OK() ? 'reel' : 'prj'}:${escH(p.id)}"><span class="tc-t"${UC(!p.sample)}>${escH(p.name)}</span><span class="tc-w">${prjWhere(p)}</span></a></article>`;
+}
+const byPrem = (a, b) => (b.premium ? 1 : 0) - (a.premium ? 1 : 0), byDays = (a, b) => a.days - b.days;
+const realFirst = (a, b) => (a.sample ? 1 : 0) - (b.sample ? 1 : 0);
+const HOME_ROWS = [
+{ id: 'prj', icon: 'ti-building-skyscraper', t: 'פרויקטים חדשים', all: 'לכל הפרויקטים', href: '#projects', card: tcPrj, items: () => PRJ.list.filter(p => !p.country || p.country === 'IL').sort((a, b) => byPrem(a, b) || realFirst(a, b)) },
+{ id: 'reel', icon: 'ti-player-play', t: 'פרויקטים ב-Reels', all: 'לכל ה-Reels', href: '#reels', attr: ' data-tc="reel:"', card: tcReel, narrow: true,
+items: () => { const l = PRJ.list.filter(p => (p.photos && p.photos.length) || p.video).sort((a, b) => (b.video ? 1 : 0) - (a.video ? 1 : 0) || realFirst(a, b) || byPrem(a, b)); return REELS_OK() ? l : l.filter(p => p.video); } },
+{ id: 'prem', icon: 'ti-crown', t: 'מודעות פרימיום', note: 'מודעות מקודמות, מסומנות.', all: 'להצטרפות לפרימיום', href: '#pro', card: l => tcHome(l, 'hp'), items: () => LISTINGS.filter(l => l.premium).sort(byDays) },
+{ id: 'new', icon: 'ti-bolt', t: 'עלו לאחרונה', all: 'לכל הנכסים', href: '#listings', card: l => tcHome(l, 'hn'), items: () => LISTINGS.slice().sort((a, b) => byDays(a, b) || byPrem(a, b)) },
+{ id: 'rent', icon: 'ti-key', t: 'להשכרה', all: 'לכל הדירות להשכרה', href: '#listings', attr: ' data-mode="rent"', card: l => tcHome(l, 'hr'), items: () => LISTINGS.filter(l => l.mode === 'rent').sort((a, b) => byPrem(a, b) || byDays(a, b)) },
+{ id: 'car', icon: 'ti-car', t: 'רכב', all: 'לכל הרכבים', href: '#cars', card: tcCar, items: () => CAR_LISTINGS.slice().sort((a, b) => byPrem(a, b) || byDays(a, b)) },
+{ id: 'abroad', icon: 'ti-world', t: 'נדל״ן בחו״ל', all: 'לכל הפרויקטים בחו״ל', href: '#abroad', card: tcPrj, items: () => abProjects().sort((a, b) => byPrem(a, b) || realFirst(a, b)) }
+];
+const HF = { got: new Set(), t: 0, down: false };   // t: 1 = עברו 3 שניות, 2 = עברו 10 שניות. down: אין חיבור לשרת (initBackend ב-app17), ומה שהגיע הוא ממנוע ריק
+const homeAll = () => !HF.down && ['np:listings', 'np:cars', 'np:projects'].every(k => HF.got.has(k));
+const hrowHTML = r => `<section class="hrow" id="hr-${r.id}" aria-labelledby="hr-${r.id}-t" hidden>
+<div class="hrow-head"><h2 id="hr-${r.id}-t"><i class="ti ${r.icon}" aria-hidden="true"></i>${r.t}</h2>${r.note ? `<small>${r.note}</small>` : ''}<a class="hrow-all" href="${r.href}"${r.attr || ''}>${r.all}<i class="ti ti-chevron-left" aria-hidden="true"></i></a></div>
+<div class="hrow-box"><ul class="hrow-track${r.narrow ? ' narrow' : ''}" role="list" aria-labelledby="hr-${r.id}-t"></ul>
+<button type="button" class="hrow-nav prev" data-hr-nav="-1" aria-label="הקודמים"><i class="ti ti-chevron-right"></i></button><button type="button" class="hrow-nav next" data-hr-nav="1" aria-label="הבאים"><i class="ti ti-chevron-left"></i></button></div></section>`;
 function renderHomeFeed() {
-const hf = $('#heroFeat'); if (hf) hf.innerHTML = heroFeatHTML();
-const pg = $('#hfPrem'); if (pg) pg.innerHTML = LISTINGS.filter(l => l.premium).map(l => cardHTML(l, 'p')).join('');
-const rl = $('#hfRecent'); if (!rl) return;
-const list = LISTINGS.filter(l => FEED_MODE === 'all' || l.mode === FEED_MODE).filter(l => l.days <= 14).sort((a, b) => a.days - b.days || (b.premium ? 1 : 0) - (a.premium ? 1 : 0)).slice(0, 8);
-rl.innerHTML = list.length ? list.map(rowHTML).join('') : '<p class="empty">אין מודעות חדשות בקטגוריה הזו השבוע.</p>';
-$$('[data-feed]').forEach(b => b.setAttribute('aria-pressed', b.dataset.feed === FEED_MODE));
+const hf = $('#heroFeat'); if (hf) { const h = heroFeatHTML(); if (hf._h !== h) { hf._h = h; hf.innerHTML = h; } }
+const host = $('#homeRows'); if (!host) return;
+if (!host.firstElementChild) host.innerHTML = '<div class="hrow hrow-wait" id="hrWait" aria-hidden="true" hidden><div class="hrow-head"><span class="tc-skel"></span></div><div class="hrow-track">' + '<div class="tcard tc-skel"></div>'.repeat(5) + '</div></div>'
++ `<div class="hrow-invite panel" id="hrInvite" hidden><i class="ti ti-speakerphone" aria-hidden="true"></i><h2>המודעה הראשונה כאן יכולה להיות שלכם</h2><p>האתר חדש, ופרסום מודעה הוא בחינם. כל מודעה נבדקת לפני שהיא עולה.</p><button type="button" class="btn btn-primary btn-lg" data-open="publish"><i class="ti ti-pencil-plus" aria-hidden="true"></i>פרסום מודעה</button></div>`
++ '<div class="hrow-invite panel" id="hrFail" role="status" hidden><i class="ti ti-wifi-off" aria-hidden="true"></i><h2>לא הצלחנו לטעון את המודעות</h2><p>בדקו את החיבור לאינטרנט ונסו שוב.</p><button type="button" class="btn btn-primary btn-lg" data-hr-retry><i class="ti ti-refresh" aria-hidden="true"></i>לנסות שוב</button></div>'
++ HOME_ROWS.map(hrowHTML).join('');
+const lists = HOME_ROWS.map(r => r.items().slice(0, ROW_MAX)), any = lists.some(l => l.length);
+const all = homeAll(), wait = !all && !HF.down && HF.t < 2 && !(any && (DEMO_MODE || HF.t));
+$('#hrWait').hidden = !wait; $('#hrInvite').hidden = wait || any || !all; $('#hrFail').hidden = wait || any || all;
+HOME_ROWS.forEach((r, i) => {
+const el = $('#hr-' + r.id), tr = $('.hrow-track', el), h = wait ? '' : lists[i].map(x => `<li>${r.card(x)}</li>`).join('');
+if (tr._h !== h) { const x = tr.scrollLeft; tr._h = h; tr.innerHTML = h; if (x) tr.scrollLeft = x; }   // אותו תוכן — לא נוגעים (המיקום בגלילה נשמר)
+el.hidden = !h; hrSync(tr);
+});
 }
+function hrSync(tr) {   // חיצים (עכבר בלבד): כבויים בקצוות, מוסתרים כשהכול נכנס
+const box = tr.parentElement, max = tr.scrollWidth - tr.clientWidth, x = Math.abs(tr.scrollLeft);
+const p = $('.prev', box), n = $('.next', box); if (!p) return;
+p.hidden = n.hidden = max < 4; p.disabled = x < 4; n.disabled = x > max - 4;
+}
+function openProjectPage(id) { const p = prjById(id); if (!p) return; PRJ.cur = p.id; PRJ.cmp = []; PRJ.f = { b: 'all', r: 'all', s: 'all', min: 0, q: '' }; goTo('projects'); renderProjects(); scrollTo(0, 0); }
 function initHomeFeed() {
 renderHomeFeed();
-document.addEventListener('click', e => { const b = e.target.closest('[data-feed]'); if (b) { FEED_MODE = b.dataset.feed; renderHomeFeed(); } });
+const host = $('#homeRows');
+document.addEventListener('click', e => {
+if (e.target.closest('[data-hr-retry]')) { location.reload(); return; }
+const nb = e.target.closest('[data-hr-nav]');
+if (nb) {
+const tr = $('.hrow-track', nb.parentElement), c = tr.firstElementChild; if (!c) return;
+const w = c.offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0), k = Math.max(1, Math.floor(tr.clientWidth / w));
+tr.scrollBy({ left: +nb.dataset.hrNav * k * w * (getComputedStyle(tr).direction === 'rtl' ? -1 : 1), behavior: reduce ? 'auto' : 'smooth' }); return;
+}
+const a = e.target.closest('[data-tc]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // לשונית חדשה — כמו כל קישור
+const i = a.dataset.tc.indexOf(':'), k = a.dataset.tc.slice(0, i), id = a.dataset.tc.slice(i + 1);
+e.preventDefault();
+if (k === 'home') openListing(id); else if (k === 'car') openCar(id); else if (k === 'reel') openReelAt('prj', id); else openProjectPage(id);
+});
+if (!host) return;
+let q = false; const all = () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; $$('.hrow-track', host).forEach(t => { if (t.parentElement.classList.contains('hrow-box')) hrSync(t); }); }); };
+host.addEventListener('scroll', all, { capture: true, passive: true }); addEventListener('resize', all);
+if (window.ResizeObserver) new ResizeObserver(all).observe(host);   // גם כשנכנסים לדף הבית מעמוד אחר (עד אז הרוחב היה 0 והחיצים הוסתרו)
+['np:listings', 'np:cars', 'np:projects'].forEach(k => addEventListener(k, () => { HF.got.add(k); renderHomeFeed(); }));
+[[1, 3000], [2, 10000]].forEach(([t, ms]) => setTimeout(() => { HF.t = t; if (!homeAll()) renderHomeFeed(); }, ms));
+matchMedia('(max-width:720px)').addEventListener?.('change', renderHomeFeed);   // סיבוב/שינוי רוחב: שורת ה-Reels שונה בטלפון ובמחשב
 }
 const AD_SLOTS = { listings: 'באנר בעמוד הנכסים', mortgage: 'ליד מחשבון המשכנתא', lawyer: 'כונס נכסים ובלוג', abroad: 'מדור נדל״ן בחו״ל', cars: 'מדור רכב' };
 const AD_ICONS = { 'בנק או חברת משכנתאות': 'ti-building-bank', 'יועץ משכנתאות': 'ti-calculator', 'עורך דין מקרקעין': 'ti-scale', 'שמאי': 'ti-ruler-measure', 'יזם או קבלן': 'ti-building-skyscraper', 'נדל״ן בחו״ל': 'ti-plane-departure', 'יבואן או סוכנות רכב': 'ti-car', 'מימון רכב': 'ti-car-garage', 'אחר': 'ti-speakerphone' };
@@ -3282,7 +3407,7 @@ const d = this.db(), now = isoDay(Date.now()), me = this.user(); if (!me) throw 
 if (row.id) { const l = d.listings.find(x => x.id === row.id); if (!l || (l.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(l, row, { status: me.role === 'admin' ? (row.status || l.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return l; }
 const l = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.listings.push(l); this.save(d); return l;
 },
-async removeListing(id) { const d = this.db(), l = d.listings.find(x => x.id === id); if (l) { l.status = 'removed'; l.updated_at = isoDay(Date.now()); this.save(d); } },
+async removeListing(id) { const d = this.db(), l = d.listings.find(x => x.id === id); if (l) { Object.assign(l, { status: 'removed', photos: [], video: null, plan: null }); l.updated_at = isoDay(Date.now()); this.save(d); } },
 async publicListings() {
 const d = this.db(), today = new Date().toISOString().slice(0, 10);
 return Promise.all(d.listings.filter(l => l.status === 'approved').map(async l => {
@@ -3298,7 +3423,7 @@ const d = this.db(), now = isoDay(Date.now()), me = this.user(); if (!me) throw 
 if (row.id) { const c = d.cars.find(x => x.id === row.id); if (!c || (c.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(c, row, { status: me.role === 'admin' ? (row.status || c.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return c; }
 const c = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.cars.push(c); this.save(d); return c;
 },
-async removeCar(id) { const d = this.db(), c = (d.cars || []).find(x => x.id === id); if (c) { c.status = 'removed'; c.updated_at = isoDay(Date.now()); this.save(d); } },
+async removeCar(id) { const d = this.db(), c = (d.cars || []).find(x => x.id === id); if (c) { Object.assign(c, { status: 'removed', photos: [], video: null }); c.updated_at = isoDay(Date.now()); this.save(d); } },
 async publicCars() {
 const d = this.db(), today = new Date().toISOString().slice(0, 10);
 return Promise.all((d.cars || []).filter(c => c.status === 'approved').map(async c => {
@@ -3315,7 +3440,7 @@ if (!['developer', 'admin'].includes(me.role)) throw new Error('developers only'
 if (row.id) { const p = d.projects.find(x => x.id === row.id); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(p, row, { status: me.role === 'admin' ? (row.status || p.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return p; }
 const p = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.projects.push(p); this.save(d); return p;
 },
-async removeProject(id) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (p) { p.status = 'removed'; p.updated_at = isoDay(Date.now()); this.save(d); } },
+async removeProject(id) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (p) { Object.assign(p, { status: 'removed', photos: [], video: null }); p.updated_at = isoDay(Date.now()); this.save(d); } },
 async projectUnits(pid) { const d = this.db(); return (d.units || []).filter(u => u.project_id === pid); },
 async saveUnits(pid, rows) {   // מחליף את רשימת הדירות של הפרויקט (מה שלא נשלח — נמחק)
 const d = this.db(), me = this.user(), p = (d.projects || []).find(x => x.id === pid); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access');
@@ -3327,7 +3452,7 @@ async publicProjects() {
 const d = this.db(), today = new Date().toISOString().slice(0, 10);
 return Promise.all((d.projects || []).filter(p => p.status === 'approved').map(async p => {
 const o = d.users.find(u => u.id === p.owner_id) || {};
-return { ...p, photos: await Promise.all((p.photos || []).map(demoPhotoUrl)), company: o.company || o.full_name || '', premium: !!(o.premium_until && o.premium_until >= today),
+return { ...p, photos: await Promise.all((p.photos || []).map(demoPhotoUrl)), company: o.company || o.full_name || '', company_image: o.store_image || null, video: p.video ? await demoPhotoUrl(p.video) : null, premium: !!(o.premium_until && o.premium_until >= today),
 units: await Promise.all((d.units || []).filter(u => u.project_id === p.id).map(async u => ({ ...u, plan: u.plan ? await demoPhotoUrl(u.plan) : null }))) };
 }));
 },
@@ -3461,7 +3586,11 @@ const { id, status, owner, ...fields } = row, old = await this._oldRow('listings
 const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
 const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
 },
-async removeListing(id) { const old = await this._oldRow('listings', id); const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
+async removeListing(id) { const old = await this._oldRow('listings', id); await this._takeDown('listings', id, old); await this._rmFiles(this._files(old)); },
+async _takeDown(table, id, old) {
+const f = { status: 'removed' }; if (old) { f.photos = []; ['video', 'plan'].forEach(k => { if (old[k]) f[k] = null; }); }
+const { error } = await this.sb.from(table).update(f).eq('id', id); if (error) throw error;
+},
 async publicListings() { const { data, error } = await this.sb.from('public_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
 async allListings(status) { let q = this.sb.from('listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
 async setListingStatus(id, status, reason) { const { error } = await this.sb.from('listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
@@ -3471,7 +3600,7 @@ const { id, status, owner, ...fields } = row, old = await this._oldRow('car_list
 const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('car_listings').insert(fields);
 const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
 },
-async removeCar(id) { const old = await this._oldRow('car_listings', id); const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
+async removeCar(id) { const old = await this._oldRow('car_listings', id); await this._takeDown('car_listings', id, old); await this._rmFiles(this._files(old)); },
 async publicCars() { const { data, error } = await this.sb.from('public_car_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
 async allCars(status) { let q = this.sb.from('car_listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
 async setCarStatus(id, status, reason) { const { error } = await this.sb.from('car_listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
@@ -3483,8 +3612,10 @@ const { data, error } = await q.select().single(); if (error) throw error; await
 },
 async removeProject(id) {
 const old = await this._oldRow('projects', id), units = await this.projectUnits(id).catch(() => []);
-const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error;
-await this._rmFiles([...this._files(old), ...units.map(u => u.plan).filter(Boolean)]);
+const plans = units.map(u => u.plan).filter(Boolean);
+await this._takeDown('projects', id, old);
+if (plans.length) { const { error } = await this.sb.from('units').update({ plan: null }).eq('project_id', id); if (error) console.warn('תוכניות הדירות', error); }
+await this._rmFiles([...this._files(old), ...plans]);
 },
 async projectUnits(pid) { const { data, error } = await this.sb.from('units').select('*').eq('project_id', pid); if (error) throw error; return data; },
 async saveUnits(pid, rows) {
@@ -3535,6 +3666,12 @@ async cancelSubscription() { const { error } = await this.sb.rpc('cancel_subscri
 async resumeSubscription() { const { error } = await this.sb.rpc('resume_subscription'); if (error) throw error; this.listeners.forEach(cb => cb(this.user())); },
 async setUser(id, patch) { const { error } = await this.sb.from('profiles').update(patch).eq('id', id); if (error) throw error; }
 };
+const UP_DONE = new WeakMap();
+for (const E of [Live, Demo]) {
+const vid = E.uploadVideo, ph = E.uploadPhotos;
+E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
+E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
+}
 let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
 function noTags(r) {
@@ -3585,7 +3722,7 @@ const sb = CONFIG.supabase || {};
 const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
 if (sb.url && sb.key && !demoTest) {
 try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
-catch (e) { console.warn('Supabase לא נטען', e); setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
+catch (e) { console.warn('Supabase לא נטען', e); HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
 }
 await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
 if (typeof loadAds === 'function') loadAds();
@@ -3679,10 +3816,12 @@ function startPublish() { if (Backend.user()) openEditorAfterRender('home'); els
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
 const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
 const accUserKey = () => JSON.stringify(Backend.user() || null, (k, v) => k === 'bump_credits' ? undefined : v);   // יתרת ההקפצות מתעדכנת לבד (renderBumpUI)
+const formDirty = r => $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked
+: e.matches('select') ? e.selectedIndex !== Math.max(0, [...e.options].findIndex(o => o.defaultSelected)) : e.value !== e.defaultValue);
 function viewBusy(sel) {
 const r = $(sel), a = document.activeElement; if (!r) return false;
 return scrollY > 160 || !!document.querySelector('dialog[open]') || (!!a && a !== document.body && r.contains(a))
-|| $$('input,textarea,select', r).some(e => e.matches('[type=checkbox],[type=radio]') ? e.checked !== e.defaultChecked : e.matches('select') ? [...e.options].some(o => o.selected !== o.defaultSelected) : e.value !== e.defaultValue);
+|| formDirty(r);
 }
 const MY_ADS_KEY = 'nadlanplus_myads';   // מספרי המודעות שלי — דף הנחיתה (p/) לא סופר בהן צפיות שלי גם כשהאסימון השמור פג
 async function renderAccount(quiet) {   // quiet === true: רענון אוטומטי של אותו משתמש
@@ -3752,7 +3891,7 @@ try { await Backend.saveProfile(fd); toast('הפרופיל נשמר'); renderAcc
 });
 }
 async function openEditor(id) {
-const u = Backend.user(); if (!u) { startPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
+const u = Backend.user(); if (!u) { startPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; } if (!closePrjForm()) return;
 const l = id ? (await Backend.myListings()).find(x => String(x.id) === String(id)) : null;
 const box = pubOpen(l ? 'עריכת מודעה' : 'פרסום נכס', 'home');
 ACC.kind = 'home'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = l ? [...(l.photos || [])] : []; ACC.video = l && l.video || null; ACC.newVideo = null; ACC.plan = l && l.plan || null; ACC.newPlan = null;
@@ -3803,12 +3942,7 @@ sync(); f.addEventListener('change', sync);
 const dr = !l && pubDraftLoad('home'); if (dr) pubDraftApply(f, dr, () => { kMode = null; sync(); });
 renderEditorPhotos(); renderEditorVideo(); renderEditorPlan(); initLocPicker(f, l || (dr && dr.x) || null);
 pubRooms(f); pubPpm(f); if (!l) pubDraftWatch(f, 'home', () => LOC.set ? { lat: LOC.lat, lng: LOC.lng } : null); pubSteps(f, { draftKey: l ? null : 'home' });
-$('#lstVid').addEventListener('change', async e => {
-const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
-const dur = await videoDuration(file); if (dur > 61) { toast(`הסרטון ארוך מדי (${Math.round(dur)} שניות). עד 60 שניות.`); return; }
-ACC.newVideo = file; ACC.video = null; renderEditorVideo();
-});
+$('#lstVid').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (file) await pickEditorVideo(file); });
 $('#lstFiles').addEventListener('change', async e => {
 const files = [...e.target.files], room = 12 - ACC.keptPhotos.length - ACC.newPhotos.length;
 if (files.length > room) toast(`אפשר עוד ${Math.max(0, room)} תמונות`);
@@ -3835,8 +3969,13 @@ await Backend.saveListing(row); ACC.editing = null; pubDone('home');
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
 }
+async function pickEditorVideo(file) {   // אותן מגבלות בנכס, ברכב ובפרויקט
+if (file.size > 50 * 1024 * 1024) { toast('הסרטון גדול מ-50MB. אפשר לקצר אותו בטלפון ולנסות שוב.'); return; }
+const dur = await videoDuration(file); if (dur > 61) { toast(`הסרטון ארוך מדי (${Math.round(dur)} שניות). עד 60 שניות.`); return; }
+ACC.newVideo = file; ACC.video = null; renderEditorVideo();
+}
 function videoDuration(file) {   // אורך הסרטון בשניות (0 אם הדפדפן לא קורא את הסוג)
-return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(v.duration || 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
+return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { URL.revokeObjectURL(u); res(Number.isFinite(v.duration) ? v.duration : 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
 }
 async function renderEditorVideo() {
 const box = $('#lstVideo'); if (!box) return;
@@ -3850,7 +3989,7 @@ box.innerHTML = [...kept.map((u, i) => [u, 'k' + i]), ...fresh.map((u, i) => [u,
 }
 function syncAuthButtons() {
 const u = Backend.user();
-$$('[data-open="login"]').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
+$$('[data-open="login"]:not(.mb-me)').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
 }
 function initAccount() {
 document.addEventListener('click', async e => {
@@ -3873,11 +4012,11 @@ if (t.closest('[data-signout]')) { await Backend.signOut(); toast('יצאת מה
 if (t.closest('[data-new-listing]')) { openEditor(); return; }
 if (t.closest('[data-new-car]')) { openCarEditor(); return; }
 const ec = t.closest('[data-edit-car]'); if (ec) { openCarEditor(ec.dataset.editCar); return; }
-const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
+const rc = t.closest('[data-remove-car]'); if (rc) { if (confirm('להוריד את מודעת הרכב מהאתר? התמונות והסרטון שלה יימחקו. אפשר לפרסם אותה מחדש אחר כך, ואז מעלים אותם שוב.')) { await Backend.removeCar(+rc.dataset.removeCar || rc.dataset.removeCar); toast('המודעה הורדה'); renderAccount(); loadUserCars(); } return; }
 const vc = t.closest('[data-view-car]'); if (vc) { openCar(vc.dataset.viewCar); return; }
 if (t.closest('[data-cancel-editor]')) { ACC.editing = null; pubTryClose(); return; }
 const ed = t.closest('[data-edit-listing]'); if (ed) { openEditor(ed.dataset.editListing); return; }
-const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? אפשר לפרסם אותה מחדש אחר כך.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
+const rm = t.closest('[data-remove-listing]'); if (rm) { if (confirm('להוריד את המודעה מהאתר? התמונות והסרטון שלה יימחקו. אפשר לפרסם אותה מחדש אחר כך, ואז מעלים אותם שוב.')) { await Backend.removeListing(+rm.dataset.removeListing || rm.dataset.removeListing); toast('המודעה הורדה'); renderAccount(); loadUserListings(); } return; }
 const vw = t.closest('[data-view-listing]'); if (vw) { openListing(vw.dataset.viewListing); return; }
 if (t.closest('[data-rm-video]')) { ACC.video = null; ACC.newVideo = null; renderEditorVideo(); return; }
 const rp = t.closest('[data-rm-photo]'); if (rp) { const k = rp.dataset.rmPhoto, i = +k.slice(1); if (k[0] === 'k') ACC.keptPhotos.splice(i, 1); else ACC.newPhotos.splice(i, 1); renderEditorPhotos(); }
@@ -4030,7 +4169,7 @@ const CAR_PRICES = [
 const CAR = { body: 'all', q: '', max: 0, sort: 'new', tab: 'buy' };
 const kmF = n => nf.format(n) + ' ק״מ';
 const handTxt = h => ['חדש', 'יד ראשונה', 'יד שנייה', 'יד שלישית', 'יד רביעית'][h] || `יד ${h}`;
-function carArt(c, big) {
+function carArt(c, big, k = '') {   // k: אותו רכב בשני מקומות בדף (דף הבית והמדור) — מזהה נפרד לצבע
 const body = {
 small: 'M38 118 C40 96 58 92 74 90 L112 66 C122 60 132 58 150 58 L214 58 C232 58 244 66 256 80 L276 98 C292 100 302 108 302 120 L302 132 L38 132 Z',
 family: 'M24 120 C26 104 44 98 66 96 L110 70 C120 64 134 60 154 60 L222 60 C240 60 252 66 266 78 L292 98 C312 100 326 108 326 122 L326 134 L24 134 Z',
@@ -4045,7 +4184,7 @@ suv: 'M102 62 L130 56 L178 56 L178 84 L80 84 Z M186 56 L244 56 C254 56 260 62 26
 ev: 'M124 72 L166 64 L196 64 L196 96 L100 96 Z M204 64 L220 64 C236 64 250 72 262 84 L272 96 L204 96 Z',
 van: 'M236 48 C248 48 256 54 262 62 L286 92 L236 92 Z'
 }[c.body] || '';
-const light = c.color && /^#[EF]/i.test(c.color), id = 'cg' + c.id + (big ? 'b' : '');
+const light = c.color && /^#[EF]/i.test(c.color), id = 'cg' + k + c.id + (big ? 'b' : '');
 return `<svg class="car-svg" viewBox="0 0 350 170" role="img" aria-label="איור להמחשה: ${escH(c.make)} ${escH(c.model)}">
 <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="${c.color}" stop-opacity=".78"/></linearGradient></defs>
 <ellipse cx="175" cy="150" rx="150" ry="9" style="fill:rgb(var(--ink-rgb) / .14)"/>
@@ -4216,7 +4355,8 @@ try { if (new URLSearchParams(location.search).has('app')) sessionStorage.setIte
 try { return standalone() || sessionStorage.getItem('np_app') === '1'; } catch (e) { return standalone(); }
 })();
 const REELS_OK = () => IS_APP || matchMedia('(max-width:720px)').matches;
-const RL = { cat: 'home', io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', min: '', max: '', rooms: '' }, car: { make: '', min: '', max: '', kmin: '', kmax: '', hmin: '', hmax: '', year: '' } }, open: false };
+const RL = { cat: 'home', at: null, got: new Set(), io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', min: '', max: '', rooms: '' }, car: { make: '', min: '', max: '', kmin: '', kmax: '', hmin: '', hmax: '', year: '' }, prj: {} }, open: false };   // at: באיזו מודעה להיפתח (openReelAt); prj: פרויקטים, בלי סינון (חבילה 17)
+const rlObj = it => it.kind === 'car' ? it.c : it.kind === 'prj' ? it.p : it.l;
 const rlCount = () => Object.values(RL.f[RL.cat]).filter(Boolean).length;
 function rlNum(v) {
 const t = String(v || '').replace(/,/g, '').trim(); if (!t) return 0;
@@ -4248,13 +4388,14 @@ ${box('min', 'מחיר מ- (₪)', 'מינימום', pr)}${box('max', 'מחיר 
 }
 function reelItems(cat) {
 const f = RL.f[cat];
+if (cat === 'prj') { const sc = p => (p.video ? 4 : 0) + (p.sample ? 0 : 2) + (p.premium ? 1 : 0); return PRJ.list.filter(p => (p.photos && p.photos.length) || p.video).sort((a, b) => sc(b) - sc(a)).map(p => ({ kind: 'prj', p })); }
 if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || normHe(c.make) === normHe(f.make)) && (!f.fuel || c.fuel === f.fuel) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
 const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
 return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || normHe(l.city) === normHe(f.city)) && reelKindOk(l, f.kind || '') && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
-const car = it.kind === 'car', l = car ? it.c : it.l;
-if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}" muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : 'סרטון של הנכס'}"></video>`;
+const car = it.kind === 'car', l = rlObj(it);
+if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}"${l.photos && l.photos[0] ? ` poster="${escH(phUrl(l.photos[0], 800))}"` : ''} muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : it.kind === 'prj' ? 'סרטון של הפרויקט' : 'סרטון של הנכס'}"></video>`;
 if (car && !(l.photos && l.photos.length)) return `<div class="reel-car">${carArt(l, true)}</div>`;
 const ph = (l.photos && l.photos.length ? l.photos : [listingPhoto(l)]).slice(0, 6);
 if (ph.length > 1) return `<div class="reel-strip" dir="ltr" role="group" aria-roledescription="גלריית תמונות" aria-label="תמונה 1 מתוך ${ph.length}" data-n="${ph.length}">${ph.map((p, k) => k === 0
@@ -4263,12 +4404,16 @@ if (ph.length > 1) return `<div class="reel-strip" dir="ltr" role="group" aria-r
 return `<div class="reel-phs"><img src="${i < 2 ? escH(phUrl(ph[0], 800)) : ''}" data-src="${escH(phUrl(ph[0], 800))}" alt="" class="on"></div>`;
 }
 function reelDots(it) {
-const l = it.kind === 'car' ? it.c : it.l;
+const l = rlObj(it);
 if (l.video || !(l.photos && l.photos.length > 1)) return '';
 const n = Math.min(l.photos.length, 6);
 return `<div class="reel-dots" dir="ltr" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k === 0 ? 'on' : ''}"></i>`).join('')}</div>`;
 }
 function reelInfo(it) {
+if (it.kind === 'prj') {
+const p = it.p, c = prjCounts(p), min = prjMin(p), land = p.country && p.country !== 'IL' ? (AB.find(x => x.code === p.country) || {}).name : '';
+return { id: p.id, sample: p.sample, prem: p.premium, title: p.name, sub: c.total ? `${aptTxt(c.total)} · ${c.available} פנויות` : '', where: [p.hood, p.city, land].filter(Boolean).join(', '), price: min ? `החל מ-${moneyIn(p.currency, min)}` : 'מחיר בפנייה', tag: 'פרויקט חדש' };
+}
 if (it.kind === 'car') {
 const c = it.c;
 return { id: c.id, sample: !c.user, illus: !(c.photos && c.photos.length) && !c.video, prem: c.premium, title: `${c.make} ${c.model}`, sub: `${c.year} · ${handTxt(c.hand)} · ${kmF(c.km)}`, where: c.city, price: fmtPrice(c.price), tag: CAR_BODY[c.body] };
@@ -4283,14 +4428,14 @@ return `<article class="reel" data-kind="${it.kind}" data-rid="${escH(r.id)}" ar
 ${reelMedia(it, i)}<div class="reel-shade" aria-hidden="true"></div>
 <div class="reel-side">
 ${fav ? `<button type="button" class="rs-btn" data-fav="${escH(r.id)}" aria-pressed="${S.fav.has(r.id)}" aria-label="שמירה למועדפים"><i class="ti ti-heart"></i></button>` : ''}
-<button type="button" class="rs-btn" data-rl-msg aria-label="פנייה למפרסם"><i class="ti ti-message-circle"></i></button>
+${it.kind !== 'prj' ? '<button type="button" class="rs-btn" data-rl-msg aria-label="פנייה למפרסם"><i class="ti ti-message-circle"></i></button>' : r.sample ? '' : `<button type="button" class="rs-btn" data-msg-start="project:${escH(String(r.id).slice(1))}" data-msg-title="${escH(r.title)}" aria-label="פנייה ליזם"><i class="ti ti-message-circle"></i></button>`}
 <button type="button" class="rs-btn" data-rl-share aria-label="שיתוף"><i class="ti ti-share-3"></i></button>
-${(it.kind === 'home' ? it.l : it.c).video ?`<button type="button" class="rs-btn" data-rl-sound aria-label="${RL.sound ? 'השתקה' : 'הפעלת קול'}"><i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i></button>` : ''}
+${rlObj(it).video ? `<button type="button" class="rs-btn" data-rl-sound aria-label="${RL.sound ? 'השתקה' : 'הפעלת קול'}"><i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i></button>` : ''}
 </div>
 <div class="reel-info">${reelDots(it)}
 <div class="reel-tags">${r.prem ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rl-chip">${escH(r.tag)}</span>${r.sample ? `<span class="rl-chip">${it.kind === 'car' ? 'איור · דוגמה' : 'דוגמה'}</span>` : r.illus ? '<span class="rl-chip">איור להמחשה</span>' : ''}</div>
 <h2>${escH(r.title)}</h2><p>${escH(r.sub)}</p><p class="rl-where"><i class="ti ti-map-pin"></i>${escH(r.where)}</p>
-<div class="reel-cta"><b class="num">${escH(r.price)}</b><button type="button" class="btn btn-primary" data-rl-open><i class="ti ti-list-details"></i>לפרטים</button></div>
+<div class="reel-cta"><b${it.kind === 'prj' ? '' : ' class="num"'}>${escH(r.price)}</b><button type="button" class="btn btn-primary" data-rl-open><i class="ti ti-list-details"></i>לפרטים</button></div>
 </div></article>`;
 }
 const REEL_AD_EVERY = 8;
@@ -4354,11 +4499,12 @@ return;
 }
 const items = reelItems(RL.cat);
 root.innerHTML = `<div class="reels-top"><button type="button" class="rs-btn rl-close" data-go="home" aria-label="סגירת ה-Reels"><i class="ti ti-x"></i></button>
-<div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button></div><span class="rl-tools"><span class="rl-count">${items.length}</span>
-<button type="button" class="rs-btn rl-filt-btn" data-rl-filter aria-expanded="${RL.open}" aria-label="סינון"><i class="ti ti-adjustments-horizontal"></i>${rlCount() ? `<span class="rl-fc">${rlCount()}</span>` : ''}</button></span></div>
-<form class="rl-filt" ${RL.open ? '' : 'hidden'}>${rlFilterHTML()}<div class="rl-fa"><button class="btn btn-primary sm">הצגה</button><button type="button" class="btn btn-ghost sm" data-rl-clear>ניקוי</button></div></form>
-${items.length ? '' : '<p class="rl-empty">אין מודעות שמתאימות לסינון. נסו לשנות או לנקות.</p>'}
-<div class="reel-feed" id="reelFeed" tabindex="0" aria-label="${RL.cat === 'car' ? 'Reels רכב' : 'Reels נדל״ן'}">${reelsFeedHTML(items, RL.cat)}</div>`;
+<div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button><button type="button" role="tab" data-rl-cat="prj" aria-selected="${RL.cat === 'prj'}">פרויקטים</button></div><span class="rl-tools"><span class="rl-count">${items.length}</span>
+${RL.cat === 'prj' ? '' : `<button type="button" class="rs-btn rl-filt-btn" data-rl-filter aria-expanded="${RL.open}" aria-label="סינון"><i class="ti ti-adjustments-horizontal"></i>${rlCount() ? `<span class="rl-fc">${rlCount()}</span>` : ''}</button>`}</span></div>
+${RL.cat === 'prj' ? '' : `<form class="rl-filt" ${RL.open ? '' : 'hidden'}>${rlFilterHTML()}<div class="rl-fa"><button class="btn btn-primary sm">הצגה</button><button type="button" class="btn btn-ghost sm" data-rl-clear>ניקוי</button></div></form>`}
+${items.length ? '' : `<p class="rl-empty">${RL.cat === 'prj' ? 'עדיין אין כאן פרויקטים.' : 'אין מודעות שמתאימות לסינון. נסו לשנות או לנקות.'}</p>`}
+<div class="reel-feed" id="reelFeed" tabindex="0" aria-label="${RL.cat === 'car' ? 'Reels רכב' : RL.cat === 'prj' ? 'Reels פרויקטים' : 'Reels נדל״ן'}">${reelsFeedHTML(items, RL.cat)}</div>`;
+if (RL.at) { const el = $$('#reelFeed .reel').find(x => x.dataset.rid === String(RL.at)); if (el) $('#reelFeed').scrollTop = el.offsetTop; if (el || RL.got.has(RL.cat)) RL.at = null; }   // המודעות מהשרת עוד לא הגיעו (גם כשיש כבר דוגמאות): מחכים להן
 watchReels();
 }
 function stopReel(el) {
@@ -4388,18 +4534,25 @@ RL.timers.forEach((t, el) => stopReel(el));
 const feed = $('#reelFeed'); if (!feed) return;
 RL.io = new IntersectionObserver(es => es.forEach(e => {
 const ad = e.target.classList.contains('reel-ad');
-if (e.isIntersecting && (ad ? e.intersectionRatio >= .5 : e.intersectionRatio > .6)) { startReel(e.target); const n = e.target.nextElementSibling; if (n) $$('img[data-src]', n).slice(0, 1).forEach(im => { if (!im.getAttribute('src')) im.src = im.dataset.src; }); }
+if (e.isIntersecting && (ad ? e.intersectionRatio >= .5 : e.intersectionRatio > .6)) { startReel(e.target); if (RL.at && e.target.previousElementSibling) RL.at = null; rlKeep(e.target.dataset.rid); const n = e.target.nextElementSibling; if (n) $$('img[data-src]', n).slice(0, 1).forEach(im => { if (!im.getAttribute('src')) im.src = im.dataset.src; }); }
 else stopReel(e.target);
 }), { root: feed, threshold: [0, .5, .6] });
 $$('.reel', feed).forEach(r => RL.io.observe(r));
 }
+function rlKeep(id) { if (!id || RL.at || location.hash !== '#reels') return;   // RL.at: עוד מחכים לריל שצריך לחזור אליו, לא דורסים אותו
+try { history.replaceState({ ...history.state, rl: [RL.cat, id] }, ''); } catch (e) { /* דפדפן שמגביל */ } }
+function openReelAt(cat, id) {   // מדף הבית: פותח את ה-Reels על הפרויקט שנבחר
+if (!REELS_OK()) { if (id && cat === 'prj') openProjectPage(id); else { if (cat === 'prj') PRJ.cur = null; goTo('projects'); } return; }
+RL.cat = cat; RL.at = id || null; RL.open = false; goTo('reels');
+}
 function reelsActive(on) {
 document.documentElement.classList.toggle('reels-on', on && REELS_OK());
-if (!on) { if (RL.io) RL.io.disconnect(); RL.timers.forEach((t, el) => stopReel(el)); $$('#reelsRoot video').forEach(v => v.pause()); }
-else renderReels();
+if (!on) { RL.at = null; if (RL.io) RL.io.disconnect(); RL.timers.forEach((t, el) => stopReel(el)); $$('#reelsRoot video').forEach(v => v.pause()); }
+else { const s = (history.state || {}).rl; if (s && !RL.at) [RL.cat, RL.at] = s; renderReels(); }
 }
 function reelData(el) {
 const id = el.dataset.rid;
+if (el.dataset.kind === 'prj') return { p: prjById(id) };
 return el.dataset.kind === 'car' ? { car: CAR_LISTINGS.find(c => c.id === id) } : { l: LISTINGS.find(x => x.id === id) };
 }
 function initReels() {
@@ -4422,7 +4575,7 @@ root.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY };
 root.addEventListener('pointermove', e => { if (p0 && Math.abs(e.clientX - p0.x) > 10) RL.swiped = true; }, { passive: true });
 root.addEventListener('pointercancel', () => { RL.swiped = true; }, { passive: true });   // הדפדפן לקח את המגע לגלילה
 root.addEventListener('click', async e => {
-const t = e.target;
+const t = e.target; RL.at = null;   // הגולש כבר פועל כאן: לא קופצים לריל אחר
 const cat = t.closest('[data-rl-cat]'); if (cat) { RL.cat = cat.dataset.rlCat; renderReels(); return; }
 if (t.closest('[data-rl-filter]')) { RL.open = !RL.open; renderReels(); return; }
 if (t.closest('[data-rl-clear]')) { Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = ''; }); RL.open = false; renderReels(); return; }
@@ -4433,10 +4586,11 @@ if (pb && av) { if (av.paused) adVid(av, true); else av.pause(); pb.innerHTML = 
 return;
 }
 const d = reelData(reel);
-if (t.closest('[data-rl-open]')) { if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); return; }
+if (t.closest('[data-rl-open]')) { if (d.p) { rlKeep(d.p.id); openProjectPage(d.p.id); }
+else if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); return; }
 if (t.closest('[data-rl-msg]')) { if (d.car) openCarLead(d.car, 'car'); else if (d.l) openDlg('contact', { l: d.l }); return; }
 if (t.closest('[data-rl-share]')) {
-const title = d.car ? `${d.car.make} ${d.car.model}` : `${d.l.street}, ${d.l.city}`, url = location.origin + location.pathname + (d.car ? '#cars' : '#listings');
+const title = d.p ? d.p.name : d.car ? `${d.car.make} ${d.car.model}` : `${d.l.street}, ${d.l.city}`, url = location.origin + location.pathname + (d.p ? '?prj=' + encodeURIComponent(d.p.id) : d.car ? '?car=' + encodeURIComponent(d.car.id) : '?listing=' + encodeURIComponent(d.l.id));   // קישור למודעה עצמה
 try { if (navigator.share) await navigator.share({ title: title + ' | NexIL', url }); else { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } } catch (ex) { /* בוטל */ }
 return;
 }
@@ -4445,7 +4599,7 @@ RL.sound = !RL.sound; $$('#reelFeed .reel-vid').forEach(v => { v.muted = !RL.sou
 $$('[data-rl-sound]', root).forEach(b => { b.setAttribute('aria-label', RL.sound ? 'השתקה' : 'הפעלת קול'); b.innerHTML = `<i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i>`; });
 return;
 }
-if (!RL.swiped && !t.closest('button,a,input,select,label')) { if (d.car)   // החלקה הצידה בין תמונות לא פותחת את המודעה
+if (!RL.swiped && !t.closest('button,a,input,select,label')) { if (d.p) { rlKeep(d.p.id); openProjectPage(d.p.id); } else if (d.car)   // החלקה הצידה בין תמונות לא פותחת את המודעה
 openCar(d.car.id); else if (d.l) openListing(d.l.id); }
 });
 root.addEventListener('keydown', e => {
@@ -4460,8 +4614,13 @@ e.preventDefault(); feed.scrollBy({ top: (e.key === 'ArrowDown' || e.key === 'Pa
 });
 root.addEventListener('change', e => { if (e.target.name !== 'mode' || !e.target.closest('.rl-filt')) return; const fd = new FormData(e.target.form); Object.keys(RL.f.home).forEach(k => { RL.f.home[k] = String(fd.get(k) || '').trim(); }); renderReels(); });
 root.addEventListener('submit', e => { if (!e.target.closest('.rl-filt')) return; e.preventDefault(); const fd = new FormData(e.target); Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = String(fd.get(k) || '').trim(); }); RL.open = false; renderReels(); });
-addEventListener('np:listings', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'home') renderReels(); });
-addEventListener('np:cars', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'car') renderReels(); });
+const late = cat => {   // מי שכבר גלל נשאר על אותו ריל; מי שעוד בראשון רואה קודם את המודעות האמיתיות (בפרויקטים נשארים גם על הראשון)
+RL.got.add(cat); if (location.hash !== '#reels' || !REELS_OK() || RL.cat !== cat) return;
+const feed = $('#reelFeed'); let cur = feed && $$('.reel', feed).find(r => Math.abs(r.offsetTop - feed.scrollTop) < feed.clientHeight / 2);
+if (!RL.at && cur && (cat === 'prj' || cur.previousElementSibling)) { while (cur && !cur.dataset.rid) cur = cur.previousElementSibling; RL.at = cur ? cur.dataset.rid : null; }   // פרסומת: הריל שלפניה
+renderReels();
+};
+[['np:listings', 'home'], ['np:cars', 'car'], ['np:projects', 'prj']].forEach(([ev, cat]) => addEventListener(ev, () => late(cat)));
 }
 const CAR_MAKES = ['טויוטה', 'יונדאי', 'קיה', 'מאזדה', 'סקודה', 'מיצובישי', 'סוזוקי', 'שברולט', 'פולקסווגן', 'ניסאן', 'רנו', 'פיג׳ו', 'סיטרואן', 'הונדה', 'סובארו', 'פורד', 'BYD', 'טסלה', 'ג׳ילי', 'MG', 'שקודה', 'מרצדס', 'BMW', 'אאודי', 'וולוו', 'לקסוס', 'דאצ׳יה', 'סיאט', 'אופל', 'ג׳יפ'];
 const CAR_FUELS = ['בנזין', 'היברידי', 'פלאג-אין', 'חשמלי', 'דיזל', 'גז'];
@@ -4475,7 +4634,7 @@ return `<article class="acc-row" data-cid="${c.id}"><div class="acc-ph">${ph ? `
 <div class="acc-btns">${c.status === 'approved' ? `<button class="tl" data-view-car="uc${c.id}"><i class="ti ti-eye"></i>צפייה</button>` : ''}${c.status !== 'removed' ? `<button class="tl" data-edit-car="${c.id}"><i class="ti ti-pencil"></i>עריכה</button><button class="tl" data-remove-car="${c.id}"><i class="ti ti-arrow-down-circle"></i>הורדה</button>` : `<button class="tl" data-edit-car="${c.id}"><i class="ti ti-refresh"></i>פרסום מחדש</button>`}</div></article>`;
 }
 async function openCarEditor(id) {
-const u = Backend.user(); if (!u) { startCarPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
+const u = Backend.user(); if (!u) { startCarPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; } if (!closePrjForm()) return;
 const c = id ? (await Backend.myCars()).find(x => String(x.id) === String(id)) : null;
 const box = pubOpen(c ? 'עריכת מודעת רכב' : 'פרסום רכב', 'car');
 ACC.kind = 'car'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = c ? [...(c.photos || [])] : []; ACC.video = c && c.video || null; ACC.newVideo = null;
@@ -4651,7 +4810,7 @@ root.innerHTML = `<div class="page-head prj-head"><p class="crumbs"><a href="#pr
 <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
 <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>${!p.sample && typeof agCardSlot === 'function' ? agCardSlot('project', String(p.id).slice(1)) : ''}
 ${p.description ? `<p class="prj-desc"${UC(!p.sample)}>${escH(p.description)}</p>` : ''}
-${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
+${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}${p.video ? vidHTML(p) : ''}</div>
 <div class="unit-board panel">
 <div class="ub-top"><div class="ub-counts"><span class="ub-c"><i class="ti ti-list"></i>סה״כ <b>${c.total}</b></span><span class="ub-c st-dot ok">פנוי <b>${c.available}</b></span><span class="ub-c st-dot mid">בהרשמה <b>${c.reserved}</b></span><span class="ub-c st-dot no">נמכר <b>${c.sold}</b></span></div>
 <span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString(LOCALE) : ''}`}</span></div>
@@ -4772,12 +4931,18 @@ return `<article class="acc-row"><div class="acc-ph"><i class="ti ti-building"><
 <div id="prjEditor"></div>`;
 const grid = $('.acc-grid', root); if (grid) grid.after(sec); else root.append(sec);
 }
+function closePrjForm() {
+const f = $('#prjForm'); if (!f) return true;
+const changed = formDirty(f) || ACC.newPhotos.length || ACC.newVideo || f._was !== JSON.stringify([ACC.keptPhotos, ACC.video]);
+if (changed && !confirm('בטופס הפרויקט יש שינויים שלא נשמרו. לסגור אותו בלי לשמור?')) return false;
+$('#prjEditor').innerHTML = ''; return true;
+}
 async function openProjectEditor(id) {
 const box = $('#prjEditor'); if (!box) return;
 const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); return; }
 const p = id ? (await Backend.myProjects()).find(x => String(x.id) === String(id)) : null;
 ACC.editing = null; const le = $('#lstEditor'); if (le) le.innerHTML = '';
-ACC.newPhotos = []; ACC.keptPhotos = p ? [...(p.photos || [])] : [];
+ACC.newPhotos = []; ACC.keptPhotos = p ? [...(p.photos || [])] : []; ACC.video = p && p.video || null; ACC.newVideo = null;
 const v = k => escH(p && p[k] != null ? p[k] : '');
 box.innerHTML = `<form id="prjForm" class="adv-form adv-req lst-form" novalidate><h3 class="acc-h2">${p ? 'פרטי הפרויקט' : 'פרויקט חדש'}</h3>
 ${p && p.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>הפרויקט באוויר. שינוי בפרטים מחזיר אותו לבדיקה קצרה. עדכון מצב דירות ומחירים — לא.</p>' : ''}
@@ -4792,10 +4957,13 @@ ${p && p.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circ
 <label><span>תיאור</span><textarea name="description" rows="4" maxlength="3000">${v('description')}</textarea></label>
 <fieldset><legend>הדמיות ותמונות (עד 8)</legend><div class="lst-photos" id="lstPhotos"></div>
 <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>הדמיות של הפרויקט מסומנות באתר כ"הדמיה" על ידיכם בתיאור.</span></label></fieldset>
+<fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
+<label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels, בדף הבית ובעמוד הפרויקט.</span></label></fieldset>
 <label class="chk"><input type="checkbox" name="consent" required><span>אני מורשה לשווק את הפרויקט, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
 <div class="form-err" role="alert" hidden></div>
 <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${p ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-prj-cancel>ביטול</button></div></form>`;
-const f = $('#prjForm'), valid = bindValidation(f); renderEditorPhotos();
+const f = $('#prjForm'), valid = bindValidation(f); f._was = JSON.stringify([ACC.keptPhotos, ACC.video]); renderEditorPhotos(); renderEditorVideo();
+$('#lstVid').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (file) await pickEditorVideo(file); });
 f.country.addEventListener('change', () => { f.currency.value = { IL: 'ILS', AE: 'AED', US: 'USD', GE: 'USD' }[f.country.value] || 'EUR'; });
 $('#lstFiles').addEventListener('change', async e => {
 const files = [...e.target.files], room = 8 - ACC.keptPhotos.length - ACC.newPhotos.length;
@@ -4805,19 +4973,26 @@ e.target.value = ''; renderEditorPhotos();
 f.addEventListener('submit', async e => {
 e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
 if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
-const fd = new FormData(f), b = $('button[type=submit]', f); b.disabled = true;
+const fd = new FormData(f), b = $('button[type=submit]', f), label = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
 const row = { name: fd.get('name').trim(), city: fd.get('city').trim(), hood: fd.get('hood').trim() || null, address: fd.get('address').trim() || null, delivery: fd.get('delivery').trim() || null, description: fd.get('description').trim() || null, country: fd.get('country') || 'IL', currency: fd.get('currency') || 'ILS' };
 const pt = fd.get('prop_type') || null, ey = fd.get('exp_yield') === '' ? null : Math.min(30, Math.max(0, Math.round(+fd.get('exp_yield') * 10) / 10));
 if (pt || (p && 'prop_type' in p)) row.prop_type = pt;   // נשלח רק כשיש ערך או כשהעמודה כבר קיימת (לפני מיגרציה 027 השרת לא מכיר אותה)
 if (ey != null || (p && 'exp_yield' in p)) row.exp_yield = ey;
 try {
+if (ACC.newVideo || ACC.video || (p && p.video)) row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;   // כמו למעלה: נשלח רק כשיש מה לשמור (עמודה מ-033)
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : []; row.photos = [...ACC.keptPhotos, ...up]; if (p) row.id = p.id;
-let saved, partial = false;
+let saved = null; const lost = [];
+while (!saved) {
 try { saved = await Backend.saveProject(row); }
-catch (e1) { if (!('prop_type' in row || 'exp_yield' in row) || !/prop_type|exp_yield|PGRST204|column/i.test(String(e1 && (e1.message || e1.code)))) throw e1; delete row.prop_type; delete row.exp_yield; saved = await Backend.saveProject(row); partial = true; }
-toast((p ? 'נשמר ונשלח לאישור' : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.') + (partial ? ' סוג הנכס והתשואה עוד לא נשמרים בשרת.' : ''));
+catch (e1) {   // השרת עוד לא מכיר עמודה (לפני 027 / 033): מוותרים רק עליה
+const k = ['video', 'prop_type', 'exp_yield'].find(x => x in row && String(e1 && e1.message).includes(`'${x}'`)); if (!k) throw e1;
+if (k === 'video' && ACC.newVideo && Backend._rmFiles) { await Backend._rmFiles([row.video]); UP_DONE.delete(ACC.newVideo); }
+delete row[k]; lost.push(k);
+}
+}
+toast((p ? 'נשמר ונשלח לאישור' + (lost.length ? '.' : '') : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.') + (lost.includes('video') ? ' הסרטון עוד לא נשמר. אפשר להוסיף אותו מאוחר יותר.' : lost.length ? ' סוג הנכס והתשואה עוד לא נשמרים בשרת.' : ''));
 await renderAccount(); if (!p) setTimeout(() => openUnitsEditor(saved.id), 150);
-} catch (ex) { console.warn(ex); b.disabled = false; err.textContent = 'השמירה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
+} catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השמירה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
 box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
@@ -4869,7 +5044,7 @@ async function admProjectsBlock(status) {
 const list = Backend.allProjects ? await Backend.allProjects(status).catch(() => []) : [];
 if (!list.length) return '';
 return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
-return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}</div>
+return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${p.video ? `<video data-vid="${escH(p.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון של הפרויקט"></video>` : ''}</div>
 <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
 <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
 <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
@@ -4902,7 +5077,7 @@ const ul = t.closest('[data-unit-lead]'); if (ul && p) { openUnitLead(p.units.fi
 const um = t.closest('[data-unit-mort]'); if (um && p) { const u = p.units.find(x => String(x.id) === um.dataset.unitMort), m = $('#mAmt'); closeDlg(); if (m) { m.value = Math.round(u.price * .75 / 50000) * 50000; m.dispatchEvent(new Event('input', { bubbles: true })); } goTo('calc'); toast('סכום ההלוואה הוגדר ל-75% ממחיר הדירה'); return; }
 if (t.closest('[data-prj-new]')) { openProjectEditor(); return; }
 const pe = t.closest('[data-prj-edit]'); if (pe) { openProjectEditor(pe.dataset.prjEdit); return; }
-const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? הדירות והתמונות שלו יימחקו מהתצוגה.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
+const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? התמונות, הסרטון ותוכניות הדירות שלו יימחקו.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
 const pu = t.closest('[data-prj-units]'); if (pu) { openUnitsEditor(pu.dataset.prjUnits); return; }
 const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
 if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }
@@ -5732,7 +5907,7 @@ const SMART_FEATS = [   // [שם, איך כותבים בחיפוש, איך זה 
 ];
 const SMART_ALIAS = [[/ת"א|תא(?=\s)|ת״א/g, 'תל אביב'], [/ר"ג/g, 'רמת גן'], [/פ"ת/g, 'פתח תקווה'], [/פתח תקוה/g, 'פתח תקווה'], [/ב"ש/g, 'באר שבע'], [/ראשל"צ|ראשון(?! לציון)/g, 'ראשון לציון'], [/י-ם|ירושליים/g, 'ירושלים']];
 const SMART_NUMW = { 'אחד': 1, 'אחת': 1, 'שניים': 2, 'שתיים': 2, 'שני': 2, 'שתי': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6 };
-const SMART_STOP = new Set(('דירה דירת דירות בית בתים נכס נכסים יחידה עם של על את אני מחפש מחפשת מחפשים רוצה רוצים צריך צריכה מעוניין מעוניינת ' +
+const SMART_STOP = new Set(('נדלן נדל"ן דירה דירת דירות בית בתים נכס נכסים יחידה עם של על את אני מחפש מחפשת מחפשים רוצה רוצים צריך צריכה מעוניין מעוניינת ' +
 'באזור אזור ליד קרוב בסביבת בסביבה או גם רק לפחות מעל עד בין מתחת פחות יותר ומעלה כולל בערך כ חדר חדרים חד ש"ח שח שקל שקלים מיליון מליון אלף ' +
 'מטר מטרים מ"ר מר קומה לי לנו למשפחה זוג טובה טוב יפה יפה גדולה גדול קטנה קטן חדשה חדש שקטה שקט מרווחת מרווח למכירה להשכרה מכירה השכרה שכירות ' +
 'לקנות לשכור קנייה בעיר עיר שכונה שכונת ברחוב רחוב והכי הכי מאוד ממש בבקשה תקציב מקסימום מינימום').split(' '));
@@ -5757,7 +5932,7 @@ const SMART_KINDS = [
 let SMART_CACHE = { k: null, v: null };
 function smartParse(raw) {
 raw = I18N.toHe(raw);   // חבילה 11: "Haifa 3 rooms" → "חיפה 3 חדרים"
-const key = raw + '|' + LISTINGS.length + '|' + S.mode;
+const key = raw + '|' + LISTINGS.length + '|' + S.mode + '|' + S.sub;
 if (SMART_CACHE.k === key) return SMART_CACHE.v;
 let t = ' ' + smartNorm(raw) + ' ';
 SMART_ALIAS.forEach(([re, to]) => { t = t.replace(re, to); });
@@ -5768,7 +5943,7 @@ const cut = m => { t = t.replace(m, ' '); };
 const isHome = /דיר|בית|פנטהאוז|דופלקס|גן(?=\s)/.test(t);
 if (/להשכרה|שכירות|לשכור|השכרה/.test(t)) p.mode = 'rent';
 if (/למכירה|לקנות|קנייה|מכירה/.test(t)) p.mode = 'buy';
-if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : 'rent'; p.mode = 'commercial'; }
+if (!isHome && /מסחרי|משרד|חנות|מחסן(?=\s)|מבנה תעשי/.test(t)) { p.sub = p.mode === 'buy' ? 'sale' : p.mode === 'rent' ? 'rent' : S.sub; p.mode = 'commercial'; }   // לא נכתב מכירה/השכרה: מה שנבחר בחלונית
 if (/עסק(?:ים)?\s+למכירה|זכיינות|מכירת עסק/.test(t)) { p.mode = 'business'; p.sub = null; }
 { const bizCtx = p.mode === 'business' || (!p.mode && S.mode === 'business');   // סוג נכס
 const k = SMART_KINDS.find(([, re, g]) => (g !== 'b' || bizCtx) && (g !== 'c' || !bizCtx) && re.test(t));
@@ -5803,45 +5978,61 @@ const f = smartFind(vocab, w); if (f) p.place.push(f); else p.said.push(w);
 SMART_CACHE = { k: key, v: p };
 return p;
 }
+const setRooms = l => { S.rooms = new Set(l); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r))); };
+function smartVals(p) {
+const R = RANGES[rkey()], cl = (v, k) => Math.max(R[k][0], Math.min(R[k][1], v)), rng = k => p[k] && [cl(p[k][0], k), p[k][1] ? cl(p[k][1], k) : R[k][1]];
+const rooms = new Set(), b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r));
+if (p.rooms && !nonRes(S.mode)) for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) rooms.add(b(r));
+return { kind: p.kind && kindsFor(S.mode).includes(p.kind) ? p.kind : '', rooms: rooms.size ? [...rooms] : null, price: rng('price'), size: rng('size') };
+}
 function smartApply(p, raw) {
-if (p.mode && (p.mode !== S.mode || (p.mode === 'commercial' && p.sub && p.sub !== S.sub))) {
+const same = !!raw && raw === S.q;   // אותו טקסט שוב (שינו משהו בחלונית ולחצו "חיפוש"): מה שהגולש שינה אחרי הטקסט הוא המילה האחרונה
+const change = !same && !!p.mode && (p.mode !== S.mode || (p.mode === 'commercial' && p.sub && p.sub !== S.sub)), homes = !nonRes(S.mode) && !nonRes(p.mode || S.mode);
+const own = k => S.src[k] === 'own' && (!change || (homes && k !== 'price')), was = RANGES[rkey()], keep = { rooms: own('rooms') && [...S.rooms], price: own('price') && S.price, size: own('size') && S.size };
+if (change) {
 if (p.mode === 'commercial' && p.sub) { S.sub = p.sub; $$('#subWrap [data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === p.sub)); }
 setMode(p.mode);
-} else { S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); syncRanges(); }
-S.kind = p.kind && kindsFor(S.mode).includes(p.kind) ? p.kind : ''; if (typeof fillKindSel === 'function') fillKindSel();   // סוג נכס מהחיפוש (או ניקוי)   // חיפוש חדש = מתחילים נקי (בלי תקציב/חדרים מהחיפוש הקודם)
-if (p.rooms && !nonRes(S.mode)) {
-const b = r => r <= 2 ? '1' : r >= 5 ? '5' : String(Math.floor(r)); S.rooms.clear();
-for (let r = p.rooms[0]; r <= p.rooms[1]; r += 0.5) S.rooms.add(b(r));
-$$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r)));
-}
-const R = RANGES[rkey()], clamp = (v, i) => Math.max(R[i][0], Math.min(R[i][1], v));
-if (p.price) rPrice.val(clamp(p.price[0], 'price'), p.price[1] ? clamp(p.price[1], 'price') : R.price[1]);
-if (p.size) rSize.val(clamp(p.size[0], 'size'), p.size[1] ? clamp(p.size[1], 'size') : R.size[1]);
+} else syncRanges();
+S.src = {}; setRooms(keep.rooms || []); if (keep.rooms) S.src.rooms = 'own';
+[['price', rPrice], ['size', rSize]].forEach(([k, r]) => { const v = keep[k], to = RANGES[rkey()][k]; if (!v) return; S.src[k] = 'own'; r.val(v[0] <= was[k][0] ? to[0] : v[0], v[1] >= was[k][1] ? to[1] : v[1]); });
+const v = smartVals(p);
+if (!same) { S.kind = v.kind; if (typeof fillKindSel === 'function') fillKindSel(); }   // סוג נכס מהחיפוש (או ניקוי)
+if (v.rooms && !(same && keep.rooms)) { S.src.rooms = 'text'; setRooms(v.rooms); }
+[['price', rPrice], ['size', rSize]].forEach(([k, r]) => { if (v[k] && !(same && keep[k])) { S.src[k] = 'text'; r.val(...v[k]); } });
 $$('#q, #q2').forEach(i => { i.value = raw; });
 }
-function smartChipsHTML(p) {
-const out = [], R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u);
-if (p.mode) out.push(p.mode === 'commercial' ? (p.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
-if (p.kind) out.push(p.kind);
+const rngTxt = (k, a, b) => {   // טווח במילים. 0 = בלי גבול בצד הזה
+if (k === 'size') return b ? (a ? `${a}–${b} מ״ר` : `עד ${b} מ״ר`) : `החל מ-${a} מ״ר`;
+const u = S.mode === 'buy' || rkey() === 'c_sale' ? 'm' : 'mo', f = v => outFmt(v, 1e15, u); return b ? (a ? `${f(a)}–${f(b)}` : `עד ${f(b)}`) : `החל מ-${f(a)}`;
+};
+const openRng = (k, v) => { const r = RANGES[rkey()][k]; return [v[0] > r[0] ? v[0] : 0, v[1] < r[1] ? v[1] : 0]; };
+function smartChipsHTML(p) {   // תמיד לפי הסינון שפעיל עכשיו, גם כשהגיעו לרשימה מקישור ולא מחיפוש
+const out = [];
+if (p.mode && p.mode === S.mode) out.push(p.mode === 'commercial' ? (S.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה') : { buy: 'למכירה', rent: 'להשכרה', business: 'עסקים למכירה' }[p.mode]);
+if (S.kind) out.push(S.kind);
 if (p.place.length) out.push(p.place.join(' '));
-if (p.rooms) out.push(p.rooms[0] === p.rooms[1] ? `${p.rooms[0]} חדרים` : `${p.rooms[0]}–${p.rooms[1]} חדרים`);
-if (p.price) out.push(p.price[1] ? (p.price[0] ? `${f(p.price[0])}–${f(p.price[1])}` : `עד ${f(p.price[1])}`) : `מ-${f(p.price[0])}`);
-if (p.size) out.push(p.size[1] ? (p.size[0] ? `${p.size[0]}–${p.size[1]} מ״ר` : `עד ${p.size[1]} מ״ר`) : `מ-${p.size[0]} מ״ר`);
+const txt = k => S.src[k] === 'text' && p[k], rng = k => openRng(k, S[k]);
+const price = txt('price') || (narrowed('price') ? rng('price') : null), size = txt('size') || (narrowed('size') ? rng('size') : null), rooms = S.rooms.size && !nonRes(S.mode), rt = rooms && txt('rooms');
+if (rt) out.push(rt[0] === rt[1] ? `${rt[0]} חדרים` : `${rt[0]}–${rt[1]} חדרים`);
+else if (rooms) out.push($$('#rooms .chip[aria-pressed=true]').map(c => c.textContent.trim()).join(', ') + ' חדרים');
+if (price) out.push(rngTxt('price', ...price));
+if (size) out.push(rngTxt('size', ...size));
 p.feats.forEach(x => out.push(x[0]));
 if (!out.length) return '';
-return `<span class="sc-lbl"><i class="ti ti-filter"></i>הבנו מהחיפוש:</span>${out.map(x => `<span class="sc-chip">${escH(x)}</span>`).join('')}<button type="button" class="sc-clear" data-smart-clear><i class="ti ti-x"></i>ניקוי</button>`;
+const own = (rooms && !rt) || (price && !txt('price')) || (size && !txt('size')) || (S.kind && S.kind !== p.kind);   // יש סינון שלא נכתב בטקסט
+return `<span class="sc-lbl"><i class="ti ti-filter"></i>${own ? 'סינון:' : 'הבנו מהחיפוש:'}</span>${out.map(x => `<span class="sc-chip">${escH(x)}</span>`).join('')}<button type="button" class="sc-clear" data-smart-clear><i class="ti ti-x"></i>ניקוי</button>`;
 }
 function renderSmartChips() {
 const host = $('#smartChips'); if (!host) return;
-host.innerHTML = S.q.trim() ? smartChipsHTML(smartParse(S.q)) : '';
+const h = smartChipsHTML(smartParse(S.q)); if (host._h !== h) { host._h = h; host.innerHTML = h; }   // נקרא מכל renderAll (app2)
 }
 function initSmartSearch() {
 const f = $('#listSearch'); if (!f) return;
 f.addEventListener('submit', e => { e.preventDefault(); runSearch($('#q2').value); });
 document.addEventListener('click', e => {
 if (!e.target.closest('[data-smart-clear]')) return;
-S.q = ''; $$('#q, #q2').forEach(i => { i.value = ''; }); S.rooms.clear(); $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-syncRanges(); renderAll(); renderSmartChips();
+S.q = ''; S.kind = ''; S.src = {}; $$('#q, #q2').forEach(i => { i.value = ''; }); setRooms([]);
+fillKindSel(); syncRanges(); renderAll();
 });
 $('#q').addEventListener('input', e => { $('#q2').value = e.target.value; });
 }
@@ -6866,7 +7057,12 @@ try { await Backend.setUser(id, { bump_credits: +v }); toast('עודכן'); b.te
 (() => {
 const bar = $('.mbar'); if (!bar || !IS_APP) return;   // באתר בדפדפן אין סרגל תחתון — רק באפליקציה (אריאל 20.12.2026)
 const root = document.documentElement, body = document.body, vv = window.visualViewport;
-const setH = () => { const h = bar.offsetHeight; if (h) root.style.setProperty('--mbar-h', h + 'px'); };
+const pub = $('.mb-pub-ic', bar);
+const setH = () => {
+const h = bar.offsetHeight; if (!h) return;
+const up = pub ? Math.max(0, bar.getBoundingClientRect().top - pub.getBoundingClientRect().top) : 0;
+root.style.setProperty('--mbar-h', Math.ceil(h + up + (parseFloat(getComputedStyle(bar).bottom) || 0)) + 'px');
+};
 if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });
 window.addEventListener('resize', setH);   // סיבוב המסך משנה את אזור הבית (ריפוד) — לא תמיד מדווח ב-ResizeObserver
 setH();
@@ -7114,6 +7310,7 @@ if (DEMO_MODE) return;
 $('#demoBar')?.remove();
 for (const a of [LISTINGS, CAR_LISTINGS, SAMPLE_PROJECTS, SAMPLE_ABROAD, FC, CAR_PRICES]) a.length = 0;
 for (let i = SAMPLE_ARTICLES.length - 1; i >= 0; i--) SAMPLE_ARTICLES.splice(i, 1);
+PRJ.list.length = 0;   // עותק של פרויקטי הדוגמה (app23, app28): בלי זה הם היו מופיעים כשהשרת איטי או לא עונה
 }
 const SOCIAL_ORDER = [['facebook', 'פייסבוק'], ['instagram', 'אינסטגרם'], ['tiktok', 'טיקטוק'], ['youtube', 'יוטיוב'], ['linkedin', 'לינקדאין'], ['x', 'X'], ['whatsapp', 'וואטסאפ']];
 function renderSocials() {
@@ -7406,14 +7603,8 @@ ${pts.map((p, i) => p[1] ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixe
 <text x="${P}" y="10" text-anchor="start">${max}</text></svg>`;
 }
 (function siteNotice() {
-const KEY = 'nadlanplus_notice_t32';
-if (Date.now() >= Date.parse('2026-12-31T00:00:00+02:00')) return;
-try { if (localStorage.getItem(KEY)) return; } catch (e) {}
-const el = document.createElement('div');
-el.className = 'site-note'; el.setAttribute('role', 'note');
-el.innerHTML = '<span><b>עדכון לתקנון ולמדיניות הפרטיות:</b> מ-31.12.2026 מודעות נכס ורכב מוצגות 30 יום ואז נמחקות לגמרי. <a href="?doc=terms">לתקנון המעודכן</a></span><button type="button" class="site-note-x" aria-label="סגירת ההודעה"><i class="ti ti-x"></i></button>';
-el.querySelector('button').onclick = () => { el.remove(); try { localStorage.setItem(KEY, '1'); } catch (e) {} };
-document.body.prepend(el);
+const b = document.querySelector('.site-note-x'); if (!b) return;
+b.onclick = () => { document.documentElement.classList.remove('note-on'); try { localStorage.setItem('nadlanplus_notice_t32', '1'); } catch (e) {} };
 })();
 const REVIEW_ROLES = ['broker', 'developer', 'dealer'];
 const RV_MAX = 600;
@@ -7442,7 +7633,8 @@ async flagReview(id, reason) { const { error } = await this.sb.rpc('flag_review'
 async markSold(id, outcome) {
 const old = await this._oldRow('listings', id);
 const { data, error } = await this.sb.rpc('mark_listing_sold', { p_id: +id, p_outcome: outcome }); if (error) throw error;
-await this._rmFiles(this._files(old)); return data;   // כמו "הורדה": התמונות נמחקות מהאחסון
+try { await this._takeDown('listings', id, old); await this._rmFiles(this._files(old)); } catch (e) { console.warn('ניקוי אחרי סימון', e); }   // כמו "הורדה": הקבצים נמחקים וגם הכתובות שלהם. המודעה כבר ירדה, לכן כישלון כאן לא מבטל
+return data;
 },
 async mySales() { const { data, error } = await this.sb.from('agency_sales').select('*').eq('owner_id', this.session.user.id).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
 async deleteSale(id) { const { error } = await this.sb.from('agency_sales').delete().eq('id', id); if (error) throw error; },
@@ -7504,7 +7696,7 @@ d.sales = d.sales || []; const today = ilDay(new Date());
 if (d.sales.filter(s => s.owner_id === me.id && ilDay(new Date(s.created_at)) === today).length >= 30) throw rvErr('too many', '54000');
 const s = { id: d.seq++, owner_id: me.id, outcome, prop_kind: (l.kind || (['buy', 'rent'].includes(l.mode) ? 'דירה' : '')).slice(0, 30) || null, city: (l.city || '').slice(0, 40) || null, hood: (l.hood || '').slice(0, 60) || null,
 rooms: l.rooms != null ? +l.rooms : null, sqm: l.sqm || null, deal_month: ilMonth(Date.now()), created_at: new Date().toISOString() };
-d.sales.push(s); l.status = 'removed'; l.updated_at = isoDay(Date.now()); this.save(d); return s.id;
+d.sales.push(s); Object.assign(l, { status: 'removed', photos: [], video: null, plan: null }); l.updated_at = isoDay(Date.now()); this.save(d); return s.id;
 },
 async mySales() { const d = this.db(); return (d.sales || []).filter(s => s.owner_id === d.session).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
 async deleteSale(id) { const d = this.db(), me = this.user(); d.sales = (d.sales || []).filter(s => !(s.id === +id && me && (s.owner_id === me.id || me.role === 'admin'))); this.save(d); },
@@ -7772,7 +7964,6 @@ const bizInitials = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(w =
 const bizImgHTML = (path, name, cls) => { const u = bizImgUrl(path); return u ? `<img class="${cls}" src="${escH(u)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : `<span class="${cls} biz-ini" aria-hidden="true">${escH(bizInitials(name)) || '<i class="ti ti-building-store"></i>'}</span>`; };
 Object.assign(Live, {
 async agencyPhone(slug) { const { data, error } = await this.sb.rpc('agency_phone', { p_slug: slug }); if (error) throw error; return data || null; },
-async agencyDirectory(role, city) { const { data, error } = await this.sb.rpc('agency_directory', { p_role: role || null, p_city: city || null }); if (error) throw error; return data || []; },
 async uploadStoreImage(blob) {
 const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg', path = `${this.session.user.id}/img-${Date.now().toString(36)}.${ext}`;
 const { error } = await this.sb.storage.from(IMG_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false }); if (error) throw error; return path;
@@ -7790,7 +7981,7 @@ return { u, homes, cars, n, av, score: ((av || 0) * n + 4 * 3) / (n + 3) };
 }).filter(x => !c || (x.u.store_areas || []).includes(c) || x.homes.some(l => l.city === c) || x.cars.some(k => k.city === c));
 rows.sort((a, b) => b.score - a.score || (b.homes.length + b.cars.length) - (a.homes.length + a.cars.length) || String(a.u.created_at || '').localeCompare(String(b.u.created_at || '')));
 return rows.slice(0, 100).map(x => ({ slug: x.u.store_slug, name: x.u.company || x.u.full_name, role: x.u.role, image: x.u.store_image || null, areas: x.u.store_areas || [],
-active: x.homes.length + x.cars.length, count: x.n, avg: x.av == null ? null : Math.round(x.av * 10) / 10, since: x.u.created_at || null }));
+active: x.homes.length + x.cars.length, count: x.n, avg: x.av == null ? null : Math.round(x.av * 10) / 10, score: x.score, since: x.u.created_at || null }));
 },
 async uploadStoreImage(blob) { return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); }); },
 async removeStoreImageFile() { },
@@ -7824,12 +8015,13 @@ function agEnhance() {
 const a = AG.a, pg = dlg.open && $('.ag-page', dlgBody); if (!a || !pg) return;
 const ic = $('.ag-head .ag-ic', pg); if (ic) ic.outerHTML = bizImgHTML(a.image, a.name, 'ag-ic ag-img');
 const facts = $('.ag-facts', pg); if (!facts || $('.ag-more', pg)) return;
+if (a.followers != null) facts.insertAdjacentHTML('beforeend', `<li class="fol-li"${+a.followers ? '' : ' hidden'}><i class="ti ti-users" aria-hidden="true"></i><span data-fol-n="${escH(a.slug || AG.slug)}">${folTxt(a.followers)}</span></li>`);
 const areas = (a.areas || []).filter(Boolean), q = encodeURIComponent(a.address || '');
 facts.insertAdjacentHTML('afterend', `<div class="ag-more">
 ${areas.length ? `<p class="ag-areas"><span class="ag-lbl"><i class="ti ti-map-pin" aria-hidden="true"></i>אזורי פעילות</span><span class="chips">${areas.map(c => `<span class="chip-s">${escH(c)}</span>`).join('')}</span></p>` : ''}
 ${a.role === 'dealer' && a.address ? `<p class="ag-addr"><i class="ti ti-building" aria-hidden="true"></i><span${UC(true)}>${escH(a.address)}</span><span class="ag-nav"><a href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener">Waze</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a></span></p>` : ''}
 ${a.role === 'dealer' && a.hours ? `<p class="ag-hours"><i class="ti ti-clock" aria-hidden="true"></i><span${UC(true)}>${escH(a.hours)}</span></p>` : ''}
-<div class="contact-acts ag-acts">${a.phone ? `<button type="button" class="btn btn-line" data-ag-phone="${escH(a.slug || AG.slug)}"><i class="ti ti-phone"></i>הצגת מספר טלפון</button>` : ''}<button type="button" class="btn btn-ghost" data-ag-share><i class="ti ti-share"></i>שיתוף הדף</button></div></div>`);
+<div class="contact-acts ag-acts">${folBtnHTML({ slug: a.slug || AG.slug, name: a.name, followers: a.followers, mine: a.following })}${a.phone ? `<button type="button" class="btn btn-line" data-ag-phone="${escH(a.slug || AG.slug)}"><i class="ti ti-phone"></i>הצגת מספר טלפון</button>` : ''}<button type="button" class="btn btn-ghost" data-ag-share><i class="ti ti-share"></i>שיתוף הדף</button></div></div>`);
 if (AG13.title == null) {
 AG13.title = document.title; const md = $('meta[name="description"]'); AG13.desc = md ? md.getAttribute('content') : null;
 dlg.addEventListener('close', () => { if (AG13.title != null) document.title = AG13.title; const m = $('meta[name="description"]'); if (m && AG13.desc != null) m.setAttribute('content', AG13.desc); AG13.title = AG13.desc = null; }, { once: true });
@@ -7857,7 +8049,7 @@ const areaChip = c => `<span class="chip-s" data-area="${escH(c)}">${escH(c)}<bu
 function bizExtraHTML(u) {
 const dealer = u.role === 'dealer', logo = dealer || u.role === 'developer', has = !!bizImgUrl(u.store_image);
 return `<div class="biz-img-row"><span class="biz-img-prev">${bizImgHTML(u.store_image, u.company || u.full_name, 'biz-img')}</span>
-<div><b>${logo ? 'לוגו' : 'תמונת פרופיל או לוגו'}</b><small class="tc-note">JPG, PNG או WebP. התמונה מוקטנת ומופיעה בדף העסק ובמדריך המשרדים.</small>
+<div><b>${logo ? 'לוגו' : 'תמונת פרופיל או לוגו'}</b><small class="tc-note">${u.role === 'developer' ? 'JPG, PNG או WebP. התמונה מוקטנת ומופיעה בדף העסק ובכרטיסי הפרויקטים שלך.' : 'JPG, PNG או WebP. התמונה מוקטנת ומופיעה בדף העסק ובמדריך המשרדים.'}</small>
 <div class="offer-acts"><label class="btn btn-line sm biz-img-up"><i class="ti ti-upload" aria-hidden="true"></i><span class="biz-img-up-t">${has ? 'החלפת תמונה' : 'העלאת תמונה'}</span><input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" data-biz-img></label>
 <button type="button" class="btn btn-ghost sm" data-biz-img-del${has ? '' : ' hidden'}><i class="ti ti-trash"></i>הסרת התמונה</button></div></div></div>
 <fieldset class="biz-areas"><legend>אזורי פעילות <small>(עד ${AREAS_MAX} יישובים)</small></legend>
@@ -7946,53 +8138,123 @@ renderBizArea = async function (root) {
 await _renderBizArea13(root); const sec = $('#bizArea'); if (!sec) return; bindBizExtra(sec);
 const f = $('.biz-store', sec); if (f && BIZ_SNAP && Date.now() < BIZ_SNAP.until) bizRestore(f, BIZ_SNAP.v);
 };
-const ADIR = { role: 'broker', city: '', seq: 0 };
+const DIR_GEO = {   // מרכז העיר בקירוב של קילומטר — רק לבחירת הערים הקרובות
+'תל אביב-יפו': [32.08, 34.78], 'ירושלים': [31.77, 35.21], 'חיפה': [32.79, 34.99], 'ראשון לציון': [31.97, 34.79], 'פתח תקווה': [32.09, 34.88], 'אשדוד': [31.80, 34.65], 'נתניה': [32.33, 34.86], 'באר שבע': [31.25, 34.79],
+'בני ברק': [32.08, 34.83], 'חולון': [32.01, 34.78], 'רמת גן': [32.07, 34.82], 'אשקלון': [31.67, 34.57], 'רחובות': [31.89, 34.81], 'בת ים': [32.02, 34.75], 'בית שמש': [31.75, 34.99], 'כפר סבא': [32.18, 34.91], 'הרצליה': [32.16, 34.84],
+'חדרה': [32.43, 34.92], 'מודיעין-מכבים-רעות': [31.90, 35.01], 'נצרת': [32.70, 35.30], 'לוד': [31.95, 34.89], 'רמלה': [31.93, 34.87], 'רעננה': [32.18, 34.87], 'הוד השרון': [32.15, 34.89], 'גבעתיים': [32.07, 34.81], 'נהריה': [33.01, 35.10],
+'קרית אתא': [32.81, 35.11], 'קרית גת': [31.61, 34.76], 'אילת': [29.56, 34.95], 'עכו': [32.93, 35.08], 'כרמיאל': [32.92, 35.30], 'טבריה': [32.79, 35.53], 'עפולה': [32.61, 35.29], 'יבנה': [31.88, 34.74], 'נס ציונה': [31.93, 34.80],
+'ראש העין': [32.10, 34.96], 'קרית מוצקין': [32.84, 35.08], 'קרית ביאליק': [32.83, 35.09], 'קרית ים': [32.85, 35.07], 'קרית אונו': [32.06, 34.86], 'רמת השרון': [32.15, 34.84], 'אור יהודה': [32.03, 34.85], 'צפת': [32.96, 35.50],
+'דימונה': [31.07, 35.03], 'אריאל': [32.11, 35.17], 'מעלה אדומים': [31.78, 35.30], 'קרית שמונה': [33.21, 35.57], 'נתיבות': [31.42, 34.59], 'שדרות': [31.52, 34.60], 'אופקים': [31.31, 34.62], 'ערד': [31.26, 35.21], 'אום אל-פחם': [32.52, 35.15],
+'טייבה': [32.27, 35.01], 'רהט': [31.39, 34.75], 'שפרעם': [32.81, 35.17], 'סח׳נין': [32.86, 35.30], 'יקנעם עילית': [32.66, 35.10], 'זכרון יעקב': [32.57, 34.95], 'גדרה': [31.81, 34.78], 'קרית מלאכי': [31.73, 34.75], 'נוף הגליל': [32.71, 35.32], 'מגדל העמק': [32.68, 35.24], 'כפר יונה': [32.32, 34.93]
+};
+const DIR_CHIPS = ['תל אביב-יפו', 'ירושלים', 'חיפה', 'ראשון לציון', 'פתח תקווה', 'אשדוד', 'נתניה', 'באר שבע', 'חולון', 'רמת גן', 'הרצליה', 'רחובות', 'בת ים', 'אשקלון'];
+const ADIR = { role: 'broker', tab: 'area', city: '', q: '', near: null, mine: false, seq: 0 };
+const dirScore = b => b.score != null ? +b.score : ((+b.avg || 0) * (+b.count || 0) + 12) / ((+b.count || 0) + 3);   // כמו בשרת: בסיס 4.0 במשקל 3
+async function dirRows() {
+if (ADIR.mine) return Backend.agencyDirectory(null, null, { mine: true });   // כל סוגי העסקים יחד
+if (ADIR.tab === 'free') return Backend.agencyDirectory(ADIR.role, null, { q: ADIR.q });
+if (ADIR.tab !== 'near') return Backend.agencyDirectory(ADIR.role, ADIR.city || null);
+if (!ADIR.near) return null;   // עוד לא ביקשו מיקום
+const lists = await Promise.all(ADIR.near.map(n => Backend.agencyDirectory(ADIR.role, n.c))), seen = new Map();
+lists.forEach((rows, i) => rows.forEach(b => { if (!seen.has(b.slug)) seen.set(b.slug, { ...b, near: ADIR.near[i].c }); }));   // קודם העיר הקרובה ביותר
+return [...seen.values()];
+}
+function dirCardHTML(b, top) {
+const n = +b.count || 0, act = +b.active || 0, areas = (b.near ? [b.near, ...(b.areas || []).filter(c => c !== b.near)] : b.areas || []).slice(0, 3);
+return `<li class="dir-card">${bizImgHTML(b.image, b.name, 'dir-img')}
+<div class="dir-main">${b.slug === top ? '<span class="dir-best"><i class="ti ti-award" aria-hidden="true"></i>הכי מדורג</span>' : ''}
+<a class="dir-name" href="?${bizParam(b.role)}=${encodeURIComponent(b.slug)}" data-agency-link="${escH(b.slug)}"${UC(true)}>${escH(b.name)}</a>
+<span class="dir-rate">${n ? `${starsHTML(+b.avg)}<b class="num">${(+b.avg).toFixed(1)}</b><small>${n === 1 ? 'המלצה אחת' : `${nf.format(n)} המלצות`}</small>` : '<small>עדיין אין המלצות</small>'}</span>
+<small class="dir-meta"><span><b class="num">${nf.format(act)}</b> ${act === 1 ? 'מודעה פעילה' : 'מודעות פעילות'}</span>${b.followers == null ? '' : `<span data-fol-n="${escH(b.slug)}"${+b.followers ? '' : ' hidden'}>${folTxt(b.followers)}</span>`}</small>
+${areas.length ? `<small class="dir-areas"><i class="ti ti-map-pin" aria-hidden="true"></i>${areas.map(c => `<span>${escH(c)}</span>`).join('')}</small>` : ''}</div>
+${folBtnHTML(b)}</li>`;
+}
+function dirEmptyHTML() {
+const box = (ic, t, btn = '') => `<div class="dir-empty"><i class="ti ${ic}" aria-hidden="true"></i><p>${t}</p>${btn}</div>`, all = '<button type="button" class="btn btn-line sm" data-dir-all>הצגת כל הארץ</button>';
+if (ADIR.mine) return box('ti-user-plus', 'עוד לא עקבתם אחרי עסקים. לחיצה על "לעקוב" בכרטיס או בדף העסק שומרת אותו כאן.');
+if (ADIR.tab === 'free' && ADIR.q) return box('ti-search', 'לא מצאנו עסק בשם הזה.', all);
+if (ADIR.tab === 'near') return box('ti-map-pin', 'עדיין אין כאן עסקים מהאזור שלכם.', all);
+return box('ti-building-store', ADIR.city ? 'עדיין אין כאן עסקים מהעיר הזו.' : 'עדיין אין כאן עסקים.', ADIR.city ? all : '');
+}
+function dirChrome() {   // לשוניות, צ׳יפים וכותרת לפי המצב
+$$('[data-dir-role]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dirRole === ADIR.role)));
+const rl = $('.dir-roles'); if (rl) rl.hidden = ADIR.mine;
+$$('[data-dir-tab]').forEach(b => { const on = b.dataset.dirTab === ADIR.tab; b.setAttribute('aria-selected', String(on && !ADIR.mine)); b.tabIndex = on ? 0 : -1; if (on) $('#dirPanel').setAttribute('aria-labelledby', ADIR.mine ? 'dirHead' : b.id); });   // ב"במעקב שלי" אף לשונית לא מסומנת
+$$('[data-dir-pane]').forEach(p => { p.hidden = p.dataset.dirPane !== ADIR.tab || ADIR.mine; });
+const cb = $('#dirCities'), chips = ADIR.city && !DIR_CHIPS.includes(ADIR.city) ? [ADIR.city, ...DIR_CHIPS] : DIR_CHIPS;
+if (cb) {
+const h = [['', 'כל הארץ'], ...chips.map(c => [c, c])].map(([v, t]) => `<button type="button" class="chip" data-dir-city="${escH(v)}" aria-pressed="${ADIR.city === v}">${escH(t)}</button>`).join('');
+if (cb._h !== h) { const f = cb.contains(document.activeElement) ? document.activeElement.dataset.dirCity : null, x = cb.scrollLeft; cb._h = h; cb.innerHTML = h; cb.scrollLeft = x; if (f != null) { const b = $$('[data-dir-city]', cb).find(k => k.dataset.dirCity === f); if (b) b.focus({ preventScroll: true }); } }
+}
+const hd = $('#dirHead'); if (hd) hd.innerHTML = ADIR.mine ? '<span>עסקים במעקב שלי</span>'
+: ADIR.tab === 'near' ? (ADIR.near ? `<span>עסקים לידי</span><small>לפי הערים הקרובות: ${ADIR.near.map(n => `<span>${escH(n.c)}</span>`).join(', ')}</small>` : '')
+: ADIR.tab === 'free' ? `<span>${ADIR.q ? 'תוצאות החיפוש' : 'כל העסקים'}</span>` : ADIR.city ? `<span>מומלצים באזור:</span> <b>${escH(ADIR.city)}</b>` : '<span>כל הארץ</span>';
+const mb = $('#dirMine'); if (mb) { mb.setAttribute('aria-pressed', String(ADIR.mine)); mb.hidden = !(ADIR.mine || (FOL.on && Backend.user())); }
+}
 async function dirRender() {
 const box = $('#dirList'); if (!box) return;
-const seq = ++ADIR.seq; box.setAttribute('aria-busy', 'true'); await agReady; if (seq !== ADIR.seq) return;
-$$('[data-dir-role]').forEach(b => { const on = b.dataset.dirRole === ADIR.role; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-box.setAttribute('aria-labelledby', ADIR.role === 'dealer' ? 'dirTabDealer' : 'dirTabBroker');
-const hd = $('#dirHead'); if (hd) hd.innerHTML = ADIR.city ? `<span>מומלצים באזור</span> <b>${escH(ADIR.city)}</b>` : '<span>כל הארץ</span>';
-let rows = [];
-try { rows = await Backend.agencyDirectory(ADIR.role, ADIR.city || null); }
+const seq = ++ADIR.seq; box.setAttribute('aria-busy', 'true'); dirChrome(); await agReady; if (seq !== ADIR.seq) return;
+const note = $('#dirNote'); let rows = null;
+try { rows = await dirRows(); }
 catch (e) {
 console.warn('מדריך', e);
-if (seq === ADIR.seq) { box.innerHTML = '<p class="tv-err">לא הצלחנו לטעון את הרשימה. נסו שוב.</p>'; box.removeAttribute('aria-busy'); }
+if (seq === ADIR.seq) { box.innerHTML = '<p class="tv-err">לא הצלחנו לטעון את הרשימה. נסו שוב.</p>'; box.removeAttribute('aria-busy'); if (note) note.hidden = true; }
 return;
 }
 if (seq !== ADIR.seq) return;
-const note = $('#dirNote'); if (note) note.hidden = rows.length < 2;
-box.innerHTML = rows.length ? `<ul class="dir-cards">${rows.map(b => {
-const n = +b.count || 0, act = +b.active || 0, areas = (b.areas || []).slice(0, 3);
-return `<li><a class="dir-card" href="?${bizParam(b.role)}=${encodeURIComponent(b.slug)}" data-agency-link="${escH(b.slug)}">
-${bizImgHTML(b.image, b.name, 'dir-img')}
-<span class="dir-main"><b class="dir-name"${UC(true)}>${escH(b.name)}</b>
-<span class="dir-rate">${n ? `${starsHTML(+b.avg)}<b class="num">${(+b.avg).toFixed(1)}</b><small>${n === 1 ? 'המלצה אחת' : `${nf.format(n)} המלצות`}</small>` : '<small>עדיין אין המלצות</small>'}</span>
-<small class="dir-meta"><span><b class="num">${nf.format(act)}</b> ${act === 1 ? 'מודעה פעילה' : 'מודעות פעילות'}</span>${areas.length ? `<span class="dir-areas">${areas.map(c => `<span>${escH(c)}</span>`).join('')}</span>` : ''}</small></span>
-<i class="ti ti-chevron-left dir-go" aria-hidden="true"></i></a></li>`;
-}).join('')}</ul>`
-: `<div class="dir-empty"><i class="ti ti-building-store" aria-hidden="true"></i><p>${ADIR.city ? 'עדיין אין כאן עסקים מהעיר הזו.' : 'עדיין אין כאן עסקים.'}</p>${ADIR.city ? '<button type="button" class="btn btn-line sm" data-dir-all>הצגת כל הארץ</button>' : ''}</div>`;
+if (rows && rows.length) FOL.on = rows[0].followers != null;   // השרת מכיר מעקב (033)
+dirChrome();
+if (note) { note.hidden = !rows || rows.length < 2 || ADIR.mine; note.textContent = ADIR.tab === 'near' ? 'הסדר: קודם העיר הקרובה, ובכל עיר לפי דירוג ומספר המודעות הפעילות.' : 'הסדר: דירוג (עם משקל למספר ההמלצות), ואחר כך מספר המודעות הפעילות.'; }
+const best = rows && rows.length > 1 ? rows.slice().sort((a, b) => dirScore(b) - dirScore(a))[0] : null;
+box.innerHTML = !rows ? '' : rows.length ? `<ul class="dir-cards" role="list">${rows.map(b => dirCardHTML(b, best && +best.count >= 3 ? best.slug : null)).join('')}</ul>` : dirEmptyHTML();
 box.removeAttribute('aria-busy');
+}
+function dirKm(a, b) {   // מרחק בקו אוויר
+const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
+return 12742 * Math.asin(Math.sqrt(x));
+}
+function dirLocate() {
+const b = $('#dirGeo'), t = $('span', b);
+if (!navigator.geolocation) { toast('הדפדפן הזה לא תומך במיקום. אפשר לבחור עיר ב"מומלצים באזור".'); return; }
+b.disabled = true; t.textContent = 'מאתרים…';
+const end = () => { b.disabled = false; t.textContent = 'מצאו עסקים לידי'; };
+navigator.geolocation.getCurrentPosition(async pos => {
+await loadList('cities').catch(() => { });
+const me = [pos.coords.latitude, pos.coords.longitude], all = Object.entries(DIR_GEO).map(([c, p]) => ({ c: cityKnownName(c) || c, km: dirKm(me, p) })).sort((x, y) => x.km - y.km);
+end();
+if (all[0].km > 60) { toast('לא מצאנו ערים קרובות למיקום הזה. אפשר לבחור עיר ב"מומלצים באזור".'); return; }
+const near = all.filter(x => x.km <= 20).slice(0, 4); ADIR.near = near.length ? near : all.slice(0, 1); dirRender();
+}, err => { end(); toast(err.code === 1 ? 'אין הרשאה למיקום. אפשר לבחור עיר ב"מומלצים באזור".' : 'לא הצלחנו לאתר את המיקום. נסו שוב או בחרו עיר.'); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
 }
 const _route13 = route;
 route = function (id, smooth) { const was = curView; _route13(id, smooth); if (curView === 'agents' && was !== 'agents') dirRender(); };
 document.addEventListener('click', e => {
-const tb = e.target.closest('[data-dir-role]'); if (tb) { if (ADIR.role !== tb.dataset.dirRole) { ADIR.role = tb.dataset.dirRole; dirRender(); } return; }
-if (e.target.closest('[data-dir-all]')) { ADIR.city = ''; const i = $('#dirCityIn'); if (i) i.value = ''; dirRender(); return; }
-const lk = e.target.closest('[data-dir-link]'); if (lk) { ADIR.role = lk.dataset.dirLink; if (curView === 'agents') dirRender(); }
+const t = e.target, rb = t.closest('[data-dir-role]'); if (rb) { if (ADIR.role !== rb.dataset.dirRole) { ADIR.role = rb.dataset.dirRole; dirRender(); } return; }
+const tb = t.closest('[data-dir-tab]'); if (tb) { if (ADIR.tab !== tb.dataset.dirTab || ADIR.mine) { ADIR.tab = tb.dataset.dirTab; ADIR.mine = false; dirRender(); } return; }
+const cb = t.closest('[data-dir-city]'); if (cb) { ADIR.city = cb.dataset.dirCity; const i = $('#dirCityIn'); if (i) i.value = ''; dirRender(); return; }
+if (t.closest('#dirGeo')) { dirLocate(); return; }
+if (t.closest('#dirMine')) { ADIR.mine = !ADIR.mine; dirRender(); return; }
+if (t.closest('[data-dir-all]')) { Object.assign(ADIR, { tab: 'area', city: '', q: '', mine: false }); ['#dirCityIn', '#dirQ'].forEach(k => { const i = $(k); if (i) i.value = ''; }); dirRender(); return; }
+const lk = t.closest('[data-dir-link]'); if (lk) { ADIR.role = lk.dataset.dirLink; if (curView === 'agents') dirRender(); }
 });
 document.addEventListener('keydown', e => {   // לשוניות: חצים
-const tb = e.target.closest && e.target.closest('[data-dir-role]'); if (!tb || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-const all = [...$$('[data-dir-role]')], i = all.indexOf(tb), rtl = document.dir !== 'ltr';
+const tb = e.target.closest && e.target.closest('[data-dir-tab]'); if (!tb || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+const all = [...$$('[data-dir-tab]')], i = all.indexOf(tb), rtl = document.dir !== 'ltr';
 const j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + ((e.key === 'ArrowLeft') === rtl ? 1 : -1) + all.length) % all.length;
 e.preventDefault(); all[j].focus(); all[j].click();
 });
 {
 const f = $('#dirCity');
 if (f) {
-const go = async () => { await loadList('cities').catch(() => { }); const i = $('#dirCityIn'), v = i.value.trim(), k = v ? cityKnownName(v) : ''; if (v && !k) { toast('בחרו יישוב מהרשימה'); return; } ADIR.city = k || ''; if (k) i.value = k; dirRender(); };   // מחכים לרשימה המלאה (אחרת רק הערים של ההדגמה)
+const go = async () => { await loadList('cities').catch(() => { }); const i = $('#dirCityIn'), v = i.value.trim(), k = v ? cityKnownName(v) : ''; if (!v) return; if (!k) { toast('בחרו יישוב מהרשימה'); return; } ADIR.city = k; i.value = ''; dirRender(); };   // מחכים לרשימה המלאה (אחרת רק הערים של ההדגמה)
 f.addEventListener('submit', e => { e.preventDefault(); go(); });
-$('#dirCityIn').addEventListener('change', () => { const v = $('#dirCityIn').value.trim(); if (!v || cityKnownName(v)) go(); });
+$('#dirCityIn').addEventListener('change', () => { if (cityKnownName($('#dirCityIn').value.trim())) go(); });
+}
+const ff = $('#dirFree'), q = $('#dirQ'); let tm = 0;
+if (ff) {
+const run = () => { clearTimeout(tm); const v = q.value.trim(); if (v === ADIR.q) return; ADIR.q = v; dirRender(); };
+q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(run, 300); });
+ff.addEventListener('submit', e => { e.preventDefault(); run(); if (matchMedia('(max-width:720px)').matches) q.blur(); });
 }
 }
 setTimeout(() => { if (curView === 'agents' && !ADIR.seq) dirRender(); }, 0);   // נכנסו ישר ל-#agents
@@ -8235,5 +8497,84 @@ Backend.logEvent(m[1] === 'uc' ? 'car' : 'home', m[2], 'fav');
 }
 const _toggleFav14 = toggleFav;
 toggleFav = function (id) { const had = S.fav.has(id), r = _toggleFav14.apply(this, arguments); if (!had && S.fav.has(id)) bzLogFav(id); return r; };
+const FOL = { on: false };
+const folTxt = n => +n === 1 ? 'עוקב אחד' : `<b class="num">${nf.format(+n || 0)}</b> עוקבים`;
+const folMine = slug => { const u = Backend.user(); return !!(u && u.store_slug && u.store_slug === slug); };
+function folBtnHTML(b) {
+if (b.followers == null || folMine(b.slug)) return '';
+return `<button type="button" class="btn btn-line sm fol-btn" data-follow="${escH(b.slug)}" data-fol-name="${escH(b.name)}" aria-pressed="${!!b.mine}" aria-label="${b.mine ? 'במעקב' : 'לעקוב'}: ${escH(b.name)}"><i class="ti ${b.mine ? 'ti-user-check' : 'ti-user-plus'}" aria-hidden="true"></i><span>${b.mine ? 'במעקב' : 'לעקוב'}</span></button>`;
+}
+function folSync(slug, r) {
+if (AG.a && (AG.a.slug || AG.slug) === slug) Object.assign(AG.a, { followers: r.followers, following: !!r.following });   // דף העסק מצויר שוב מהנתונים האלה
+$$('[data-follow]').filter(b => b.dataset.follow === slug).forEach(b => {
+b.setAttribute('aria-pressed', String(!!r.following)); b.setAttribute('aria-label', `${r.following ? 'במעקב' : 'לעקוב'}: ${b.dataset.folName}`);
+$('i', b).className = 'ti ' + (r.following ? 'ti-user-check' : 'ti-user-plus'); $('span', b).textContent = r.following ? 'במעקב' : 'לעקוב';
+});
+$$('[data-fol-n]').filter(x => x.dataset.folN === slug).forEach(x => { x.innerHTML = folTxt(r.followers); (x.closest('li.fol-li') || x).hidden = !+r.followers; });
+}
+Object.assign(Live, {
+async followAgency(slug, on) { const { data, error } = await this.sb.rpc('follow_agency', { p_slug: slug, p_on: !!on }); if (error) throw error; return data; },
+async agencyDirectory(role, city, o = {}) {
+const a = { p_role: role || null, p_city: city || null }; if (o.q) a.p_q = o.q; if (o.mine) a.p_mine = true;
+let { data, error } = await this.sb.rpc('agency_directory', a);
+if (error && (o.q || o.mine) && /PGRST202|could not find/i.test(`${error.code} ${error.message}`)) {   // השרת עוד בלי 033: מסננים כאן
+if (o.mine) return [];
+({ data, error } = await this.sb.rpc('agency_directory', { p_role: role || null, p_city: null })); if (!error) data = (data || []).filter(b => bizHit(b, normHe(o.q)));
+}
+if (error) throw error; return data || [];
+}
+});
+{
+const base = Demo.agencyDirectory, page = Demo.agencyPage;
+const fols = (d, id) => (d.follows || []).filter(x => x.a === id);
+Demo.agencyDirectory = async function (role, city, o = {}) {
+const d = this.db(), id = s => (d.users.find(u => u.store_slug === s) || {}).id;
+const src = o.mine && !role ? [...await base.call(this, null, city), ...await base.call(this, 'developer', city)] : await base.call(this, role, city);   // "במעקב שלי": גם יזמים
+let rows = src.map(b => ({ ...b, followers: fols(d, id(b.slug)).length, mine: fols(d, id(b.slug)).some(x => x.u === d.session) }));
+if (o.mine) rows = rows.filter(b => b.mine); if (o.q) rows = rows.filter(b => bizHit(b, normHe(o.q)));
+return rows;
+};
+Demo.agencyPage = async function (slug) {
+const a = await page.call(this, slug), d = this.db(), u = d.users.find(x => x.store_slug === slug); if (!a || !u) return a;
+return Object.assign(a, { followers: fols(d, u.id).length, following: fols(d, u.id).some(x => x.u === d.session) });
+};
+Demo.followAgency = async function (slug, on) {
+const d = this.db(), u = d.users.find(x => x.store_slug === slug && !x.blocked_at); if (!d.session || !u || u.id === d.session) throw new Error('not allowed');
+d.follows = (d.follows || []).filter(x => !(x.a === u.id && x.u === d.session)); if (on) d.follows.push({ a: u.id, u: d.session }); this.save(d);
+return { followers: fols(d, u.id).length, following: !!on };
+};
+}
+document.addEventListener('click', async e => {
+const pl = e.target.closest('a[href="#projects"],[data-go="projects"]'); if (pl && !pl.hasAttribute('data-prj-back') && PRJ.cur) { PRJ.cur = null; PRJ.cmp = []; if (curView === 'projects') renderProjects(); }
+const b = e.target.closest('[data-follow]'); if (!b) return;
+const slug = b.dataset.follow, on = b.getAttribute('aria-pressed') !== 'true';
+if (!Backend.user()) { openAuth({ title: 'כדי לעקוב אחרי עסק — קודם נכנסים', next: 'agency:' + slug }); return; }
+if (b._busy) return; b._busy = true; b.setAttribute('aria-busy', 'true');   // לא disabled: הפוקוס של המקלדת היה נעלם
+try {
+const r = await Backend.followAgency(slug, on); folSync(slug, r); toast(on ? 'העסק נוסף למעקב שלך' : 'העסק הוסר מהמעקב שלך');
+if (ADIR.mine && curView === 'agents' && !on) { await dirRender(); if (!dlg.open) $('#dirMine')?.focus(); }
+}
+catch (ex) { console.warn('מעקב', ex); toast('לא הצלחנו לעדכן את המעקב. נסו שוב.'); }
+finally { b._busy = false; b.removeAttribute('aria-busy'); }
+});
+{   // נכנסו או יצאו בזמן שהמדריך פתוח: מצב המעקב בכרטיסים מתעדכן (לא בכל חזרה ללשונית)
+let uid = null;
+Backend.onChange(() => { const u = Backend.user(), id = u ? u.id : null; if (id === uid) return; uid = id; if (!u) ADIR.mine = false; if (curView === 'agents') dirRender();
+const s = AG.slug; if (s && dlg.open && $('.ag-page', dlgBody)) Backend.agencyPage(s).then(a => { if (a && a.followers != null && AG.slug === s) folSync(s, a); }).catch(e => console.warn('מצב המעקב', e)); });   // גם בדף עסק פתוח
+}
+const BIZ_IDX = { at: 0, rows: [], p: null };
+function bizIndex() {
+if (BIZ_IDX.p && Date.now() - BIZ_IDX.at < 300000) return BIZ_IDX.p;
+BIZ_IDX.at = Date.now();
+return BIZ_IDX.p = (async () => { await agReady; BIZ_IDX.rows = await Backend.agencyDirectory(null, null); })().catch(e => { console.warn('רשימת העסקים', e); BIZ_IDX.p = null; });
+}
+const nameHit = (n, k) => { const s = ' ' + normHe(n); return s.includes(' ' + k) || (k.length > 2 && s.includes(k)); };
+const bizHit = (b, k) => !k || nameHit(b.name, k);
+function findBiz(text) {
+const k = normHe(text); if (k.length < 2) return [];
+const where = b => (b.areas || [])[0] ? ' · ' + b.areas[0] : '';
+return [...BIZ_IDX.rows.filter(b => bizHit(b, k)).slice(0, 3).map(b => ({ t: 'agent', own: true, role: b.role, slug: b.slug, n: b.name, s: (b.role === 'dealer' ? 'סוכנות רכב' : 'משרד תיווך') + where(b) })),
+...PRJ.list.filter(p => nameHit(p.name, k)).slice(0, 2).map(p => ({ t: 'prj', own: !p.sample, id: p.id, n: p.name, s: 'פרויקט חדש · ' + p.city }))];
+}
 init();
 })();

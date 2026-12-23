@@ -10,6 +10,7 @@ function applyDemoMode() {
   $('#demoBar')?.remove();
   for (const a of [LISTINGS, CAR_LISTINGS, SAMPLE_PROJECTS, SAMPLE_ABROAD, FC, CAR_PRICES]) a.length = 0;
   for (let i = SAMPLE_ARTICLES.length - 1; i >= 0; i--) SAMPLE_ARTICLES.splice(i, 1);
+  PRJ.list.length = 0;   // עותק של פרויקטי הדוגמה (app23, app28): בלי זה הם היו מופיעים כשהשרת איטי או לא עונה
 }
 
 /* ===== חבילה 3ג: רשתות חברתיות (src/social.json → SOCIAL_LINKS) ודפים משפטיים בכתובת משלהם ===== */

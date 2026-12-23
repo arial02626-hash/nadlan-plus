@@ -137,7 +137,7 @@ function initMap() {
 
 /* ---------- רינדור כללי ---------- */
 function renderAll(refit, keepView) {
-  renderGrid(); renderMapList(); if (MAP.map) { if (refit) fitMap(); renderPins(); }
+  searchMark(); renderSmartChips(); renderGrid(); renderMapList(); if (MAP.map) { if (refit) fitMap(); renderPins(); }
 }
 document.addEventListener('mouseover', e => { const c = e.target.closest('.map-list .card'); if (c && !c.dataset.hv) { c.dataset.hv = 1; const mk = MAP.markers.get(c.dataset.id), el = mk && mk.getElement(), pin = el && $('.pin', el); if (pin) pin.classList.add('on'); } });
 document.addEventListener('mouseout', e => { const c = e.target.closest('.map-list .card'); if (c && !c.contains(e.relatedTarget)) { delete c.dataset.hv; const mk = MAP.markers.get(c.dataset.id), el = mk && mk.getElement(), pin = el && $('.pin', el); if (pin) pin.classList.remove('on'); } });

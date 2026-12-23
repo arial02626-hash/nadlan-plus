@@ -12,7 +12,8 @@ const IS_APP = (() => {
 })();
 // אריאל 11.12.2026: Reels גם בטלפון בדפדפן (כפתור בסרגל התחתון במקום "מפה"), עם סינון; הקשה על ריל פותחת את המודעה
 const REELS_OK = () => IS_APP || matchMedia('(max-width:720px)').matches;
-const RL = { cat: 'home', io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', min: '', max: '', rooms: '' }, car: { make: '', min: '', max: '', kmin: '', kmax: '', hmin: '', hmax: '', year: '' } }, open: false };
+const RL = { cat: 'home', at: null, got: new Set(), io: null, timers: new Map(), sound: false, f: { home: { mode: '', city: '', min: '', max: '', rooms: '' }, car: { make: '', min: '', max: '', kmin: '', kmax: '', hmin: '', hmax: '', year: '' }, prj: {} }, open: false };   // at: באיזו מודעה להיפתח (openReelAt); prj: פרויקטים, בלי סינון (חבילה 17)
+const rlObj = it => it.kind === 'car' ? it.c : it.kind === 'prj' ? it.p : it.l;
 const rlCount = () => Object.values(RL.f[RL.cat]).filter(Boolean).length;
 // מספר מטקסט חופשי: "1.5 מיליון", "800 אלף", "2M", "120,000"
 function rlNum(v) {
@@ -46,13 +47,14 @@ function rlFilterHTML() {
 }
 function reelItems(cat) {
   const f = RL.f[cat];
+  if (cat === 'prj') { const sc = p => (p.video ? 4 : 0) + (p.sample ? 0 : 2) + (p.premium ? 1 : 0); return PRJ.list.filter(p => (p.photos && p.photos.length) || p.video).sort((a, b) => sc(b) - sc(a)).map(p => ({ kind: 'prj', p })); }
   if (cat === 'car') { const sc = c => (c.video ? 4 : 0) + (c.user ? 2 : 0) + (c.premium ? 1 : 0); return CAR_LISTINGS.filter(c => { const r = rlIn(); return (!f.make || normHe(c.make) === normHe(f.make)) && (!f.fuel || c.fuel === f.fuel) && r(c.price, f, 'min', 'max') && r(c.km || 0, f, 'kmin', 'kmax') && r(c.hand || 0, f, 'hmin', 'hmax') && (!f.year || c.year >= rlNum(f.year)); }).sort((a, b) => sc(b) - sc(a) || a.days - b.days).map(c => ({ kind: 'car', c })); }
   const score = l => (l.video ? 4 : 0) + (l.user ? 2 : 0) + (l.premium ? 1 : 0);
   return LISTINGS.filter(l => (!f.mode || l.mode === f.mode) && (!f.city || normHe(l.city) === normHe(f.city)) && reelKindOk(l, f.kind || '') && rlIn()(l.price, f, 'min', 'max') && (!f.rooms || (l.rooms || 0) >= +f.rooms)).sort((a, b) => score(b) - score(a) || a.days - b.days).slice(0, 40).map(l => ({ kind: 'home', l }));
 }
 function reelMedia(it, i) {
-  const car = it.kind === 'car', l = car ? it.c : it.l;
-  if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}" muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : 'סרטון של הנכס'}"></video>`;
+  const car = it.kind === 'car', l = rlObj(it);
+  if (l.video) return `<video class="reel-vid" data-src="${escH(l.video)}"${l.photos && l.photos[0] ? ` poster="${escH(phUrl(l.photos[0], 800))}"` : ''} muted playsinline loop preload="none" aria-label="${car ? 'סרטון של הרכב' : it.kind === 'prj' ? 'סרטון של הפרויקט' : 'סרטון של הנכס'}"></video>`;
   if (car && !(l.photos && l.photos.length)) return `<div class="reel-car">${carArt(l, true)}</div>`;
   const ph = (l.photos && l.photos.length ? l.photos : [listingPhoto(l)]).slice(0, 6);
   // חבילה 7: כמה תמונות — רצועה שגוללים הצידה (מחליקים שמאלה לתמונה הבאה). הראשונה היא הראשית.
@@ -63,12 +65,16 @@ function reelMedia(it, i) {
 }
 // נקודות מתחת לתמונות: כמה תמונות יש ואיזו מוצגת (קישוט בלבד; למקריא מסך יש aria-label ברצועה)
 function reelDots(it) {
-  const l = it.kind === 'car' ? it.c : it.l;
+  const l = rlObj(it);
   if (l.video || !(l.photos && l.photos.length > 1)) return '';
   const n = Math.min(l.photos.length, 6);
   return `<div class="reel-dots" dir="ltr" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k === 0 ? 'on' : ''}"></i>`).join('')}</div>`;
 }
 function reelInfo(it) {
+  if (it.kind === 'prj') {
+    const p = it.p, c = prjCounts(p), min = prjMin(p), land = p.country && p.country !== 'IL' ? (AB.find(x => x.code === p.country) || {}).name : '';
+    return { id: p.id, sample: p.sample, prem: p.premium, title: p.name, sub: c.total ? `${aptTxt(c.total)} · ${c.available} פנויות` : '', where: [p.hood, p.city, land].filter(Boolean).join(', '), price: min ? `החל מ-${moneyIn(p.currency, min)}` : 'מחיר בפנייה', tag: 'פרויקט חדש' };
+  }
   if (it.kind === 'car') {
     const c = it.c;
     return { id: c.id, sample: !c.user, illus: !(c.photos && c.photos.length) && !c.video, prem: c.premium, title: `${c.make} ${c.model}`, sub: `${c.year} · ${handTxt(c.hand)} · ${kmF(c.km)}`, where: c.city, price: fmtPrice(c.price), tag: CAR_BODY[c.body] };
@@ -83,14 +89,14 @@ function reelHTML(it, i) {
     ${reelMedia(it, i)}<div class="reel-shade" aria-hidden="true"></div>
     <div class="reel-side">
       ${fav ? `<button type="button" class="rs-btn" data-fav="${escH(r.id)}" aria-pressed="${S.fav.has(r.id)}" aria-label="שמירה למועדפים"><i class="ti ti-heart"></i></button>` : ''}
-      <button type="button" class="rs-btn" data-rl-msg aria-label="פנייה למפרסם"><i class="ti ti-message-circle"></i></button>
+      ${it.kind !== 'prj' ? '<button type="button" class="rs-btn" data-rl-msg aria-label="פנייה למפרסם"><i class="ti ti-message-circle"></i></button>' : r.sample ? '' : `<button type="button" class="rs-btn" data-msg-start="project:${escH(String(r.id).slice(1))}" data-msg-title="${escH(r.title)}" aria-label="פנייה ליזם"><i class="ti ti-message-circle"></i></button>`}
       <button type="button" class="rs-btn" data-rl-share aria-label="שיתוף"><i class="ti ti-share-3"></i></button>
-      ${(it.kind === 'home' ? it.l : it.c).video ?`<button type="button" class="rs-btn" data-rl-sound aria-label="${RL.sound ? 'השתקה' : 'הפעלת קול'}"><i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i></button>` : ''}
+      ${rlObj(it).video ? `<button type="button" class="rs-btn" data-rl-sound aria-label="${RL.sound ? 'השתקה' : 'הפעלת קול'}"><i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i></button>` : ''}
     </div>
     <div class="reel-info">${reelDots(it)}
       <div class="reel-tags">${r.prem ? '<span class="prem-tag"><i class="ti ti-crown"></i>פרימיום · מקודם</span>' : ''}<span class="rl-chip">${escH(r.tag)}</span>${r.sample ? `<span class="rl-chip">${it.kind === 'car' ? 'איור · דוגמה' : 'דוגמה'}</span>` : r.illus ? '<span class="rl-chip">איור להמחשה</span>' : ''}</div>
       <h2>${escH(r.title)}</h2><p>${escH(r.sub)}</p><p class="rl-where"><i class="ti ti-map-pin"></i>${escH(r.where)}</p>
-      <div class="reel-cta"><b class="num">${escH(r.price)}</b><button type="button" class="btn btn-primary" data-rl-open><i class="ti ti-list-details"></i>לפרטים</button></div>
+      <div class="reel-cta"><b${it.kind === 'prj' ? '' : ' class="num"'}>${escH(r.price)}</b><button type="button" class="btn btn-primary" data-rl-open><i class="ti ti-list-details"></i>לפרטים</button></div>
     </div></article>`;
 }
 /* ----- חבילה 7: פרסומת אחת אחרי כל 8 מודעות ב-Reels -----
@@ -160,11 +166,12 @@ function renderReels() {
   }
   const items = reelItems(RL.cat);
   root.innerHTML = `<div class="reels-top"><button type="button" class="rs-btn rl-close" data-go="home" aria-label="סגירת ה-Reels"><i class="ti ti-x"></i></button>
-      <div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button></div><span class="rl-tools"><span class="rl-count">${items.length}</span>
-      <button type="button" class="rs-btn rl-filt-btn" data-rl-filter aria-expanded="${RL.open}" aria-label="סינון"><i class="ti ti-adjustments-horizontal"></i>${rlCount() ? `<span class="rl-fc">${rlCount()}</span>` : ''}</button></span></div>
-    <form class="rl-filt" ${RL.open ? '' : 'hidden'}>${rlFilterHTML()}<div class="rl-fa"><button class="btn btn-primary sm">הצגה</button><button type="button" class="btn btn-ghost sm" data-rl-clear>ניקוי</button></div></form>
-    ${items.length ? '' : '<p class="rl-empty">אין מודעות שמתאימות לסינון. נסו לשנות או לנקות.</p>'}
-    <div class="reel-feed" id="reelFeed" tabindex="0" aria-label="${RL.cat === 'car' ? 'Reels רכב' : 'Reels נדל״ן'}">${reelsFeedHTML(items, RL.cat)}</div>`;
+      <div class="rl-tabs" role="tablist" aria-label="קטגוריה"><button type="button" role="tab" data-rl-cat="home" aria-selected="${RL.cat === 'home'}">נדל״ן</button><button type="button" role="tab" data-rl-cat="car" aria-selected="${RL.cat === 'car'}">רכב</button><button type="button" role="tab" data-rl-cat="prj" aria-selected="${RL.cat === 'prj'}">פרויקטים</button></div><span class="rl-tools"><span class="rl-count">${items.length}</span>
+      ${RL.cat === 'prj' ? '' : `<button type="button" class="rs-btn rl-filt-btn" data-rl-filter aria-expanded="${RL.open}" aria-label="סינון"><i class="ti ti-adjustments-horizontal"></i>${rlCount() ? `<span class="rl-fc">${rlCount()}</span>` : ''}</button>`}</span></div>
+    ${RL.cat === 'prj' ? '' : `<form class="rl-filt" ${RL.open ? '' : 'hidden'}>${rlFilterHTML()}<div class="rl-fa"><button class="btn btn-primary sm">הצגה</button><button type="button" class="btn btn-ghost sm" data-rl-clear>ניקוי</button></div></form>`}
+    ${items.length ? '' : `<p class="rl-empty">${RL.cat === 'prj' ? 'עדיין אין כאן פרויקטים.' : 'אין מודעות שמתאימות לסינון. נסו לשנות או לנקות.'}</p>`}
+    <div class="reel-feed" id="reelFeed" tabindex="0" aria-label="${RL.cat === 'car' ? 'Reels רכב' : RL.cat === 'prj' ? 'Reels פרויקטים' : 'Reels נדל״ן'}">${reelsFeedHTML(items, RL.cat)}</div>`;
+  if (RL.at) { const el = $$('#reelFeed .reel').find(x => x.dataset.rid === String(RL.at)); if (el) $('#reelFeed').scrollTop = el.offsetTop; if (el || RL.got.has(RL.cat)) RL.at = null; }   // המודעות מהשרת עוד לא הגיעו (גם כשיש כבר דוגמאות): מחכים להן
   watchReels();
 }
 function stopReel(el) {
@@ -195,18 +202,26 @@ function watchReels() {
   const feed = $('#reelFeed'); if (!feed) return;
   RL.io = new IntersectionObserver(es => es.forEach(e => {
     const ad = e.target.classList.contains('reel-ad');
-    if (e.isIntersecting && (ad ? e.intersectionRatio >= .5 : e.intersectionRatio > .6)) { startReel(e.target); const n = e.target.nextElementSibling; if (n) $$('img[data-src]', n).slice(0, 1).forEach(im => { if (!im.getAttribute('src')) im.src = im.dataset.src; }); }
+    if (e.isIntersecting && (ad ? e.intersectionRatio >= .5 : e.intersectionRatio > .6)) { startReel(e.target); if (RL.at && e.target.previousElementSibling) RL.at = null; rlKeep(e.target.dataset.rid); const n = e.target.nextElementSibling; if (n) $$('img[data-src]', n).slice(0, 1).forEach(im => { if (!im.getAttribute('src')) im.src = im.dataset.src; }); }
     else stopReel(e.target);
   }), { root: feed, threshold: [0, .5, .6] });
   $$('.reel', feed).forEach(r => RL.io.observe(r));
 }
+/* "אחורה" חוזר לאותו ריל: כל כניסה ל-Reels זוכרת בהיסטוריה של הדפדפן את הריל שעל המסך. כניסה מקישור היא רשומה חדשה, ולכן מתחילה מהראשון */
+function rlKeep(id) { if (!id || RL.at || location.hash !== '#reels') return;   // RL.at: עוד מחכים לריל שצריך לחזור אליו, לא דורסים אותו
+  try { history.replaceState({ ...history.state, rl: [RL.cat, id] }, ''); } catch (e) { /* דפדפן שמגביל */ } }
+function openReelAt(cat, id) {   // מדף הבית: פותח את ה-Reels על הפרויקט שנבחר
+  if (!REELS_OK()) { if (id && cat === 'prj') openProjectPage(id); else { if (cat === 'prj') PRJ.cur = null; goTo('projects'); } return; }
+  RL.cat = cat; RL.at = id || null; RL.open = false; goTo('reels');
+}
 function reelsActive(on) {
   document.documentElement.classList.toggle('reels-on', on && REELS_OK());
-  if (!on) { if (RL.io) RL.io.disconnect(); RL.timers.forEach((t, el) => stopReel(el)); $$('#reelsRoot video').forEach(v => v.pause()); }
-  else renderReels();
+  if (!on) { RL.at = null; if (RL.io) RL.io.disconnect(); RL.timers.forEach((t, el) => stopReel(el)); $$('#reelsRoot video').forEach(v => v.pause()); }
+  else { const s = (history.state || {}).rl; if (s && !RL.at) [RL.cat, RL.at] = s; renderReels(); }
 }
 function reelData(el) {
   const id = el.dataset.rid;
+  if (el.dataset.kind === 'prj') return { p: prjById(id) };
   return el.dataset.kind === 'car' ? { car: CAR_LISTINGS.find(c => c.id === id) } : { l: LISTINGS.find(x => x.id === id) };
 }
 function initReels() {
@@ -231,7 +246,7 @@ function initReels() {
   root.addEventListener('pointermove', e => { if (p0 && Math.abs(e.clientX - p0.x) > 10) RL.swiped = true; }, { passive: true });
   root.addEventListener('pointercancel', () => { RL.swiped = true; }, { passive: true });   // הדפדפן לקח את המגע לגלילה
   root.addEventListener('click', async e => {
-    const t = e.target;
+    const t = e.target; RL.at = null;   // הגולש כבר פועל כאן: לא קופצים לריל אחר
     const cat = t.closest('[data-rl-cat]'); if (cat) { RL.cat = cat.dataset.rlCat; renderReels(); return; }
     if (t.closest('[data-rl-filter]')) { RL.open = !RL.open; renderReels(); return; }
     if (t.closest('[data-rl-clear]')) { Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = ''; }); RL.open = false; renderReels(); return; }
@@ -242,10 +257,11 @@ function initReels() {
       return;
     }
     const d = reelData(reel);
-    if (t.closest('[data-rl-open]')) { if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); return; }
+    if (t.closest('[data-rl-open]')) { if (d.p) { rlKeep(d.p.id); openProjectPage(d.p.id); }
+      else if (d.car) openCar(d.car.id); else if (d.l) openListing(d.l.id); return; }
     if (t.closest('[data-rl-msg]')) { if (d.car) openCarLead(d.car, 'car'); else if (d.l) openDlg('contact', { l: d.l }); return; }
     if (t.closest('[data-rl-share]')) {
-      const title = d.car ? `${d.car.make} ${d.car.model}` : `${d.l.street}, ${d.l.city}`, url = location.origin + location.pathname + (d.car ? '#cars' : '#listings');
+      const title = d.p ? d.p.name : d.car ? `${d.car.make} ${d.car.model}` : `${d.l.street}, ${d.l.city}`, url = location.origin + location.pathname + (d.p ? '?prj=' + encodeURIComponent(d.p.id) : d.car ? '?car=' + encodeURIComponent(d.car.id) : '?listing=' + encodeURIComponent(d.l.id));   // קישור למודעה עצמה
       try { if (navigator.share) await navigator.share({ title: title + ' | NexIL', url }); else { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } } catch (ex) { /* בוטל */ }
       return;
     }
@@ -254,7 +270,7 @@ function initReels() {
       $$('[data-rl-sound]', root).forEach(b => { b.setAttribute('aria-label', RL.sound ? 'השתקה' : 'הפעלת קול'); b.innerHTML = `<i class="ti ${RL.sound ? 'ti-volume' : 'ti-volume-off'}"></i>`; });
       return;
     }
-    if (!RL.swiped && !t.closest('button,a,input,select,label')) { if (d.car)   // החלקה הצידה בין תמונות לא פותחת את המודעה
+    if (!RL.swiped && !t.closest('button,a,input,select,label')) { if (d.p) { rlKeep(d.p.id); openProjectPage(d.p.id); } else if (d.car)   // החלקה הצידה בין תמונות לא פותחת את המודעה
  openCar(d.car.id); else if (d.l) openListing(d.l.id); }
   });
   root.addEventListener('keydown', e => {
@@ -270,6 +286,11 @@ function initReels() {
   // מודעות משתמשים נטענות מהשרת אחרי ההתחלה: מרעננים אם ה-Reels פתוחים
   root.addEventListener('change', e => { if (e.target.name !== 'mode' || !e.target.closest('.rl-filt')) return; const fd = new FormData(e.target.form); Object.keys(RL.f.home).forEach(k => { RL.f.home[k] = String(fd.get(k) || '').trim(); }); renderReels(); });
   root.addEventListener('submit', e => { if (!e.target.closest('.rl-filt')) return; e.preventDefault(); const fd = new FormData(e.target); Object.keys(RL.f[RL.cat]).forEach(k => { RL.f[RL.cat][k] = String(fd.get(k) || '').trim(); }); RL.open = false; renderReels(); });
-  addEventListener('np:listings', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'home') renderReels(); });
-  addEventListener('np:cars', () => { if (location.hash === '#reels' && REELS_OK() && RL.cat === 'car') renderReels(); });
+  const late = cat => {   // מי שכבר גלל נשאר על אותו ריל; מי שעוד בראשון רואה קודם את המודעות האמיתיות (בפרויקטים נשארים גם על הראשון)
+    RL.got.add(cat); if (location.hash !== '#reels' || !REELS_OK() || RL.cat !== cat) return;
+    const feed = $('#reelFeed'); let cur = feed && $$('.reel', feed).find(r => Math.abs(r.offsetTop - feed.scrollTop) < feed.clientHeight / 2);
+    if (!RL.at && cur && (cat === 'prj' || cur.previousElementSibling)) { while (cur && !cur.dataset.rid) cur = cur.previousElementSibling; RL.at = cur ? cur.dataset.rid : null; }   // פרסומת: הריל שלפניה
+    renderReels();
+  };
+  [['np:listings', 'home'], ['np:cars', 'car'], ['np:projects', 'prj']].forEach(([ev, cat]) => addEventListener(ev, () => late(cat)));
 }

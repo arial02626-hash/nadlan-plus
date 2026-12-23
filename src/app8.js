@@ -1,6 +1,9 @@
 /* ===== v5: עמודים נפרדים, מודעות, תשואה, כונס נכסים, חו״ל, פרסום ===== */
 const VIEWS = { home: 'NexIL', listings: 'נכסים', insights: 'מחשבונים ומידע', yield: 'תשואה', foreclosure: 'כונס נכסים', abroad: 'נדל״ן בחו״ל', pro: 'מתווכים ויזמים', blog: 'בלוג', advertise: 'פרסום באתר', agents: 'משרדי תיווך וסוכנויות רכב' };
 let curView = null;
+/* "אחורה" לדף הבית מחזיר למקום שבו עמדו (y); לחיצה על קישור או על הלוגו (on) מתחילה מלמעלה */
+const NAV = { on: false, at: 0, y: 0 };
+const navMark = () => { NAV.on = true; NAV.at = performance.now(); if (curView === 'home') NAV.y = scrollY; };
 function viewOf(id) {
   if (id && /^(confirm\?|access_token=|error=)/.test(id)) return 'account';   // קישורים ממייל
   if (!id || id === 'top' || id === 'main') return 'home';
@@ -10,12 +13,14 @@ function viewOf(id) {
 }
 function route(id, smooth) {
   const v = viewOf(id); if (!v) return;            // עוגן שאינו עמוד (למשל בתוך חלון): לא נוגעים
+  const y = v === 'home' && curView && curView !== 'home' && !(NAV.on && performance.now() - NAV.at < 3000) ? NAV.y : 0; NAV.on = false;
   if (v !== curView) {
     $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
     $$('.nav a, .mbar a, footer a').forEach(a => {
-      const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && !a.dataset.mode && v !== 'home';
+      const h = (a.getAttribute('href') || '').slice(1), on = h && viewOf(h) === v && !a.dataset.mode && (v !== 'home' || a.closest('.mbar'));   // בסרגל התחתון גם "בית" מסומן
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    const me = $('.mb-me'); if (me) { if (v === 'account') me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); }
     const np = window.NP_PAGE || {};   // בדף עיר שומרים על הכותרת של העיר
     document.title = np.title && (v === 'listings' || v === 'home') ? np.title : v === 'home' ? HOME_TITLE : VIEWS[v] + ' | NexIL';
     curView = v;
@@ -25,15 +30,16 @@ function route(id, smooth) {
   const el = id && id !== v && id !== 'top' && document.getElementById(id);
   requestAnimationFrame(() => {
     if (el) el.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
-    else window.scrollTo({ top: 0, behavior: 'auto' });
+    else window.scrollTo({ top: y, behavior: 'auto' });
   });
 }
 function goTo(id) {
   if (location.hash.slice(1) === id) route(id, true);
-  else location.hash = id;                         // hashchange יפעיל את route
+  else { navMark(); location.hash = id; }          // hashchange יפעיל את route
 }
 function initRouter() {
   window.addEventListener('hashchange', () => route(location.hash.slice(1), true));
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash !== location.hash) navMark(); }, true);
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if ($('#nav').classList.contains('open')) $('#navClose').click(); goTo(g.dataset.go); }
   });

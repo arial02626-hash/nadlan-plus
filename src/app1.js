@@ -138,10 +138,10 @@ const PLACES = [
   { t: 'street', n: 'שינקין', s: 'רחוב, תל אביב-יפו', c: 48 }, { t: 'street', n: 'רוטשילד', s: 'רחוב, תל אביב-יפו', c: 63 },
   { t: 'street', n: 'דיזנגוף', s: 'רחוב, תל אביב-יפו', c: 77 }, { t: 'street', n: 'ארלוזורוב', s: 'רחוב, תל אביב-יפו', c: 52 }
 ];
-const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road' };
+const ICON = { city: 'ti-building-community', hood: 'ti-map-pin', street: 'ti-road', agent: 'ti-building-store', prj: 'ti-building-skyscraper' };
 
 /* ---------- מצב ---------- */
-const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
+const S = { commute: null, mode: 'buy', sub: 'rent', kind: '', q: '', price: null, size: null, rooms: new Set(), src: {}, layer: 'price', area: null, fav: new Set(), sort: 'new', limit: 6, favOnly: false, cmp: [] };
 const rkey = () => S.mode === 'commercial' ? 'c_' + S.sub : S.mode === 'business' ? 'biz' : S.mode;
 function filtered() {
   const R = RANGES[rkey()];
@@ -270,7 +270,9 @@ function initSearch() {
     pill.classList.toggle('blue', nonRes(S.mode));
   }
   initSearch.movePill = movePill;
-  tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+  tabs.addEventListener('click', e => {   // הלשוניות בתוך חלונית הסינון: מה שכבר הוקלד בשדה החיפוש נשאר
+    const b = e.target.closest('button[data-mode]'); if (!b) return; const v = $('#q').value; setMode(b.dataset.mode); $$('#q, #q2').forEach(i => { i.value = v; });
+  });
   window.addEventListener('resize', movePill);
   document.fonts && document.fonts.ready.then(movePill);
   document.addEventListener('np-i18n-ready', movePill);   // חבילה 11: אחרי התרגום הרוחב של הלשוניות משתנה
@@ -279,29 +281,41 @@ function initSearch() {
   const sub = document.createElement('div'); sub.className = 'full'; sub.id = 'subWrap'; sub.style.display = 'none';
   sub.innerHTML = '<div class="lbl"><span>סוג עסקה</span></div><div class="chips"><button class="chip" type="button" data-s="rent" aria-pressed="true">להשכרה</button><button class="chip" type="button" data-s="sale" aria-pressed="false">למכירה</button></div>';
   $('.adv-inner').appendChild(sub);
-  sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); syncRanges(); renderAll(); });
+  sub.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.sub = b.dataset.s; $$('[data-s]', sub).forEach(x => x.setAttribute('aria-pressed', x === b)); S.src = {}; syncRanges(); renderAll(); });
 
   rPrice = dualRange($('#rPrice'), (lo, hi) => { S.price = [lo, hi]; const R = RANGES[rkey()], u = S.mode === 'buy' || rkey() === 'c_sale' || rkey() === 'biz' ? 'm' : 'mo'; $('#priceOut').innerHTML = `<span class="num">${outFmt(lo, 1e12, u)}</span> – ${hi >= R.price[1] ? 'ללא הגבלה' : `<span class="num">${outFmt(hi, R.price[1], u)}</span>`}`; renderAll(); });
   rSize = dualRange($('#rSize'), (lo, hi) => { S.size = [lo, hi]; const R = RANGES[rkey()]; $('#sizeOut').textContent = lo + ' – ' + outFmt(hi, R.size[1]); renderAll(); });
-  $('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); renderAll(); });
+  $('#rooms').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? S.rooms.add(b.dataset.r) : S.rooms.delete(b.dataset.r); S.src.rooms = 'own'; renderAll(); });
+  [['#rPrice', 'price'], ['#rSize', 'size']].forEach(([h, k]) => $(h).addEventListener('input', () => { S.src[k] = 'own'; }, true));   // S.src: הגולש קבע בעצמו (own) או שהגיע מהטקסט (text). חיפוש חדש מאפס רק את מה שהגיע מטקסט (smartApply ב-app33)
   const tg = $('#advToggle'), adv = $('#adv');
   tg.addEventListener('click', () => { const o = adv.classList.toggle('open'); tg.setAttribute('aria-expanded', o); });
 
   // השלמה אוטומטית
   const q = $('#q'), box = $('#suggest'); let items = [], sel = -1;
-  function render() {
+  function render(keep) {   // keep: רשימה שהגיעה מאוחר לא מזיזה את מה שכבר נבחר בחיצים
+    const was = keep === true && sel >= 0 ? items[sel] : null, moved = !!(was && q.getAttribute('aria-activedescendant'));
     const v = q.value.trim().replace(/-/g, ' ');
     items = (v ? PLACES.filter(p => p.n.replace(/-/g, ' ').includes(v) || p.s.includes(v)) : PLACES.filter(p => [0, 8, 14, 15, 1, 11].includes(PLACES.indexOf(p)))).slice(0, 7);
     if (v && LISTS.cities) { const have = new Set(items.map(p => normHe(p.n))); acMatch(LISTS.cities, v, 7).forEach(c => { if (items.length < 8 && !have.has(c.k)) items.push({ t: 'city', n: c.v, s: 'יישוב' }); }); }   // כל היישובים (app48)
-    sel = items.length ? 0 : -1;
+    if (v.length > 1) items.push(...findBiz(q.value));   // מתווכים, סוכנויות ופרויקטים לפי שם (חבילה 17, app54)
+    const f = items[0], full = f && normHe(f.n) === normHe(q.value), he = smartNorm(I18N.toHe(v)), words = PRJ_Q.test(he) || CAR_Q.test(he) || he.split(' ').every(w => SMART_STOP.has(w));
+    sel = v && f && (full || !(words || ['agent', 'prj'].includes(f.t))) ? 0 : -1;   // נבחר מראש רק יישוב או מקום. עסק, פרויקט ומילה כללית ("בית") — רק כשזה השם המלא; אחרת Enter מחפש
+    if (was) { const k = items.findIndex(p => p.t === was.t && p.n === was.n); if (k >= 0) sel = k; }
     if (!items.length) { box.innerHTML = '<li class="foot" role="option" aria-selected="false">לא מצאנו התאמה — אפשר לחפש בכל זאת בטקסט חופשי</li>'; }
-    else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t">${p.n}<small>${p.s}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>';
+    else box.innerHTML = items.map((p, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === sel}"><span class="ico"><i class="ti ${ICON[p.t]}"></i></span><span class="t"${UC(p.own)}>${escH(p.n)}<small>${escH(p.s)}</small></span>${p.c != null ? `<span class="cnt">${nf.format(p.c)} נכסים</span>` : ''}</li>`).join('') + (items.some(p => p.c != null) ? '<li class="foot" role="presentation">מספרי הנכסים להמחשה בלבד</li>' : '');
     box.classList.add('show'); q.setAttribute('aria-expanded', 'true');
+    if (moved && sel >= 0) q.setAttribute('aria-activedescendant', 'sg' + sel); else q.removeAttribute('aria-activedescendant');
   }
   function hide() { box.classList.remove('show'); q.setAttribute('aria-expanded', 'false'); }
   function mark() { $$('li[data-i]', box).forEach((li, i) => li.setAttribute('aria-selected', i === sel)); q.setAttribute('aria-activedescendant', sel >= 0 ? 'sg' + sel : ''); }
-  function pick(i) { const p = items[i]; if (!p) return; q.value = p.n; hide(); runSearch(); }
-  q.addEventListener('input', render); q.addEventListener('focus', () => { render(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(); }); });
+  function pick(i) {
+    const p = items[i]; if (!p) return; hide();
+    if (p.t === 'agent' || p.t === 'prj') { q.value = ''; q.blur(); if (p.t === 'agent') openAgency(p.slug); else openProjectPage(p.id); return; }
+    q.value = p.n; runSearch();
+  }
+  const loadBiz = () => bizIndex().then(() => { if (q.value.trim().length > 1 && box.classList.contains('show')) render(true); });
+  q.addEventListener('input', () => { render(); if (!BIZ_IDX.p) loadBiz(); });   // גם כשהטקסט הגיע מההקלטה הקולית, בלי פוקוס
+  q.addEventListener('focus', () => { render(); loadBiz(); loadList('cities').then(() => { if (q.value.trim() && box.classList.contains('show')) render(true); }); });
   q.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!box.classList.contains('show')) render(); sel = Math.min(items.length - 1, sel + 1); mark(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
@@ -310,17 +324,39 @@ function initSearch() {
   });
   box.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
   document.addEventListener('click', e => { if (!e.target.closest('.field')) hide(); });
-  $('#searchForm').addEventListener('submit', e => {
+  $('#searchForm').addEventListener('submit', async e => {
     e.preventDefault(); hide();
     // בטלפון: סוגרים את המקלדת כדי שיראו את התוצאות (וגם הסרגל התחתון חוזר — 20.12.2026)
     if (matchMedia('(max-width:720px)').matches && document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    runSearch();
+    if (!await searchByName(q.value.trim())) runSearch();
   });
 
   const pop = $('#popular');
   ['שינקין', 'פלורנטין', 'רמת גן', 'הרצליה'].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { q.value = n; runSearch(); }); pop.appendChild(b); });
   syncRanges(); fillKindSel();
   $('#kindSel')?.addEventListener('change', e => { S.kind = e.target.value; S.limit = 6; renderAll(); });
+}
+/* "נכס, עיר או מתווך": טקסט שאינו עיר, נכס או מסנן, אבל מופיע בשם של עסק או פרויקט — לתוצאות במדריך או לפרויקט */
+const PRJ_Q = /^ה?פרוי?י?קט(ים)?( ה?חדש(ים)?)?$/;
+const CAR_Q = /^((יד שניי?ה|חדש(ים|ות|ה)?|משומש(ים|ות|ת)?|ל?מכירה) )*(אוטו|רכב(ים|י)?|מכוני(ת|ות))( (יד שניי?ה|חדש(ים|ות|ה)?|משומש(ים|ות|ת)?|ל?מכירה))*$/;   // גם "רכב למכירה", used cars
+async function searchByName(raw) {
+  const he = smartNorm(I18N.toHe(raw));   // גם projects / cars באנגלית ובערבית
+  if (PRJ_Q.test(he)) { PRJ.cur = null; goTo('projects'); renderProjects(); return true; }
+  if (CAR_Q.test(he)) { goTo('cars'); return true; }
+  const p = raw ? smartParse(raw) : null;
+  if (!p || !p.said.length || p.mode || p.kind || p.rooms || p.price || p.size || p.feats.length || p.place.length) return false;
+  await Promise.race([Promise.all([bizIndex(), loadList('cities')]), new Promise(r => setTimeout(r, 1500))]);
+  if (cityKnownName(raw)) return false;   // שם של יישוב: תמיד מודעות, גם כשיש עסק בשם דומה
+  const hits = findBiz(raw), a = hits.find(h => h.t === 'agent'); if (!hits.length) return false;
+  if (a) { Object.assign(ADIR, { role: a.role === 'dealer' ? 'dealer' : 'broker', tab: 'free', q: raw, mine: false }); $('#dirQ').value = raw; goTo('agents'); }
+  else if (hits.length === 1) openProjectPage(hits[0].id); else { PRJ.cur = null; goTo('projects'); renderProjects(); }
+  return true;
+}
+const narrowed = k => { const v = S[k], R = RANGES[rkey()][k]; return !!v && (v[0] > R[0] || v[1] < R[1]); };
+function searchMark() {   // הסוג והסינון הפעילים נראים בדף הבית גם כשחלונית הסינון סגורה
+  $$('.qchip[data-mode]').forEach(c => { if (c.dataset.mode === S.mode) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+  const tg = $('#advToggle'), on = S.mode !== 'buy' || (S.rooms.size > 0 && !nonRes(S.mode)) || narrowed('price') || narrowed('size'); if (!tg || tg.classList.contains('on') === on) return;
+  tg.classList.toggle('on', on); tg.setAttribute('aria-label', on ? 'סינון פעיל: סוג עסקה, תקציב, גודל וחדרים' : 'סינון: סוג עסקה, תקציב, גודל וחדרים');
 }
 function fillKindSel() {   // סינון לפי סוג נכס — הרשימה לפי מגורים / מסחרי / עסקים
   const s = $('#kindSel'); if (!s) return;
@@ -330,14 +366,13 @@ function runSearch(text) {   // text: משורת החיפוש בעמוד הנכ�
   const raw = text != null ? text : $('#q').value;
   if (typeof smartApply === 'function') smartApply(smartParse(raw), raw);   // מבין סוג, חדרים, תקציב, שטח ומאפיינים מהטקסט
   S.q = raw; S.area = null; resetAreaUI(); renderAll();
-  if (typeof renderSmartChips === 'function') renderSmartChips();
   const n = filtered().length;
-  toast(n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכסים — נסו להרחיב את החיפוש');
+  toast(n === 1 ? 'נמצא נכס אחד מתאים' : n ? `נמצאו ${n} נכסים מתאימים` : 'לא נמצאו נכסים — נסו להרחיב את החיפוש');
   goTo('listings');   // שורת החיפוש נשארת מעל התוצאות
 }
 function setMode(m, scroll) {
   if (!RANGES[m === 'commercial' ? 'c_' + S.sub : m === 'business' ? 'biz' : m]) return;
-  S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if ($('#smartChips')) $('#smartChips').innerHTML = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
+  S.mode = m; S.kind = ''; S.q = ''; S.limit = 6; S.rooms.clear(); S.src = {}; S.area = null; $('#q').value = ''; if ($('#q2')) $('#q2').value = ''; if (typeof HADV !== 'undefined') { HADV.ppsqm = 0; syncAdvBtn('home'); $('#advHost-home') && ($('#advHost-home').hidden = true); }
   $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
   $$('#modeTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
   $$('#modeChips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));

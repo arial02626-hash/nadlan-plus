@@ -19,7 +19,7 @@ function carRowHTML(c) {
 
 /* ----- טופס מודעת רכב ----- */
 async function openCarEditor(id) {
-  const u = Backend.user(); if (!u) { startCarPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; }
+  const u = Backend.user(); if (!u) { startCarPublish(); return; } if (profileIncomplete(u)) { needProfile(); return; } if (!closePrjForm()) return;
   const c = id ? (await Backend.myCars()).find(x => String(x.id) === String(id)) : null;
   const box = pubOpen(c ? 'עריכת מודעת רכב' : 'פרסום רכב', 'car');
   ACC.kind = 'car'; ACC.editing = id || 'new'; ACC.newPhotos = []; ACC.keptPhotos = c ? [...(c.photos || [])] : []; ACC.video = c && c.video || null; ACC.newVideo = null;

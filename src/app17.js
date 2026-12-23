@@ -79,7 +79,7 @@ const Demo = {
     if (row.id) { const l = d.listings.find(x => x.id === row.id); if (!l || (l.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(l, row, { status: me.role === 'admin' ? (row.status || l.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return l; }
     const l = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.listings.push(l); this.save(d); return l;
   },
-  async removeListing(id) { const d = this.db(), l = d.listings.find(x => x.id === id); if (l) { l.status = 'removed'; l.updated_at = isoDay(Date.now()); this.save(d); } },
+  async removeListing(id) { const d = this.db(), l = d.listings.find(x => x.id === id); if (l) { Object.assign(l, { status: 'removed', photos: [], video: null, plan: null }); l.updated_at = isoDay(Date.now()); this.save(d); } },
   async publicListings() {
     const d = this.db(), today = new Date().toISOString().slice(0, 10);
     return Promise.all(d.listings.filter(l => l.status === 'approved').map(async l => {
@@ -97,7 +97,7 @@ const Demo = {
     if (row.id) { const c = d.cars.find(x => x.id === row.id); if (!c || (c.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(c, row, { status: me.role === 'admin' ? (row.status || c.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return c; }
     const c = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.cars.push(c); this.save(d); return c;
   },
-  async removeCar(id) { const d = this.db(), c = (d.cars || []).find(x => x.id === id); if (c) { c.status = 'removed'; c.updated_at = isoDay(Date.now()); this.save(d); } },
+  async removeCar(id) { const d = this.db(), c = (d.cars || []).find(x => x.id === id); if (c) { Object.assign(c, { status: 'removed', photos: [], video: null }); c.updated_at = isoDay(Date.now()); this.save(d); } },
   async publicCars() {
     const d = this.db(), today = new Date().toISOString().slice(0, 10);
     return Promise.all((d.cars || []).filter(c => c.status === 'approved').map(async c => {
@@ -115,7 +115,7 @@ const Demo = {
     if (row.id) { const p = d.projects.find(x => x.id === row.id); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access'); Object.assign(p, row, { status: me.role === 'admin' ? (row.status || p.status) : 'pending', reject_reason: null, updated_at: now }); this.save(d); return p; }
     const p = { ...row, id: d.seq++, owner_id: me.id, status: 'pending', created_at: now, updated_at: now }; d.projects.push(p); this.save(d); return p;
   },
-  async removeProject(id) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (p) { p.status = 'removed'; p.updated_at = isoDay(Date.now()); this.save(d); } },
+  async removeProject(id) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (p) { Object.assign(p, { status: 'removed', photos: [], video: null }); p.updated_at = isoDay(Date.now()); this.save(d); } },
   async projectUnits(pid) { const d = this.db(); return (d.units || []).filter(u => u.project_id === pid); },
   async saveUnits(pid, rows) {   // מחליף את רשימת הדירות של הפרויקט (מה שלא נשלח — נמחק)
     const d = this.db(), me = this.user(), p = (d.projects || []).find(x => x.id === pid); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access');
@@ -127,7 +127,7 @@ const Demo = {
     const d = this.db(), today = new Date().toISOString().slice(0, 10);
     return Promise.all((d.projects || []).filter(p => p.status === 'approved').map(async p => {
       const o = d.users.find(u => u.id === p.owner_id) || {};
-      return { ...p, photos: await Promise.all((p.photos || []).map(demoPhotoUrl)), company: o.company || o.full_name || '', premium: !!(o.premium_until && o.premium_until >= today),
+      return { ...p, photos: await Promise.all((p.photos || []).map(demoPhotoUrl)), company: o.company || o.full_name || '', company_image: o.store_image || null, video: p.video ? await demoPhotoUrl(p.video) : null, premium: !!(o.premium_until && o.premium_until >= today),
         units: await Promise.all((d.units || []).filter(u => u.project_id === p.id).map(async u => ({ ...u, plan: u.plan ? await demoPhotoUrl(u.plan) : null }))) };
     }));
   },
@@ -268,7 +268,12 @@ const Live = {
     const q = id ? this.sb.from('listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('listings').insert(fields);
     const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
   },
-  async removeListing(id) { const old = await this._oldRow('listings', id); const { error } = await this.sb.from('listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
+  async removeListing(id) { const old = await this._oldRow('listings', id); await this._takeDown('listings', id, old); await this._rmFiles(this._files(old)); },
+  /* הורדה: הקבצים נמחקים מהאחסון, ולכן גם הכתובות שלהם יורדות מהמודעה (אחרת "פרסום מחדש" חזר עם תמונות שבורות) */
+  async _takeDown(table, id, old) {
+    const f = { status: 'removed' }; if (old) { f.photos = []; ['video', 'plan'].forEach(k => { if (old[k]) f[k] = null; }); }
+    const { error } = await this.sb.from(table).update(f).eq('id', id); if (error) throw error;
+  },
   async publicListings() { const { data, error } = await this.sb.from('public_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
   async allListings(status) { let q = this.sb.from('listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
   async setListingStatus(id, status, reason) { const { error } = await this.sb.from('listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
@@ -279,7 +284,7 @@ const Live = {
     const q = id ? this.sb.from('car_listings').update(this.user().role === 'admin' ? (status ? { ...fields, status } : fields) : { ...fields, status: 'pending' }).eq('id', id) : this.sb.from('car_listings').insert(fields);
     const { data, error } = await q.select().single(); if (error) throw error; await this._afterSave(old, fields); return data;
   },
-  async removeCar(id) { const old = await this._oldRow('car_listings', id); const { error } = await this.sb.from('car_listings').update({ status: 'removed' }).eq('id', id); if (error) throw error; await this._rmFiles(this._files(old)); },
+  async removeCar(id) { const old = await this._oldRow('car_listings', id); await this._takeDown('car_listings', id, old); await this._rmFiles(this._files(old)); },
   async publicCars() { const { data, error } = await this.sb.from('public_car_listings').select('*').order('approved_at', { ascending: false }).limit(500); if (error) throw error; return data; },
   async allCars(status) { let q = this.sb.from('car_listings').select('*, owner:profiles(id, full_name, phone, role, company, license_no)').order('updated_at', { ascending: false }).limit(300); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data; },
   async setCarStatus(id, status, reason) { const { error } = await this.sb.from('car_listings').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
@@ -292,8 +297,10 @@ const Live = {
   },
   async removeProject(id) {
     const old = await this._oldRow('projects', id), units = await this.projectUnits(id).catch(() => []);
-    const { error } = await this.sb.from('projects').update({ status: 'removed' }).eq('id', id); if (error) throw error;
-    await this._rmFiles([...this._files(old), ...units.map(u => u.plan).filter(Boolean)]);
+    const plans = units.map(u => u.plan).filter(Boolean);
+    await this._takeDown('projects', id, old);
+    if (plans.length) { const { error } = await this.sb.from('units').update({ plan: null }).eq('project_id', id); if (error) console.warn('תוכניות הדירות', error); }
+    await this._rmFiles([...this._files(old), ...plans]);
   },
   async projectUnits(pid) { const { data, error } = await this.sb.from('units').select('*').eq('project_id', pid); if (error) throw error; return data; },
   async saveUnits(pid, rows) {
@@ -346,6 +353,13 @@ const Live = {
   async setUser(id, patch) { const { error } = await this.sb.from('profiles').update(patch).eq('id', id); if (error) throw error; }
 };
 
+/* קובץ שכבר עלה לא עולה שוב כשהשמירה נכשלה ולוחצים שוב (נכס, רכב ופרויקט). UP_DONE.delete(f) אחרי שהקובץ נמחק מהאחסון */
+const UP_DONE = new WeakMap();
+for (const E of [Live, Demo]) {
+  const vid = E.uploadVideo, ph = E.uploadPhotos;
+  E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
+  E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
+}
 let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
 
@@ -400,7 +414,7 @@ async function initBackend() {
   const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
   if (sb.url && sb.key && !demoTest) {
     try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
-    catch (e) { console.warn('Supabase לא נטען', e); setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
+    catch (e) { console.warn('Supabase לא נטען', e); HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
   }
   await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
   if (typeof loadAds === 'function') loadAds();

@@ -35,7 +35,8 @@ Object.assign(Live, {
   async markSold(id, outcome) {
     const old = await this._oldRow('listings', id);
     const { data, error } = await this.sb.rpc('mark_listing_sold', { p_id: +id, p_outcome: outcome }); if (error) throw error;
-    await this._rmFiles(this._files(old)); return data;   // כמו "הורדה": התמונות נמחקות מהאחסון
+    try { await this._takeDown('listings', id, old); await this._rmFiles(this._files(old)); } catch (e) { console.warn('ניקוי אחרי סימון', e); }   // כמו "הורדה": הקבצים נמחקים וגם הכתובות שלהם. המודעה כבר ירדה, לכן כישלון כאן לא מבטל
+    return data;
   },
   async mySales() { const { data, error } = await this.sb.from('agency_sales').select('*').eq('owner_id', this.session.user.id).order('created_at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
   async deleteSale(id) { const { error } = await this.sb.from('agency_sales').delete().eq('id', id); if (error) throw error; },
@@ -100,7 +101,7 @@ Object.assign(Demo, {
     if (d.sales.filter(s => s.owner_id === me.id && ilDay(new Date(s.created_at)) === today).length >= 30) throw rvErr('too many', '54000');
     const s = { id: d.seq++, owner_id: me.id, outcome, prop_kind: (l.kind || (['buy', 'rent'].includes(l.mode) ? 'דירה' : '')).slice(0, 30) || null, city: (l.city || '').slice(0, 40) || null, hood: (l.hood || '').slice(0, 60) || null,
       rooms: l.rooms != null ? +l.rooms : null, sqm: l.sqm || null, deal_month: ilMonth(Date.now()), created_at: new Date().toISOString() };
-    d.sales.push(s); l.status = 'removed'; l.updated_at = isoDay(Date.now()); this.save(d); return s.id;
+    d.sales.push(s); Object.assign(l, { status: 'removed', photos: [], video: null, plan: null }); l.updated_at = isoDay(Date.now()); this.save(d); return s.id;
   },
   async mySales() { const d = this.db(); return (d.sales || []).filter(s => s.owner_id === d.session).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
   async deleteSale(id) { const d = this.db(), me = this.user(); d.sales = (d.sales || []).filter(s => !(s.id === +id && me && (s.owner_id === me.id || me.role === 'admin'))); this.save(d); },

@@ -1,11 +1,17 @@
 /* ===== התפריט התחתון בטלפון — כמו בפייסבוק ואינסטגרם (אריאל 20.12.2026): נעלם בגלילה למטה, חוזר מיד בגלילה למעלה, וגם בראש העמוד ובסופו.
    קודם (חבילה 3ב) באייפון הוא חזר רק בסוף העמוד: פריימים בלי תנועה (0 פיקסלים) איפסו את המונה, ורק קפיצת הגומי בסוף נראתה כמו גלילה למעלה.
-   --mbar-h = הגובה האמיתי של הסרגל, כולל אזור הבית באייפון — ממנו המרווח בסוף העמוד, כפתור הנגישות, סרגל ההשוואה וההודעות.
+   --mbar-h = כל הגובה שהסרגל הצף תופס מתחתית המסך (סרגל, רווח, אזור הבית באייפון וכפתור הפרסום הבולט) — ממנו המרווח בסוף העמוד, כפתור הנגישות, סרגל ההשוואה וההודעות.
    מוסתר גם כשהמקלדת פתוחה בשדה טקסט, כדי שלא יכסה את מה שמקלידים. ===== */
 (() => {
   const bar = $('.mbar'); if (!bar || !IS_APP) return;   // באתר בדפדפן אין סרגל תחתון — רק באפליקציה (אריאל 20.12.2026)
   const root = document.documentElement, body = document.body, vv = window.visualViewport;
-  const setH = () => { const h = bar.offsetHeight; if (h) root.style.setProperty('--mbar-h', h + 'px'); };
+  // הסרגל צף (חבילה 17): הגובה שהוא תופס = הסרגל + הרווח מתחתיו + מה שבולט למעלה מכפתור הפרסום
+  const pub = $('.mb-pub-ic', bar);
+  const setH = () => {
+    const h = bar.offsetHeight; if (!h) return;
+    const up = pub ? Math.max(0, bar.getBoundingClientRect().top - pub.getBoundingClientRect().top) : 0;
+    root.style.setProperty('--mbar-h', Math.ceil(h + up + (parseFloat(getComputedStyle(bar).bottom) || 0)) + 'px');
+  };
   if (window.ResizeObserver) new ResizeObserver(setH).observe(bar, { box: 'border-box' });
   window.addEventListener('resize', setH);   // סיבוב המסך משנה את אזור הבית (ריפוד) — לא תמיד מדווח ב-ResizeObserver
   setH();

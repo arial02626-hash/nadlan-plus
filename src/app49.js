@@ -67,12 +67,7 @@ function viewsSvg(days) {
 
 /* הודעה באתר על עדכון התקנון ומדיניות הפרטיות (סעיף 1.5: 14 יום מראש), עד 31.12.2026 */
 (function siteNotice() {
-  const KEY = 'nadlanplus_notice_t32';
-  if (Date.now() >= Date.parse('2026-12-31T00:00:00+02:00')) return;
-  try { if (localStorage.getItem(KEY)) return; } catch (e) {}
-  const el = document.createElement('div');
-  el.className = 'site-note'; el.setAttribute('role', 'note');
-  el.innerHTML = '<span><b>עדכון לתקנון ולמדיניות הפרטיות:</b> מ-31.12.2026 מודעות נכס ורכב מוצגות 30 יום ואז נמחקות לגמרי. <a href="?doc=terms">לתקנון המעודכן</a></span><button type="button" class="site-note-x" aria-label="סגירת ההודעה"><i class="ti ti-x"></i></button>';
-  el.querySelector('button').onclick = () => { el.remove(); try { localStorage.setItem(KEY, '1'); } catch (e) {} };
-  document.body.prepend(el);
+  // ההודעה עצמה ב-body.html; התאריך והסגירה נבדקים בסקריפט שבראש הדף (html.note-on), לפני הציור — כך הדף לא קופץ
+  const b = document.querySelector('.site-note-x'); if (!b) return;
+  b.onclick = () => { document.documentElement.classList.remove('note-on'); try { localStorage.setItem('nadlanplus_notice_t32', '1'); } catch (e) {} };
 })();

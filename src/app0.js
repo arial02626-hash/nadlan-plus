@@ -119,7 +119,7 @@ const I18N = (() => {
   function txt(n) {
     const v = n.nodeValue;
     if (!v || !HEB.test(v) || mine.get(n) === v || (n.parentElement && n.parentElement.tagName === 'TEXTAREA')) return;
-    const t = tr(v);
+    const t = (LANG !== 'he' && n.parentElement && n.parentElement.getAttribute('data-' + LANG)) || tr(v);   // מילה עם שני מובנים ("אני" בסרגל / בטופס): data-en / data-ar על האלמנט
     if (t !== v) {
       const p = n.parentElement;   // <option> בלי value: הערך נשאר בעברית (סינון ושמירה בקוד), רק הטקסט מתורגם
       if (p && p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value);
@@ -183,6 +183,10 @@ const I18N = (() => {
     if (!REV) {
       REV = new Map();
       const add = (e, k) => { if (e.length >= 2 && !STOP.has(e) && !/\d/.test(e) && !REV.has(e)) REV.set(e, k); };
+      // מילים נפוצות בחיפוש שהמילון לא מכיר או מתרגם אחרת ("Home" = דף הבית)
+      Object.entries({ בית: 'home house بيت منزل', בתים: 'homes houses بيوت منازل', דירה: 'flat', דירות: 'flats', רכב: 'car سيارة', רכבים: 'cars سيارات', וילה: 'villa فيلا', חנות: 'shop store محل', מכירה: 'sale', השכרה: 'rent',
+        'יד שנייה': 'second_hand pre_owned', משומש: 'used مستعمل مستعملة', חדש: 'new جديد جديدة' })
+        .forEach(([he, l]) => l.split(' ').forEach(w => add(w.replace('_', ' '), he)));
       for (const [k, v] of T) {   // הערים והיצרנים ראשונים במילון, ולכן הם קודמים
         if (/\{\d+\}/.test(k) || k.split(' ').length > 3 || !HEB.test(k)) continue;
         const e = rn(v); if (!e || e.split(' ').length > 3) continue;

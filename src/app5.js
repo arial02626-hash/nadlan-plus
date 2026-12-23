@@ -104,7 +104,7 @@ function initHoods() {
 }
 function showHood(n) {
   if (S.mode !== 'buy') setMode('buy');
-  $('#q').value = n; S.q = n; S.limit = 6; S.area = null; resetAreaUI(); renderAll();
+  smartApply(smartParse(n), n); S.q = n; S.limit = 6; S.area = null; resetAreaUI(); renderAll();
   goTo('listings');
   const k = filtered().length; toast(k ? `נמצאו ${k} נכסים ב${n}` : `אין כרגע נכסים לדוגמה ב${n}`);
 }

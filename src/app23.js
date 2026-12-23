@@ -82,7 +82,7 @@ function renderProjects() {
       <p class="lead">${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)}${p.country && p.country !== 'IL' ? ', ' + escH((AB.find(c => c.code === p.country) || {}).name || '') : ''}${p.address ? ' · ' + escH(p.address) : ''}${p.delivery ? ' · אכלוס משוער ' + escH(p.delivery) : ''}${p.company ? ' · ' + escH(p.company) : ''}</p>
       <div class="prj-acts">${!p.sample && typeof msgBtnHTML === 'function' ? msgBtnHTML('project', String(p.id).slice(1), p.name) : ''}<button type="button" class="btn btn-line" data-shr="p:${escH(p.id)}"><i class="ti ti-share-3"></i>שיתוף הפרויקט</button></div>${!p.sample && typeof agCardSlot === 'function' ? agCardSlot('project', String(p.id).slice(1)) : ''}
       ${p.description ? `<p class="prj-desc"${UC(!p.sample)}>${escH(p.description)}</p>` : ''}
-      ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
+      ${p.photos && p.photos.length ? `<div class="prj-strip">${p.photos.map(ph => `<img src="${escH(ph)}" alt="" loading="lazy">`).join('')}</div>` : ''}${p.video ? vidHTML(p) : ''}</div>
     <div class="unit-board panel">
       <div class="ub-top"><div class="ub-counts"><span class="ub-c"><i class="ti ti-list"></i>סה״כ <b>${c.total}</b></span><span class="ub-c st-dot ok">פנוי <b>${c.available}</b></span><span class="ub-c st-dot mid">בהרשמה <b>${c.reserved}</b></span><span class="ub-c st-dot no">נמכר <b>${c.sold}</b></span></div>
         <span class="ub-live">${p.sample ? 'נתוני דוגמה' : `<i class="ti ti-point-filled"></i>מתעדכן על ידי היזם${last ? ' · עודכן ' + new Date(last).toLocaleDateString(LOCALE) : ''}`}</span></div>
@@ -205,12 +205,20 @@ async function renderMyProjects(root) {
     <div id="prjEditor"></div>`;
   const grid = $('.acc-grid', root); if (grid) grid.after(sec); else root.append(sec);
 }
+/* טופס הפרויקט וטופס המודעה (נכס/רכב) משתמשים באותם ACC.newPhotos / ACC.video ובאותם מזהים, לכן לא פותחים אחד מעל השני:
+   בלי זה שמירת הפרויקט אחרי טופס מודעה מחקה את התמונות והסרטון שלו */
+function closePrjForm() {
+  const f = $('#prjForm'); if (!f) return true;
+  const changed = formDirty(f) || ACC.newPhotos.length || ACC.newVideo || f._was !== JSON.stringify([ACC.keptPhotos, ACC.video]);
+  if (changed && !confirm('בטופס הפרויקט יש שינויים שלא נשמרו. לסגור אותו בלי לשמור?')) return false;
+  $('#prjEditor').innerHTML = ''; return true;
+}
 async function openProjectEditor(id) {
   const box = $('#prjEditor'); if (!box) return;
   const u = Backend.user(); if (profileIncomplete(u)) { toast('קודם משלימים את הפרופיל'); return; }
   const p = id ? (await Backend.myProjects()).find(x => String(x.id) === String(id)) : null;
   ACC.editing = null; const le = $('#lstEditor'); if (le) le.innerHTML = '';
-  ACC.newPhotos = []; ACC.keptPhotos = p ? [...(p.photos || [])] : [];
+  ACC.newPhotos = []; ACC.keptPhotos = p ? [...(p.photos || [])] : []; ACC.video = p && p.video || null; ACC.newVideo = null;
   const v = k => escH(p && p[k] != null ? p[k] : '');
   box.innerHTML = `<form id="prjForm" class="adv-form adv-req lst-form" novalidate><h3 class="acc-h2">${p ? 'פרטי הפרויקט' : 'פרויקט חדש'}</h3>
     ${p && p.status === 'approved' ? '<p class="demo-note"><i class="ti ti-info-circle"></i>הפרויקט באוויר. שינוי בפרטים מחזיר אותו לבדיקה קצרה. עדכון מצב דירות ומחירים — לא.</p>' : ''}
@@ -225,10 +233,13 @@ async function openProjectEditor(id) {
     <label><span>תיאור</span><textarea name="description" rows="4" maxlength="3000">${v('description')}</textarea></label>
     <fieldset><legend>הדמיות ותמונות (עד 8)</legend><div class="lst-photos" id="lstPhotos"></div>
       <label class="ed-drop"><input type="file" id="lstFiles" accept="image/jpeg,image/png,image/webp" multiple><i class="ti ti-photo-plus"></i><b>הוספת תמונות</b><span>הדמיות של הפרויקט מסומנות באתר כ"הדמיה" על ידיכם בתיאור.</span></label></fieldset>
+    <fieldset><legend>סרטון קצר ל-Reels (לא חובה)</legend><div id="lstVideo"></div>
+      <label class="ed-drop"><input type="file" id="lstVid" accept="video/mp4,video/webm,video/quicktime"><i class="ti ti-video-plus"></i><b>הוספת סרטון</b><span>סרטון אנכי מהטלפון, עד 60 שניות ועד 50MB. מופיע ב-Reels, בדף הבית ובעמוד הפרויקט.</span></label></fieldset>
     <label class="chk"><input type="checkbox" name="consent" required><span>אני מורשה לשווק את הפרויקט, הפרטים נכונים, ויש לי זכות להשתמש בתמונות *</span></label>
     <div class="form-err" role="alert" hidden></div>
     <div class="tv-actions"><button class="btn btn-primary btn-lg" type="submit"><i class="ti ti-send"></i>${p ? 'שמירה ושליחה לאישור' : 'שליחה לאישור'}</button><button class="btn btn-line" type="button" data-prj-cancel>ביטול</button></div></form>`;
-  const f = $('#prjForm'), valid = bindValidation(f); renderEditorPhotos();
+  const f = $('#prjForm'), valid = bindValidation(f); f._was = JSON.stringify([ACC.keptPhotos, ACC.video]); renderEditorPhotos(); renderEditorVideo();
+  $('#lstVid').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (file) await pickEditorVideo(file); });
   f.country.addEventListener('change', () => { f.currency.value = { IL: 'ILS', AE: 'AED', US: 'USD', GE: 'USD' }[f.country.value] || 'EUR'; });
   $('#lstFiles').addEventListener('change', async e => {
     const files = [...e.target.files], room = 8 - ACC.keptPhotos.length - ACC.newPhotos.length;
@@ -238,19 +249,26 @@ async function openProjectEditor(id) {
   f.addEventListener('submit', async e => {
     e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
     if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
-    const fd = new FormData(f), b = $('button[type=submit]', f); b.disabled = true;
+    const fd = new FormData(f), b = $('button[type=submit]', f), label = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="tv-spin sm"></span>שולח…';
     const row = { name: fd.get('name').trim(), city: fd.get('city').trim(), hood: fd.get('hood').trim() || null, address: fd.get('address').trim() || null, delivery: fd.get('delivery').trim() || null, description: fd.get('description').trim() || null, country: fd.get('country') || 'IL', currency: fd.get('currency') || 'ILS' };
     const pt = fd.get('prop_type') || null, ey = fd.get('exp_yield') === '' ? null : Math.min(30, Math.max(0, Math.round(+fd.get('exp_yield') * 10) / 10));
     if (pt || (p && 'prop_type' in p)) row.prop_type = pt;   // נשלח רק כשיש ערך או כשהעמודה כבר קיימת (לפני מיגרציה 027 השרת לא מכיר אותה)
     if (ey != null || (p && 'exp_yield' in p)) row.exp_yield = ey;
     try {
+      if (ACC.newVideo || ACC.video || (p && p.video)) row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;   // כמו למעלה: נשלח רק כשיש מה לשמור (עמודה מ-033)
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : []; row.photos = [...ACC.keptPhotos, ...up]; if (p) row.id = p.id;
-      let saved, partial = false;
-      try { saved = await Backend.saveProject(row); }
-      catch (e1) { if (!('prop_type' in row || 'exp_yield' in row) || !/prop_type|exp_yield|PGRST204|column/i.test(String(e1 && (e1.message || e1.code)))) throw e1; delete row.prop_type; delete row.exp_yield; saved = await Backend.saveProject(row); partial = true; }
-      toast((p ? 'נשמר ונשלח לאישור' : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.') + (partial ? ' סוג הנכס והתשואה עוד לא נשמרים בשרת.' : ''));
+      let saved = null; const lost = [];
+      while (!saved) {
+        try { saved = await Backend.saveProject(row); }
+        catch (e1) {   // השרת עוד לא מכיר עמודה (לפני 027 / 033): מוותרים רק עליה
+          const k = ['video', 'prop_type', 'exp_yield'].find(x => x in row && String(e1 && e1.message).includes(`'${x}'`)); if (!k) throw e1;
+          if (k === 'video' && ACC.newVideo && Backend._rmFiles) { await Backend._rmFiles([row.video]); UP_DONE.delete(ACC.newVideo); }
+          delete row[k]; lost.push(k);
+        }
+      }
+      toast((p ? 'נשמר ונשלח לאישור' + (lost.length ? '.' : '') : 'הפרויקט נשלח לאישור. עכשיו מוסיפים את הדירות.') + (lost.includes('video') ? ' הסרטון עוד לא נשמר. אפשר להוסיף אותו מאוחר יותר.' : lost.length ? ' סוג הנכס והתשואה עוד לא נשמרים בשרת.' : ''));
       await renderAccount(); if (!p) setTimeout(() => openUnitsEditor(saved.id), 150);
-    } catch (ex) { console.warn(ex); b.disabled = false; err.textContent = 'השמירה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
+    } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השמירה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
   });
   box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
@@ -304,7 +322,7 @@ async function admProjectsBlock(status) {
   const list = Backend.allProjects ? await Backend.allProjects(status).catch(() => []) : [];
   if (!list.length) return '';
   return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
-    return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}</div>
+    return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${p.video ? `<video data-vid="${escH(p.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון של הפרויקט"></video>` : ''}</div>
       <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
         <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
         <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
@@ -339,7 +357,7 @@ function initProjects() {
     const um = t.closest('[data-unit-mort]'); if (um && p) { const u = p.units.find(x => String(x.id) === um.dataset.unitMort), m = $('#mAmt'); closeDlg(); if (m) { m.value = Math.round(u.price * .75 / 50000) * 50000; m.dispatchEvent(new Event('input', { bubbles: true })); } goTo('calc'); toast('סכום ההלוואה הוגדר ל-75% ממחיר הדירה'); return; }
     if (t.closest('[data-prj-new]')) { openProjectEditor(); return; }
     const pe = t.closest('[data-prj-edit]'); if (pe) { openProjectEditor(pe.dataset.prjEdit); return; }
-    const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? הדירות והתמונות שלו יימחקו מהתצוגה.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
+    const pr = t.closest('[data-prj-remove]'); if (pr) { if (confirm('להוריד את הפרויקט מהאתר? התמונות, הסרטון ותוכניות הדירות שלו יימחקו.')) { try { await Backend.removeProject(+pr.dataset.prjRemove || pr.dataset.prjRemove); toast('הפרויקט הורד'); await loadProjects(); renderAccount(); } catch (ex) { toast('ההורדה נכשלה'); } } return; }
     const pu = t.closest('[data-prj-units]'); if (pu) { openUnitsEditor(pu.dataset.prjUnits); return; }
     const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
     if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }

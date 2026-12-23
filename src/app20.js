@@ -37,7 +37,7 @@ const kmF = n => nf.format(n) + ' ק״מ';
 const handTxt = h => ['חדש', 'יד ראשונה', 'יד שנייה', 'יד שלישית', 'יד רביעית'][h] || `יד ${h}`;
 
 /* ----- איור רכב (צד), לפי סוג מרכב וצבע ----- */
-function carArt(c, big) {
+function carArt(c, big, k = '') {   // k: אותו רכב בשני מקומות בדף (דף הבית והמדור) — מזהה נפרד לצבע
   const body = {
     small: 'M38 118 C40 96 58 92 74 90 L112 66 C122 60 132 58 150 58 L214 58 C232 58 244 66 256 80 L276 98 C292 100 302 108 302 120 L302 132 L38 132 Z',
     family: 'M24 120 C26 104 44 98 66 96 L110 70 C120 64 134 60 154 60 L222 60 C240 60 252 66 266 78 L292 98 C312 100 326 108 326 122 L326 134 L24 134 Z',
@@ -52,7 +52,7 @@ function carArt(c, big) {
     ev: 'M124 72 L166 64 L196 64 L196 96 L100 96 Z M204 64 L220 64 C236 64 250 72 262 84 L272 96 L204 96 Z',
     van: 'M236 48 C248 48 256 54 262 62 L286 92 L236 92 Z'
   }[c.body] || '';
-  const light = c.color && /^#[EF]/i.test(c.color), id = 'cg' + c.id + (big ? 'b' : '');
+  const light = c.color && /^#[EF]/i.test(c.color), id = 'cg' + k + c.id + (big ? 'b' : '');
   return `<svg class="car-svg" viewBox="0 0 350 170" role="img" aria-label="איור להמחשה: ${escH(c.make)} ${escH(c.model)}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="${c.color}" stop-opacity=".78"/></linearGradient></defs>
     <ellipse cx="175" cy="150" rx="150" ry="9" style="fill:rgb(var(--ink-rgb) / .14)"/>

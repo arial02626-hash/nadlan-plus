@@ -17,7 +17,7 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
-JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js', 'app52.js', 'app53.js']
+JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js', 'app52.js', 'app53.js', 'app54.js']
 
 d = pathlib.Path(__file__).parent
 root = d.parent
@@ -57,6 +57,7 @@ def slim_css(code):
 import os as _os
 if not _os.environ.get('NO_SLIM'): js, css = slim_js(js), slim_css(css)
 DEMO = bool(re.search(r'demoMode:\s*true', src['app1.js']))
+if not DEMO: body = re.sub(r'<div class="demo-bar" id="demoBar".*?</div>\n', '', body, flags=re.S)   # בלי סרגל הדגמה כבר ב-HTML — שהדף לא יקפוץ כשהסקריפט מסיר אותו
 cities = []
 for c in re.findall(r"city: '([^']+)'", src['app1.js']):
     if c.startswith('ti-') or c in cities: continue
@@ -154,7 +155,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None, lang='he'
 <!-- סיור תלת־ממדי (app10.js): Spark (MIT) ו-three.js 0.180. נטענים רק כשפותחים סיור כזה -->
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}}}</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-<script>/* 20.12.2026: האם זו האפליקציה (ממסך הבית)? כמו IS_APP ב-app21 — רק באפליקציה יש סרגל תחתון בטלפון */(function(){{var a=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;try{{if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('np_app','1');a=a||sessionStorage.getItem('np_app')==='1'}}catch(e){{}}if(a)document.documentElement.classList.add('is-app')}})();</script>
+<script>/* 20.12.2026: האם זו האפליקציה (ממסך הבית)? כמו IS_APP ב-app21 — רק באפליקציה יש סרגל תחתון בטלפון */(function(){{var a=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;try{{if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('np_app','1');a=a||sessionStorage.getItem('np_app')==='1'}}catch(e){{}}if(a)document.documentElement.classList.add('is-app');/* הודעת התקנון: עד 31.12.2026, עד שסוגרים אותה (app49) */try{{if(Date.now()<Date.parse('2026-12-31T00:00:00+02:00')&&!localStorage.getItem('nadlanplus_notice_t32'))document.documentElement.classList.add('note-on')}}catch(e){{}}}})();</script>
 <script>/* חבילה 11: שפה — דף השפה (en.html / ar.html), אחרת ?lang=he|en|ar, אחרת מה שנשמר. בשפה שאינה עברית: כיוון, ומילון התרגום נטען מיד (הדף מוסתר עד שהוא מתורגם, לכל היותר 3 שניות) */(function(){{var d=document.documentElement,P='{plang}',q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=P||(q&&q[1]);try{{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}}catch(e){{}}if(l!=='en'&&l!=='ar')l='he';window.NP_LANG=l;if(l==='he')return;d.lang=l;d.dir=l==='en'?'ltr':'rtl';d.classList.add('i18n-wait');window.NP_I18N_P=fetch('i18n/'+l+'.json?v={I18N_VER}').then(function(r){{return r.ok?r.json():null}}).catch(function(){{return null}});setTimeout(function(){{d.classList.remove('i18n-wait')}},3000)}})();</script><style>html.i18n-wait body{{visibility:hidden}}</style>
 <script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 {preset_js}

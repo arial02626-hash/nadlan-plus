@@ -1,4 +1,5 @@
 <a class="sr-only" href="#main">דלג לתוכן הראשי</a>
+<div class="site-note" role="note"><span><b>עדכון לתקנון ולמדיניות הפרטיות:</b> מ-31.12.2026 מודעות נכס ורכב מוצגות 30 יום ואז נמחקות לגמרי. <a href="?doc=terms">לתקנון המעודכן</a></span><button type="button" class="site-note-x" aria-label="סגירת ההודעה"><i class="ti ti-x" aria-hidden="true"></i></button></div>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="demo-bar" id="demoBar" role="note">גרסת הדגמה: <b>הנכסים, המחירים והמספרים באתר הם דוגמאות להמחשה בלבד</b> ואינם נכסים אמיתיים</div>
 
@@ -63,25 +64,25 @@
       <p class="sub">חיפוש חכם, ניתוח מחיר וכל המידע — במקום אחד</p>
 
       <div class="search-card" id="searchCard">
-        <div class="tabs" role="tablist" aria-label="סוג חיפוש" id="modeTabs">
-          <span class="tab-pill" id="tabPill"></span>
-          <button role="tab" data-mode="buy" aria-selected="true">קנייה</button>
-          <button role="tab" data-mode="rent" aria-selected="false">השכרה</button>
-          <button role="tab" data-mode="commercial" aria-selected="false">מסחרי</button>
-        </div>
         <form class="search-row" id="searchForm" role="search" autocomplete="off">
           <div class="field">
-            <i class="ti ti-map-pin"></i>
-            <label class="sr-only" for="q">עיר, שכונה או רחוב</label>
-            <input id="q" type="text" placeholder="עיר, שכונה או רחוב…" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+            <i class="ti ti-map-pin" aria-hidden="true"></i>
+            <label class="sr-only" for="q">נכס, עיר או מתווך</label>
+            <input id="q" type="text" placeholder="נכס, עיר או מתווך" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
             <button type="button" class="mic" id="micBtn" aria-label="חיפוש בקול" hidden><i class="ti ti-microphone"></i></button>
+            <button class="btn btn-primary go" type="submit"><i class="ti ti-search" aria-hidden="true"></i><span>חיפוש</span></button>
             <ul class="suggest" id="suggest" role="listbox"></ul>
           </div>
-          <button class="btn btn-primary go" type="submit"><i class="ti ti-search"></i>חיפוש</button>
+          <button type="button" class="adv-toggle" id="advToggle" aria-expanded="false" aria-controls="adv" aria-label="סינון: סוג עסקה, תקציב, גודל וחדרים" title="סינון"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></button>
         </form>
-        <button class="adv-toggle" id="advToggle" aria-expanded="false" aria-controls="adv"><i class="ti ti-adjustments-horizontal"></i>תקציב, גודל וחדרים<i class="ti ti-chevron-down"></i></button>
         <div class="adv" id="adv">
           <div>
+            <div class="tabs" role="tablist" aria-label="סוג חיפוש" id="modeTabs">
+              <span class="tab-pill" id="tabPill"></span>
+              <button type="button" role="tab" data-mode="buy" aria-selected="true">קנייה</button>
+              <button type="button" role="tab" data-mode="rent" aria-selected="false">השכרה</button>
+              <button type="button" role="tab" data-mode="commercial" aria-selected="false">מסחרי</button>
+            </div>
             <div class="adv-inner">
               <div>
                 <div class="lbl"><span id="priceLbl">תקציב</span><output id="priceOut">—</output></div>
@@ -101,8 +102,17 @@
                 </div>
               </div>
             </div>
+            <button type="submit" form="searchForm" class="btn btn-primary adv-go"><i class="ti ti-search" aria-hidden="true"></i>הצגת התוצאות</button>
           </div>
         </div>
+      </div>
+      <div class="qchips" role="group" aria-label="חיפוש לפי קטגוריה">
+        <a class="qchip" href="#projects"><i class="ti ti-building-skyscraper" aria-hidden="true"></i>פרויקטים חדשים</a>
+        <a class="qchip" href="#listings" data-mode="buy"><i class="ti ti-home-2" aria-hidden="true"></i>מכירה</a>
+        <a class="qchip" href="#listings" data-mode="rent"><i class="ti ti-key" aria-hidden="true"></i>השכרה</a>
+        <a class="qchip" href="#listings" data-mode="commercial"><i class="ti ti-briefcase" aria-hidden="true"></i>מסחרי</a>
+        <a class="qchip" href="#cars"><i class="ti ti-car" aria-hidden="true"></i>רכב</a>
+        <a class="qchip" href="#abroad"><i class="ti ti-world" aria-hidden="true"></i>חו״ל</a>
       </div>
       <div class="popular" id="popular"><span>חיפושים נפוצים:</span></div>
     </div>
@@ -116,18 +126,8 @@
   </div></div>
 </section>
 
-<!-- ================= מודעות בדף הבית (app15.js) ================= -->
-<section class="sec home-feed" id="homeFeed" data-view="home" aria-labelledby="hfTitle">
-  <div class="wrap">
-    <div class="sec-head"><div><h2 id="hfPremTitle"><i class="ti ti-crown"></i> מודעות פרימיום</h2><p class="lead">נכסים של מנויי פרימיום. מודעות מקודמות, מסומנות.</p></div>
-      <a class="btn btn-line" href="#pro" data-go="pro"><i class="ti ti-crown"></i>להצטרפות לפרימיום</a></div>
-    <div class="grid hf-prem" id="hfPrem"></div>
-    <div class="sec-head hf-recent-head"><div><h2 id="hfTitle">עלו ועודכנו לאחרונה</h2><p class="lead">מודעות חדשות ומודעות שעודכנו השבוע.</p></div>
-      <div class="mode-chips" role="group" aria-label="סינון לפי סוג נכס"><button data-feed="all" aria-pressed="true">הכול</button><button data-feed="buy" aria-pressed="false">למכירה</button><button data-feed="rent" aria-pressed="false">להשכרה</button><button data-feed="commercial" aria-pressed="false">מסחרי</button></div></div>
-    <div class="hf-recent" id="hfRecent"></div>
-    <div class="hf-more"><a class="btn btn-primary btn-lg" href="#listings" data-go="listings">לכל הנכסים <i class="ti ti-arrow-left"></i></a></div>
-  </div>
-</section>
+<!-- ================= דף הבית בשורות לפי נושא (app15.js) ================= -->
+<div class="sec home-feed" id="homeFeed" data-view="home"><div class="wrap" id="homeRows"></div></div>
 
 <!-- ================= יתרונות ================= -->
 <div class="wrap values" data-view="home">
@@ -339,19 +339,37 @@
       <h1>משרדי תיווך וסוכנויות רכב</h1>
       <p class="lead">מצאו משרד תיווך או סוכנות רכב לפי עיר. דירוג והמלצות מגיעים רק ממי שפנה לעסק דרך NexIL.</p>
     </div>
-    <div class="dir-bar">
-      <div class="cat-tabs dir-tabs" role="tablist" aria-label="סוג העסק">
-        <button type="button" role="tab" class="ct" id="dirTabBroker" aria-selected="true" aria-controls="dirList" data-dir-role="broker"><i class="ti ti-home" aria-hidden="true"></i>משרדי תיווך</button>
-        <button type="button" role="tab" class="ct" id="dirTabDealer" aria-selected="false" aria-controls="dirList" data-dir-role="dealer" tabindex="-1"><i class="ti ti-car" aria-hidden="true"></i>סוכנויות רכב</button>
-      </div>
-      <form class="dir-city" id="dirCity" role="search" aria-label="חיפוש לפי עיר">
-        <label for="dirCityIn">עיר</label>
-        <div class="dir-city-in"><input id="dirCityIn" type="search" data-ac="city" autocomplete="off" placeholder="כל הארץ"><button type="submit" class="btn btn-primary">הצגה</button></div>
-      </form>
+    <div class="mode-chips dir-roles" role="group" aria-label="סוג העסק">
+      <button type="button" data-dir-role="broker" aria-pressed="true"><i class="ti ti-home" aria-hidden="true"></i>משרדי תיווך</button>
+      <button type="button" data-dir-role="dealer" aria-pressed="false"><i class="ti ti-car" aria-hidden="true"></i>סוכנויות רכב</button>
     </div>
-    <h2 class="dir-head" id="dirHead"><span>כל הארץ</span></h2>
-    <p class="tc-note" id="dirNote" hidden>הסדר: דירוג (עם משקל למספר ההמלצות), ואחר כך מספר המודעות הפעילות.</p>
-    <div class="dir-list" id="dirList" role="tabpanel" aria-labelledby="dirTabBroker" aria-live="polite"></div>
+    <div class="cat-tabs dir-tabs" role="tablist" aria-label="איך לחפש">
+      <button type="button" role="tab" class="ct" id="dirTabNear" aria-selected="false" aria-controls="dirPanel" data-dir-tab="near" tabindex="-1"><i class="ti ti-current-location" aria-hidden="true"></i>לידי</button>
+      <button type="button" role="tab" class="ct" id="dirTabArea" aria-selected="true" aria-controls="dirPanel" data-dir-tab="area"><i class="ti ti-award" aria-hidden="true"></i>מומלצים באזור</button>
+      <button type="button" role="tab" class="ct" id="dirTabFree" aria-selected="false" aria-controls="dirPanel" data-dir-tab="free" tabindex="-1"><i class="ti ti-search" aria-hidden="true"></i>חיפוש חופשי</button>
+    </div>
+    <div id="dirPanel" role="tabpanel" aria-labelledby="dirTabArea">
+      <div class="dir-pane" data-dir-pane="near" hidden>
+        <button type="button" class="btn btn-primary" id="dirGeo"><i class="ti ti-current-location" aria-hidden="true"></i><span>מצאו עסקים לידי</span></button>
+        <p class="tc-note">המיקום נשאר במכשיר שלכם: ממנו בוחרים את הערים הקרובות, ורק שמות הערים נשלחים לאתר.</p>
+      </div>
+      <div class="dir-pane" data-dir-pane="area">
+        <div class="dir-cities" id="dirCities" role="group" aria-label="בחירת עיר"></div>
+        <form class="dir-city" id="dirCity" role="search" aria-label="חיפוש לפי עיר">
+          <label for="dirCityIn">עיר אחרת</label>
+          <div class="dir-city-in"><input id="dirCityIn" type="search" data-ac="city" autocomplete="off" placeholder="הקלידו שם של עיר"><button type="submit" class="btn btn-line">הצגה</button></div>
+        </form>
+      </div>
+      <div class="dir-pane" data-dir-pane="free" hidden>
+        <form class="dir-free" id="dirFree" role="search" aria-label="חיפוש לפי שם">
+          <i class="ti ti-search" aria-hidden="true"></i><label class="sr-only" for="dirQ">שם של מתווך, משרד או סוכנות</label>
+          <input id="dirQ" type="search" autocomplete="off" enterkeyhint="search" maxlength="60" placeholder="שם של מתווך, משרד או סוכנות">
+        </form>
+      </div>
+      <div class="dir-top"><h2 class="dir-head" id="dirHead"><span>כל הארץ</span></h2><button type="button" class="chip" id="dirMine" aria-pressed="false" hidden><i class="ti ti-user-check" aria-hidden="true"></i>במעקב שלי</button></div>
+      <p class="tc-note" id="dirNote" hidden>הסדר: דירוג (עם משקל למספר ההמלצות), ואחר כך מספר המודעות הפעילות.</p>
+      <div class="dir-list" id="dirList" aria-live="polite"></div>
+    </div>
     <div class="dir-join panel">
       <div><b>יש לך משרד תיווך או סוכנות רכב?</b><p>בתקופת ההשקה פתיחת דף עסק ב-NexIL היא בחינם: המודעות שלך, אזורי הפעילות, ודירוג והמלצות ממי שפנה אליך דרך האתר.</p></div>
       <a class="btn btn-line" href="#pro">לפרטים ולהצטרפות</a>
@@ -782,10 +800,11 @@
   <button type="button" class="btn btn-ghost" id="cmpClear">ניקוי</button>
 </div>
 <nav class="mbar" aria-label="ניווט מהיר">
-  <a href="#top"><i class="ti ti-search"></i>חיפוש</a>
-  <a href="#reels" class="mb-reels"><i class="ti ti-player-play"></i>Reels</a>
-  <button type="button" id="mbFav"><i class="ti ti-heart"></i>מועדפים<span class="fav-count" data-favcount hidden>0</span></button>
-  <button type="button" data-open="login"><i class="ti ti-user"></i>כניסה</button>
+  <a href="#top"><i class="ti ti-home-2" aria-hidden="true"></i><span>בית</span></a>
+  <a href="#reels" class="mb-reels"><i class="ti ti-player-play" aria-hidden="true"></i><span>Reels</span></a>
+  <button type="button" class="mb-pub" data-open="publish"><b class="mb-pub-ic" aria-hidden="true"><i class="ti ti-plus"></i></b><span>פרסום</span></button>
+  <a href="#agents"><i class="ti ti-users" aria-hidden="true"></i><span>מתווכים</span></a>
+  <button type="button" class="mb-me" data-open="login"><i class="ti ti-user" aria-hidden="true"></i><span data-en="Me" data-ar="أنا">אני</span></button>
 </nav>
 <dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg" id="dlgBody"></div></dialog>
 <div class="toast" id="toast" role="status"></div>

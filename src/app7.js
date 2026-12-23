@@ -64,7 +64,7 @@ function initAfford() {
   [eq, inc, sh, rate, yrs].forEach(i => i.addEventListener('input', calc)); calc();
   $('#aGo').addEventListener('click', () => {
     if (S.mode !== 'buy') setMode('buy');
-    const hi = $$('#rPrice input')[1]; hi.value = Math.min(maxPrice, +hi.max); hi.dispatchEvent(new Event('input'));
+    const R = RANGES[rkey()].price; S.src.price = 'own'; rPrice.val(R[0], Math.min(maxPrice, R[1]));   // גם המינימום מתאפס: "מעל 3 מיליון" מחיפוש קודם לא נשאר
     goTo('listings');
     toast(`מוצגות דירות עד ${short(maxPrice)}`);
   });
@@ -74,29 +74,37 @@ function initAfford() {
 const SAVED_KEY = 'nadlanplus_saved';
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch (e) { return []; } };
 const storeSaved = v => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(v.slice(0, 5))); } catch (e) { /* בלי שמירה */ } };
-function searchLabel(x) {
-  const m = { buy: 'למכירה', rent: 'להשכרה', commercial: 'מסחרי', business: 'עסקים למכירה' }[x.mode];
-  const parts = [m]; if (x.q) parts.push(x.q);
-  if (x.price) parts.push('עד ' + (x.mode === 'buy' ? short(x.price[1]) : fmtPrice(x.price[1])));
-  if (x.rooms && x.rooms.length) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
-  if (x.commute) parts.push(`${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
-  return parts.join(', ');
+/* חיפוש שמור = הטקסט + הסינון המלא שהיה פעיל (סוג נכס, תקציב ושטח משני הצדדים, חדרים). שמירה ישנה (לפני 23.12.2026, בלי kind) משלימה את החסר מהטקסט */
+function savedVals(x) {   // S.mode ו-S.sub כבר של החיפוש
+  const t = smartVals(smartParse(x.q)), old = x.kind === undefined;
+  return { kind: old ? t.kind : x.kind, price: x.price || (old && t.price) || null, size: x.size || (old && t.size) || null, rooms: x.rooms || [] };
 }
+function withSaved(x, fn) {   // כאילו החיפוש השמור פעיל עכשיו, ובסוף הכול חוזר למקום
+  const keep = { mode: S.mode, sub: S.sub, q: S.q, kind: S.kind, price: S.price, size: S.size, rooms: S.rooms, area: S.area, commute: S.commute };
+  Object.assign(S, { mode: x.mode, sub: x.sub || S.sub, q: x.q, area: null, commute: x.commute });
+  try { const v = savedVals(x); Object.assign(S, v, { rooms: new Set(v.rooms) }); return fn(v); } finally { Object.assign(S, keep); }
+}
+const sameRooms = (a, b) => [...(a || [])].sort().join() === [...(b || [])].sort().join();
+const sameRng = (k, a, b) => (!a && !b) || (!!a && !!b && [0, 1].every(i => Math.abs(a[i] - b[i]) < RANGES[rkey()][k][2]));   // המחוון מעגל לפי הצעד שלו
+const searchParts = x => withSaved(x, v => {   // מה שכבר כתוב בטקסט לא חוזר פעמיים. כל חלק ב-span משלו, כדי שיתורגם לאנגלית ולערבית
+  const t = smartVals(smartParse(x.q)), m = { buy: 'למכירה', rent: 'להשכרה', commercial: S.sub === 'sale' ? 'מסחרי למכירה' : 'מסחרי להשכרה', business: 'עסקים למכירה' }[x.mode], parts = x.q.includes(m) ? [] : [m]; if (x.q) parts.push(x.q);
+  if (v.kind && v.kind !== t.kind) parts.push(v.kind);
+  ['price', 'size'].forEach(k => { if (v[k] && !sameRng(k, v[k], t[k])) parts.push(rngTxt(k, ...openRng(k, v[k]))); });
+  if (v.rooms.length && !sameRooms(v.rooms, t.rooms)) parts.push(x.rooms.map(r => ({ 1: '1-2', 5: '5+' })[r] || r).join('/') + ' חד׳');
+  if (x.commute) parts.push(`עד ${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}`);
+  return parts;
+}), searchLabel = x => searchParts(x).join(', ');
 function snapshot() {
-  const R = RANGES[rkey()];
-  return { id: Date.now().toString(36), mode: S.mode, sub: S.sub, q: S.q.trim(), price: S.price && S.price[1] < R.price[1] ? S.price : null, rooms: [...S.rooms], commute: S.commute, seen: filtered().map(l => l.id) };
+  const rng = k => narrowed(k) ? S[k] : null;
+  return { id: Date.now().toString(36), mode: S.mode, sub: S.sub, q: S.q.trim(), kind: S.kind || '', price: rng('price'), size: rng('size'), rooms: [...S.rooms], commute: S.commute, seen: filtered().map(l => l.id) };
 }
-function matchesFor(x) {
-  const keep = { mode: S.mode, sub: S.sub, q: S.q, price: S.price, size: S.size, rooms: new Set(S.rooms), area: S.area, commute: S.commute };
-  Object.assign(S, { mode: x.mode, sub: x.sub || S.sub, q: x.q, price: x.price, size: null, rooms: new Set(x.rooms), area: null, commute: x.commute });
-  const ids = filtered().map(l => l.id); Object.assign(S, keep); return ids;
-}
+const matchesFor = x => withSaved(x, () => filtered().map(l => l.id));
 function renderSaved() {
   const host = $('#savedStrip'), list = loadSaved();
   host.hidden = !list.length; if (!list.length) return;
   host.innerHTML = `<i class="ti ti-bell"></i><span class="ss-t">החיפושים השמורים שלך:</span>` + list.map(x => {
     const ids = matchesFor(x), fresh = ids.filter(id => !x.seen.includes(id)).length;
-    return `<span class="ss-chip"><button type="button" data-run="${x.id}">${escH(searchLabel(x))} <b class="num">${ids.length}</b>${fresh ? `<em>${fresh} חדשים</em>` : ''}</button><button type="button" class="ss-x" data-del="${x.id}" aria-label="מחיקת החיפוש"><i class="ti ti-x"></i></button></span>`;
+    return `<span class="ss-chip"><button type="button" data-run="${x.id}"><span>${searchParts(x).map(p => `<span>${escH(p)}</span>`).join(', ')}</span> <b class="num">${ids.length}</b>${fresh ? `<em>${fresh} חדשים</em>` : ''}</button><button type="button" class="ss-x" data-del="${x.id}" aria-label="מחיקת החיפוש"><i class="ti ti-x"></i></button></span>`;
   }).join('');
 }
 function initSaved() {
@@ -110,10 +118,12 @@ function initSaved() {
     if (del) { storeSaved(loadSaved().filter(x => x.id !== del.dataset.del)); renderSaved(); return; }
     if (!run) return;
     const list = loadSaved(), x = list.find(y => y.id === run.dataset.run); if (!x) return;
-    if (S.mode !== x.mode) setMode(x.mode);
-    S.q = x.q; $('#q').value = x.q; S.rooms = new Set(x.rooms); S.commute = x.commute;
-    $$('#rooms .chip').forEach(c => c.setAttribute('aria-pressed', S.rooms.has(c.dataset.r)));
-    if (x.price) { const hi = $$('#rPrice input')[1]; hi.value = x.price[1]; hi.dispatchEvent(new Event('input')); } else renderAll();
+    if (x.sub && x.mode === 'commercial' && x.sub !== S.sub) { S.sub = x.sub; $$('#subWrap [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === x.sub)); setMode(x.mode); }
+    else if (S.mode !== x.mode) setMode(x.mode);
+    const v = savedVals(x), t = smartVals(smartParse(x.q)), R = RANGES[rkey()];   // קובעים את כל המסננים, כך ששום דבר מחיפוש קודם לא נשאר
+    S.q = x.q; $$('#q, #q2').forEach(i => { i.value = x.q; }); S.commute = x.commute; S.area = null; resetAreaUI(); S.kind = v.kind; fillKindSel(); setRooms(v.rooms);
+    rPrice.val(...(v.price || R.price)); rSize.val(...(v.size || R.size));
+    S.src = { rooms: sameRooms(v.rooms, t.rooms) ? 'text' : 'own', price: sameRng('price', v.price, t.price) ? 'text' : 'own', size: sameRng('size', v.size, t.size) ? 'text' : 'own' }; renderAll();
     $('#commuteBtn').setAttribute('aria-pressed', String(!!x.commute)); $('#commuteLbl').textContent = x.commute ? `עד ${x.commute.max} דק׳ ל${COMMUTE_DEST[x.commute.dest].short}` : 'זמן נסיעה';
     x.seen = matchesFor(x); storeSaved(list); renderSaved();
   });

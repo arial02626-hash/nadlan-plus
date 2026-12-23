@@ -49,8 +49,8 @@ async function i18nFirst(req) {   // עותק אחד לכל שפה: גרסה ח�
   const c = await caches.open(RUNTIME);
   try {
     const res = await fetch(req);
-    if (res.ok) { const old = await c.keys(req, { ignoreSearch: true }); await Promise.all(old.map(k => c.delete(k))); await c.put(req, res.clone()); }
-    return res;
+    if (res.ok) { const old = await c.keys(req, { ignoreSearch: true }); await Promise.all(old.map(k => c.delete(k))); await c.put(req, res.clone()); return res; }
+    return (await c.match(req, { ignoreSearch: true })) || res;   // השרת החזיר שגיאה: העותק האחרון עדיף
   } catch (e) { return (await c.match(req, { ignoreSearch: true })) || Response.error(); }
 }
 const LANDING = /\/p\/(index\.html)?$/;   // חבילה 14: דף הנחיתה — אותו דף לכל המודעות

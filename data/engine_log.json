@@ -632,5 +632,37 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-23",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "אורך לא תקין (588 מילים; צריך 600–1600)"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
+ },
+ {
+  "date": "2026-12-23",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "פחות מ-60% מהטענות אומתו"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

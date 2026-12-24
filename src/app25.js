@@ -43,14 +43,15 @@ function tuneStyle(gl) {   // שמות מקומיים (עברית) וצבעים 
 }
 /** מוסיף מפת בסיס למפת Leaflet: וקטורית אם אפשר, אחרת אריחים רגילים */
 function addBaseMap(m) {
-  const box = m.getContainer();
+  const box = m.getContainer(); let gone = false; m.on('unload', () => { gone = true; });   // סגרו את החלון לפני שהמפה נטענה
   loadVectorLibs().then(() => {
+    if (gone) return;
     const layer = L.maplibreGL({ style: VMAP.style, interactive: false }).addTo(m);
     box.classList.add('vec');   // הקרדיט (OpenFreeMap, OpenMapTiles, OpenStreetMap) מגיע מהסגנון עצמו ומוצג אוטומטית
     const gl = layer.getMaplibreMap && layer.getMaplibreMap();
     if (gl) {
       gl.once('styledata', () => tuneStyle(gl));
-      gl.on('error', e => { if (!box.dataset.fb && e && e.error && /Failed to fetch|NetworkError|style/i.test(String(e.error.message))) { box.dataset.fb = 1; m.removeLayer(layer); box.classList.remove('vec'); rasterBase(m); } });
+      gl.on('error', e => { if (!gone && !box.dataset.fb && e && e.error && /Failed to fetch|NetworkError|style/i.test(String(e.error.message))) { box.dataset.fb = 1; m.removeLayer(layer); box.classList.remove('vec'); rasterBase(m); } });
     }
-  }).catch(() => { rasterBase(m); });
+  }).catch(() => { if (!gone) rasterBase(m); });
 }

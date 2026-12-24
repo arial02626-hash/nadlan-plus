@@ -774,6 +774,8 @@ const rec = { subject: 'NexIL — ' + (TYPE_LABEL[type] || type), 'סוג פני
 for (const [k, v] of Object.entries(clean)) rec[HE[k] || k] = v === 'on' ? 'כן' : v;
 rec['נשלח'] = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' }); rec['עמוד'] = location.origin + location.pathname + location.hash;
 const url = formUrl();
+if (SRV === 'wait') await Promise.race([SRV_READY, new Promise(r => setTimeout(r, 10000))]);   // שלחו לפני שהחיבור לשרת מוכן
+if (!url && (SRV === 'wait' || SRV === 'down')) return navigator.onLine === false ? 'offline' : 'error';   // באתר עם שרת לא "שומרים" פנייה בדפדפן בלבד
 if (typeof Backend !== 'undefined' && backendLive()) {   // עם שרת: כל פנייה נשמרת במסד ומופיעה בניהול → פניות
 try { await Backend.addLead(type, rec); if (!url) return 'sent'; } catch (e) { if (!url) return navigator.onLine === false ? 'offline' : 'error'; }
 }
@@ -822,11 +824,12 @@ ${c.mk ? '<label class="chk"><input type="checkbox" name="marketing"><span>אש�
 <div class="form-err" role="alert" hidden></div>
 <button class="btn btn-primary btn-lg" type="submit">${c.submit}</button></form>`;
 }
+const legalHTML = (k, id) => `<h3 id="${id}">${LEGAL[k][0]}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal" data-doc="${k}"${HE_ONLY}>${LEGAL[k][1]}</div>`;
 function openDlg(type, data = {}) {
 prevView = view; view = { type, data };
 let h = '';
 if (type === 'legal') {
-const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal" data-doc="${data.k}"${HE_ONLY}>${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
+h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${legalHTML(data.k, 'dlgTitle')}${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
 } else if (type === 'listing') {
 h = listingHTML(data.l);
 } else if (type === 'html') {
@@ -862,8 +865,15 @@ const ok = $('.ok', dlgBody); if (ok) ok.focus();
 });
 }
 }
+function openLegalOver(k) {
+let d = $('#dlg2');
+if (!d) { d = document.createElement('dialog'); d.id = 'dlg2'; d.setAttribute('aria-labelledby', 'dlg2Title'); d.innerHTML = '<div class="dlg"></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close2]')) d.close(); }); }
+$('.dlg', d).innerHTML = `<button class="x" aria-label="סגירה" data-close2><i class="ti ti-x"></i></button>${legalHTML(k, 'dlg2Title')}<button class="btn btn-line" data-close2>חזרה לטופס</button>`;   // רק הפנים: toast() יכול לשבת בתוך החלון
+if (!d.open) d.showModal();
+d.scrollTop = 0; if (typeof loadLegal === 'function') loadLegal(k);
+}
 function closeDlg() { if (dlg.open) dlg.close(); }
-dlg.addEventListener('close', () => { if (mini) { mini.remove(); mini = null; } view = null; prevView = null; });
+dlg.addEventListener('close', () => { const d2 = $('#dlg2'); if (d2 && d2.open && !dlg.open) d2.close(); if (mini) { mini.remove(); mini = null; } view = null; prevView = null; });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 function listingHTML(l) {
 const [lab] = dateLabel(l.days), rent = l.mode === 'rent' || (l.mode === 'commercial' && l.sub === 'rent');
@@ -930,7 +940,7 @@ const cmp = t.closest('[data-cmp]'); if (cmp) { e.stopPropagation(); toggleCmp(c
 const vis = t.closest('[data-visit]'); if (vis) { openDlg('visit', { l: LISTINGS.find(x => x.id === vis.dataset.visit) }); return; }
 if (t.closest('[data-close]')) { closeDlg(); return; }
 if (t.closest('[data-back]')) { if (prevView) { const p = prevView; view = null; openDlg(p.type, p.data); } else closeDlg(); return; }
-const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); openDlg('legal', { k: lg.dataset.legal }); return; }
+const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); if (lg.closest('#dlg2') || (dlg.open && dlg.contains(lg) && $('form', dlgBody))) openLegalOver(lg.dataset.legal); else openDlg('legal', { k: lg.dataset.legal }); return; }
 const card = t.closest('.card[data-id]'); if (card) { openListing(card.dataset.id); return; }
 const op = t.closest('[data-open]'); if (op) { if (op.tagName === 'A') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
 const md = t.closest('[data-mode]');
@@ -3336,7 +3346,7 @@ const a = e.target.closest('[data-ad-click]'); if (a && window.goatcounter && wi
 });
 if (new URLSearchParams(location.search).has('ads-admin')) openAdsAdmin();
 }
-const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';   // גרסה קבועה: גרסה חדשה נכנסת רק אחרי בדיקה (גם ב-admin.html)
 const ROLE_LABEL = { owner: 'בעל נכס', broker: 'מתווך', developer: 'יזם / קבלן', dealer: 'סוחר / סוכנות רכב', admin: 'מנהל האתר' };
 const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'ירדה מהאתר' };
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
@@ -3358,6 +3368,35 @@ async get(k) { const db = await this.open(); return new Promise(res => { const q
 async del(k) { const db = await this.open(); return new Promise(res => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').delete(k); t.oncomplete = res; t.onerror = res; }); }
 }
 };
+const KEEP = {
+set(on) {
+try { if (on) localStorage.removeItem('nadlanplus_keep'); else localStorage.setItem('nadlanplus_keep', '0'); } catch (e) { /* בלי זיכרון בדפדפן גם הכניסה לא נשמרת */ }
+document.cookie = 'np_open=1; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '') + (on ? '; max-age=0' : '');
+},
+check() {
+try {
+if (localStorage.getItem('nadlanplus_keep') !== '0' || /(^|; )np_open=1/.test(document.cookie)) return;
+Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k));
+const d = DemoDB.load(); if (d.session) { d.session = null; DemoDB.save(d); }
+['nadlanplus_myads', 'nadlanplus_keep'].forEach(k => localStorage.removeItem(k));
+} catch (e) { /* ignore */ }
+}
+};
+KEEP.check();
+function gTries() {   // ניסיונות כניסה עם Google שעוד פתוחים: מפתח אקראי ← לאן חוזרים ומה ממשיכים. אחד לכל לשונית
+let a = null; try { a = JSON.parse(localStorage.getItem('np_back')); } catch (e) { /* ignore */ }
+return Object.fromEntries(Object.entries(a && typeof a === 'object' ? a : {}).filter(([, x]) => x && Date.now() - x.t < 30 * 60e3));
+}
+const OA = (() => {
+const h = location.hash, s = new URLSearchParams(location.search), se = s.has('error') && (s.has('error_code') || s.has('error_description'));
+if (!se && !/[#&](access_token|error)=/.test(h)) return null;
+const q = new URLSearchParams(h.slice(h.lastIndexOf('#') + 1)), k = s.get('gb') || '', all = gTries(); let b = all[k] || null;
+delete all[k];
+try { if (Object.keys(all).length) localStorage.setItem('np_back', JSON.stringify(all)); else localStorage.removeItem('np_back'); sessionStorage.removeItem('np_next'); } catch (e) { /* ignore */ }   // מה שרצו לעשות שמור ב-b.next
+if (b && String(b.u).split(/[?#]/)[0] !== location.pathname) b = null;
+history.replaceState(null, '', b ? b.u : location.pathname + '#account');
+return { at: q.get('access_token'), rt: q.get('refresh_token'), type: q.get('type') || '', back: b, google: !!k, ok: false };
+})();
 const PHOTO_URLS = new Map();
 async function demoPhotoUrl(k) {
 if (!k.startsWith('idb:')) return k;
@@ -3368,7 +3407,7 @@ const Demo = {
 mode: 'demo', listeners: [],
 async init() {},
 db() { const d = DemoDB.load(); d.users = d.users || []; d.listings = d.listings || []; d.ads = d.ads || []; d.seq = d.seq || 1; return d; },
-user() { const d = this.db(); return d.users.find(u => u.id === d.session) || null; },
+user() { if (SRV !== 'demo') return null; const d = this.db(); return d.users.find(u => u.id === d.session) || null; },   // באתר עם שרת אין משתמש עד שהחיבור מוכן
 profile() { return this.user(); },
 onChange(cb) { this.listeners.push(cb); },
 emit() { this.listeners.forEach(cb => cb(this.user())); },
@@ -3444,7 +3483,8 @@ async removeProject(id) { const d = this.db(), p = (d.projects || []).find(x => 
 async projectUnits(pid) { const d = this.db(); return (d.units || []).filter(u => u.project_id === pid); },
 async saveUnits(pid, rows) {   // מחליף את רשימת הדירות של הפרויקט (מה שלא נשלח — נמחק)
 const d = this.db(), me = this.user(), p = (d.projects || []).find(x => x.id === pid); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access');
-const now = isoDay(Date.now()); d.units = (d.units || []).filter(u => u.project_id !== pid);
+const now = isoDay(Date.now()), was = new Map((d.units || []).filter(u => u.project_id === pid).map(u => [u.id, u.plan])); d.units = (d.units || []).filter(u => u.project_id !== pid);
+if (p.status === 'approved' && me.role !== 'admin' && rows.some(r => r.plan && r.plan !== was.get(r.id))) p.status = 'pending';   // תוכנית חדשה עוברת אישור, כמו בשרת (034)
 rows.forEach(r => d.units.push({ ...r, id: r.id || d.seq++, project_id: pid, updated_at: now })); this.save(d);
 },
 async setUnitStatus(id, status) { const d = this.db(), u = (d.units || []).find(x => x.id === id); if (u) { u.status = status; u.updated_at = isoDay(Date.now()); this.save(d); } },
@@ -3456,7 +3496,7 @@ return { ...p, photos: await Promise.all((p.photos || []).map(demoPhotoUrl)), co
 units: await Promise.all((d.units || []).filter(u => u.project_id === p.id).map(async u => ({ ...u, plan: u.plan ? await demoPhotoUrl(u.plan) : null }))) };
 }));
 },
-async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
+async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length, plans: (d.units || []).filter(u => u.project_id === p.id && u.plan) })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
 async setProjectStatus(id, status, reason) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (!p) return; p.status = status; p.reject_reason = status === 'rejected' ? (reason || '') : null; if (status === 'approved') p.approved_at = isoDay(Date.now()); this.save(d); },
 async sellerPhone(kind, id) {   // רק למודעה מאושרת, ורק אם המפרסם בחר להציג
 const d = this.db(), t = { home: d.listings, car: d.cars || [], project: d.projects || [] }[kind] || [], r = t.find(x => String(x.id) === String(id));
@@ -3523,10 +3563,10 @@ const Live = {
 mode: 'live', sb: null, session: null, prof: null, listeners: [],
 async init() {
 const { createClient } = await import(SB_CDN);
-this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
+this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: false, flowType: 'implicit' } });   // אסימונים שבכתובת: OA
+if (OA && OA.back && OA.at) OA.ok = await this.useTokens(OA.at, OA.rt).then(() => true, ex => { console.warn('כניסה עם Google', ex); return false; });
 const { data } = await this.sb.auth.getSession(); this.session = data.session; await this.loadProfile();
 this.sb.auth.onAuthStateChange(async (ev, s) => { this.session = s; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user()));
-if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
 if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => { if (sessionStorage.getItem('np_next')) afterLogin(); }, 300); });   // החלון כבר המשיך? לא פעמיים
 },
 async loadProfile() {   // חידוש חיבור או תקלת רשת לא מוחקים פרופיל שכבר נטען
@@ -3540,11 +3580,12 @@ user() { return this.session ? (this.prof || { id: this.session.user.id, email: 
 profile() { return this.user(); },
 onChange(cb) { this.listeners.push(cb); },
 async signIn(email, meta = {}) {
-const { error } = await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + location.pathname + '#account', data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
+const { error } = await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: this._back(), data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
 if (error) throw error; return { done: false, sent: true };
 },
-async signOut() { await this.sb.auth.signOut(); },
-_back() { return location.origin + location.pathname + '#account'; },
+async signOut() { await this.sb.auth.signOut({ scope: 'local' }); },   // רק המכשיר הזה, וגם בלי רשת. ברירת המחדל של הספרייה מנתקת את כל המכשירים
+_back() { return location.origin + location.pathname.replace(/[^/]*$/, ''); },   // בלי #: השרת מוסיף אחריו את האסימונים
+async useTokens(access_token, refresh_token) { const { error } = await this.sb.auth.setSession({ access_token, refresh_token }); if (error) throw error; },
 async signUp(email, password, meta = {}) {
 const { data, error } = await this.sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: this._back(), data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
 if (error) throw error; if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
@@ -3552,9 +3593,14 @@ return { confirm: !data.session };
 },
 async signInPassword(email, password) { const { error } = await this.sb.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; },
 async resetPassword(email) { const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: this._back() }); if (error) throw error; },
-async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; },
+async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; this.sb.auth.signOut({ scope: 'others' }).catch(() => { }); },   // מי שנכנס קודם במכשיר אחר מתנתק ממנו
 async verifyLink(token_hash, type) { const { error } = await this.sb.auth.verifyOtp({ token_hash, type }); if (error) throw error; },
-async signInGoogle() { const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this._back() } }); if (error) throw error; },
+async signInGoogle(o = {}) {   // o.next / o.role — מה לעשות אחרי החזרה. העמוד שממנו יוצאים נשמר ב-np_back תחת מפתח אקראי, שחוזר בכתובת (ראו OA)
+const drop = ['doc', 'open', 'gb', ...(o.next ? ['l', 'listing', 'car', 'prj', 'agency', 'agent', 'dealer'] : [])];   // בלי לפתוח שוב את החלון שממנו יצאו
+const s = location.search.slice(1).split('&').filter(p => p && !drop.includes(p.split('=')[0])).join('&'), page = location.pathname + (s ? '?' + s : ''), k = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('');
+localStorage.setItem('np_back', JSON.stringify({ ...gTries(), [k]: { t: Date.now(), u: page + location.hash, next: o.next || '', role: o.role || '', tab: o.tab || 'login' } }));
+const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + page + (s ? '&' : '?') + 'gb=' + k, queryParams: { prompt: 'select_account' } } }); if (error) throw error;
+},
 async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
 async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
 async uploadPhotos(files) {
@@ -3633,7 +3679,7 @@ async publicProjects() {
 const [{ data: ps, error: e1 }, { data: us, error: e2 }] = await Promise.all([this.sb.from('public_projects').select('*').limit(200), this.sb.from('public_units').select('*').limit(5000)]);
 if (e1) throw e1; if (e2) throw e2; return ps.map(p => ({ ...p, units: us.filter(u => u.project_id === p.id) }));
 },
-async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count)').order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
+async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count), plans:units(plan)').not('plans.plan', 'is', null).order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
 async setProjectStatus(id, status, reason) { const { error } = await this.sb.from('projects').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
 async sellerPhone(kind, id) { const { data, error } = await this.sb.rpc('listing_phone', { p_kind: kind, p_id: +id }); if (error) throw error; return data || null; },
 async startConversation(kind, item) { const { data, error } = await this.sb.rpc('start_conversation', { p_kind: kind, p_item: +item }); if (error) throw error; return data; },
@@ -3672,6 +3718,19 @@ const vid = E.uploadVideo, ph = E.uploadPhotos;
 E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
 E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
 }
+const SB_ON = !!(CONFIG.supabase && CONFIG.supabase.url && CONFIG.supabase.key) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search));
+let SRV = SB_ON ? 'wait' : 'demo', srvWant = null, srvDone; const SRV_READY = new Promise(r => { srvDone = r; });
+function whenServer(fn) {
+if (SRV === 'up' || SRV === 'demo') { fn(); return; }
+openDlg('html', { html: SRV === 'down' ? '<h3 id="dlgTitle">אין חיבור לשרת כרגע</h3><p class="tv-sub">כדי להיכנס, להירשם או לפרסם צריך חיבור.</p><p class="tv-sub">בדקו את החיבור לאינטרנט ונסו שוב.</p><button type="button" class="btn btn-primary btn-lg" data-srv-retry><i class="ti ti-refresh"></i>לנסות שוב</button>'
+: '<h3 id="dlgTitle">מתחברים…</h3><p class="tv-sub srv-wait" role="status"><i class="ti ti-loader-2" aria-hidden="true"></i>עוד רגע ממשיכים.</p>' });
+srvWant = SRV === 'wait' ? fn : null;
+}
+function srvGo() {   // החיבור מוכן (או נכשל): ממשיכים את מה שביקשו, אם החלון עוד פתוח
+const fn = srvWant; srvWant = null; if (!fn || !dlg.open || !$('.srv-wait', dlgBody)) return;
+dlg.addEventListener('close', () => setTimeout(() => whenServer(fn), 0), { once: true }); closeDlg();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-srv-retry]')) location.reload(); });
 let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
 function noTags(r) {
@@ -3718,15 +3777,20 @@ dispatchEvent(new Event('np:cars'));
 } catch (e) { console.warn('טעינת מודעות רכב נכשלה', e); }
 }
 async function initBackend() {
-const sb = CONFIG.supabase || {};
-const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
-if (sb.url && sb.key && !demoTest) {
+let down = false;
+if (SB_ON) {
 try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
-catch (e) { console.warn('Supabase לא נטען', e); HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
+catch (e) { console.warn('Supabase לא נטען', e); down = true; HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. בדקו את החיבור לאינטרנט ורעננו את הדף.'), 800); }
 }
+const lists = (async () => {
 await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
 if (typeof loadAds === 'function') loadAds();
+})();
+await Promise.race([lists, new Promise(r => setTimeout(r, 4000))]);   // המודעות קודם (אחרי כניסה אפשר לחזור להודעה על מודעה), אבל שרת איטי לא מעכב את הכניסה
+if (SB_ON) SRV = down ? 'down' : 'up';
 if (typeof initAccount === 'function') initAccount();
+srvDone(); srvGo();
+await lists;
 }
 VIEWS.account = 'החשבון שלי'; VIEWS.admin = 'ניהול האתר';
 let ACC = { editing: null, newPhotos: [], keptPhotos: [] };
@@ -3737,35 +3801,42 @@ if (n === 'new' || n === 'car') { openEditorAfterRender(n === 'car' ? 'car' : 'h
 goTo('account'); if (!n) return; if (n === 'project') setTimeout(() => startProjectPublish(), 300);
 if (n === 'fc') setTimeout(() => { goTo('foreclosure'); openFcSubscribe(); }, 300); if (n.startsWith('msg:')) { const [, k, id] = n.split(':'); setTimeout(() => startChat(k, id), 300); }
 }
-const AUTH_ERR = ex => { const m = String(ex && ex.message || ''); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים. עוד אין לך חשבון? עברו ללשונית "הרשמה" למעלה.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה", ואם אין לכם סיסמה — "שכחתי סיסמה".' : /email not confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /rate|429|too many/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
+const AUTH_ERR = ex => { const m = [ex && ex.message, ex && ex.code, ex && ex.status].join(' '); return /invalid login|invalid_credentials|wrong password/i.test(m) ? 'המייל או הסיסמה לא נכונים. עוד אין לך חשבון? עברו ללשונית "הרשמה" למעלה.' : /already registered|already exists|user_already/i.test(m) ? 'כבר יש חשבון עם המייל הזה. עברו ל"כניסה", ואם אין לכם סיסמה — "שכחתי סיסמה".' : /email.not.confirmed/i.test(m) ? 'צריך לאשר את המייל קודם — בדקו את תיבת הדואר (גם בספאם).' : /failed to fetch|load failed|networkerror/i.test(m) ? 'בדקו את החיבור לאינטרנט ונסו שוב.' : /rate|429|too many|security purposes/i.test(m) ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : /different from the old|same_password/i.test(m) ? 'זאת הסיסמה הקודמת שלכם. בחרו סיסמה אחרת.' : /at least \d+ char/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : /weak|pwned|easy to guess/i.test(m) ? 'הסיסמה הזאת קלה לניחוש או הופיעה בדליפת מידע. בחרו סיסמה אחרת.' : /password/i.test(m) ? 'הסיסמה צריכה להיות לפחות 8 תווים.' : 'משהו השתבש. נסו שוב.'; };
 const pwField = (name, label, ac) => `<label class="pw-wrap">${label}<span class="pw-box"><input type="password" name="${name}" required minlength="8" maxlength="72" autocomplete="${ac}" dir="ltr"><button type="button" class="pw-eye" data-pw-eye aria-label="הצגת הסיסמה"><i class="ti ti-eye"></i></button></span></label>`;
 function googleBtnHTML() {
 if (!(CONFIG.supabase && CONFIG.supabase.google) && backendLive()) return '';
-return `<div class="auth-or"><span>או</span></div><button type="button" class="btn btn-line btn-lg g-btn" data-google><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>המשך עם Google</button>`;
+return `<button type="button" class="btn btn-lg g-btn" data-google><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>המשך עם Google</button>
+<p class="g-terms">בהמשך עם Google מאשרים את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a></p>
+<div class="auth-or"><span>או עם מייל וסיסמה</span></div>`;
 }
+let AUTH_O = {};   // מה ביקשו כשחלון הכניסה נפתח (next, role): עובר גם ללשונית השנייה וגם ל-Google
 function openAuth(o = {}, mode = 'login') {
+if (SRV === 'wait' || SRV === 'down') { whenServer(() => { if (!Backend.user()) openAuth(o, mode); else if (o.next) afterLogin(o); }); return; }
 const demo = !backendLive(), role = o.role || 'owner', signup = mode === 'signup';
-if (o.next) { sessionStorage.setItem('np_next', o.next); dlg.addEventListener('close', () => { setTimeout(() => { if (!Backend.user()) sessionStorage.removeItem('np_next'); }, 0); }, { once: true }); }   // סגרו בלי להיכנס — לא פותחים משהו מפתיע אחר כך
+AUTH_O = o; if (o.next) sessionStorage.setItem('np_next', o.next); else sessionStorage.removeItem('np_next');
 const html = `<h3 id="dlgTitle">${o.title || (signup ? 'הרשמה ל-NexIL' : 'כניסה ל-NexIL')}</h3>
 <div class="auth-tabs" role="tablist"><button type="button" role="tab" data-auth-mode="login" aria-selected="${!signup}">כניסה</button><button type="button" role="tab" data-auth-mode="signup" aria-selected="${signup}">הרשמה</button></div>
 ${demo ? '<p class="tv-sub">גרסת הדגמה: הנתונים נשמרים רק בדפדפן הזה.</p>' : ''}
+${googleBtnHTML()}
 <form id="authForm" novalidate>
 ${signup ? '<label>שם מלא *<input type="text" name="full_name" required autocomplete="name" maxlength="80"></label>' : ''}
 <label>אימייל *<input type="email" name="email" required autocomplete="email" dir="ltr" maxlength="120"></label>
 ${pwField('password', signup ? 'סיסמה (לפחות 8 תווים) *' : 'סיסמה *', signup ? 'new-password' : 'current-password')}
 ${signup ? `<fieldset class="role-pick"><legend>אני…</legend>${['owner', 'broker', 'developer', 'dealer'].map(r => `<label class="opt"><input type="radio" name="role" value="${r}"${r === role ? ' checked' : ''}><span>${r === 'owner' ? 'בעל נכס / מחפש דירה' : ROLE_LABEL[r]}</span></label>`).join('')}</fieldset>
-<label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : '<button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button>'}
+<label class="opt"><input type="checkbox" name="consent" required><span>אני מאשר/ת את <a href="?doc=terms" data-legal="terms">התקנון</a> ואת <a href="?doc=privacy" data-legal="privacy">מדיניות הפרטיות</a> *</span></label>` : `<div class="auth-row"><label class="opt"><input type="checkbox" name="remember" checked><span>זכור אותי</span></label><button type="button" class="link-btn auth-forgot" data-forgot>שכחתי סיסמה</button></div>
+<p class="tv-hint auth-keep" role="status" hidden>הכניסה תסתיים כשתסגרו את הדפדפן. מתאים למחשב משותף.</p>`}
 ${demo ? '<label class="opt demo-admin"><input type="checkbox" name="admin"><span>כניסה כמנהל האתר (הדגמה בלבד)</span></label>' : ''}
-<div class="form-err" role="alert" hidden></div>
-<button class="btn btn-primary btn-lg" type="submit"><i class="ti ${signup ? 'ti-user-plus' : 'ti-login-2'}"></i>${signup ? 'הרשמה' : 'כניסה'}</button></form>
-${googleBtnHTML()}`;
+<div class="form-err" role="alert"${o.err ? '' : ' hidden'}>${o.err || ''}</div>
+<button class="btn btn-primary btn-lg" type="submit"><i class="ti ${signup ? 'ti-user-plus' : 'ti-login-2'}"></i>${signup ? 'הרשמה' : 'כניסה'}</button></form>`;
 openDlg('html', { html, after: () => {
-const f = $('#authForm'), valid = bindValidation(f);
+const f = $('#authForm'), valid = bindValidation(f), keep = f.elements.remember;
+if (keep) keep.addEventListener('change', () => { $('.auth-keep', f).hidden = keep.checked; });
 f.addEventListener('submit', async e => {
 e.preventDefault(); const err = $('.form-err', f); err.hidden = true;
 if (!valid()) { const bad = $('[aria-invalid=true]', f); if (bad) { bad.focus(); bad.reportValidity(); } return; }
 const fd = Object.fromEntries(new FormData(f)), b = $('button[type=submit]', f); b.disabled = true;
 try {
+KEEP.set(signup || !!fd.remember);
 if (signup) {
 const r = await Backend.signUp(fd.email, fd.password, { role: fd.role, full_name: fd.full_name, admin: !!fd.admin });
 if (r.confirm) { f.outerHTML = `<div class="ok" role="status">כמעט סיימנו: שלחנו מייל אישור ל-<b dir="ltr">${escH(fd.email)}</b>. לוחצים על הקישור במייל (בדקו גם בספאם), ואז נכנסים עם המייל והסיסמה.</div>`; return; }
@@ -3775,22 +3846,36 @@ afterLogin(o);
 });
 } });
 }
+dlg.addEventListener('close', () => setTimeout(() => { if (!dlg.open && !Backend.user()) sessionStorage.removeItem('np_next'); }, 0));
 function handleEmailLink() {
 const m = location.hash.match(/^#confirm\?(.+)$/); if (!m) return false;
 const q = new URLSearchParams(m[1]), token = q.get('token_hash'), type = q.get('type') || 'email';
 history.replaceState(null, '', location.pathname + location.search + '#account');
 route('account', false); if (typeof renderAccount === 'function') renderAccount();
-if (!token || !backendLive()) return true;
+if (token && backendLive()) confirmDlg(type, () => Backend.verifyLink(token, type));
+return true;
+}
+const LINK_ERR = 'הקישור כבר נוצל או פג תוקף. אפשר להיכנס עם המייל והסיסמה, או לבקש קישור חדש ב"שכחתי סיסמה".';
+function confirmDlg(type, verify) {
 const recovery = type === 'recovery';
 openDlg('html', { html: `<h3 id="dlgTitle">${recovery ? 'בחירת סיסמה חדשה' : type === 'email_change' ? 'אישור המייל החדש' : 'אישור ההרשמה'}</h3><p class="tv-sub">לחצו כדי להמשיך.</p><div class="form-err" role="alert" hidden></div>
 <button class="btn btn-primary btn-lg" data-verify-link><i class="ti ti-circle-check"></i>${recovery ? 'המשך לבחירת סיסמה' : 'אישור'}</button>`, after() {
 $('[data-verify-link]').addEventListener('click', async e => {
 const b = e.currentTarget, err = $('#dlgBody .form-err'); b.disabled = true;
-try { await Backend.verifyLink(token, type); if (recovery) openNewPassword(); else { closeDlg(); toast(type === 'email_change' ? 'המייל עודכן' : 'המייל אושר — נכנסת לחשבון'); goTo('account'); } }
-catch (ex) { b.disabled = false; err.textContent = 'הקישור כבר נוצל או פג תוקף. אפשר להיכנס עם המייל והסיסמה, או לבקש קישור חדש ב"שכחתי סיסמה".'; err.hidden = false; }
+try { await verify(); if (recovery) openNewPassword(); else { closeDlg(); toast(type === 'email_change' ? 'המייל עודכן' : 'המייל אושר — נכנסת לחשבון'); goTo('account'); } }
+catch (ex) { console.warn(ex); b.disabled = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(ex.message) ? AUTH_ERR(ex) : LINK_ERR; err.hidden = false; }
 });
 } });
-return true;
+}
+async function backFromLogin() {
+const b = OA.back, u = Backend.user();
+if (!b && OA.at && OA.type && backendLive()) { confirmDlg(OA.type, () => Backend.useTokens(OA.at, OA.rt)); return; }
+if (!OA.ok) {
+const err = OA.google ? 'הכניסה עם Google לא הושלמה. אפשר לנסות שוב, או להיכנס עם מייל וסיסמה.' : LINK_ERR;
+if (u) toast(err); else openAuth({ next: b && b.next || undefined, role: b && b.role || undefined, err }, b && b.tab === 'signup' ? 'signup' : 'login'); return;
+}
+if (u && u.role === 'owner' && ['broker', 'developer', 'dealer'].includes(b.role) && Date.now() - Date.parse(u.created_at) < 15 * 60e3) await Backend.saveProfile({ role: b.role }).catch(ex => console.warn('סוג החשבון', ex));
+if (b.next) afterLogin({ next: b.next }); else toast('נכנסת בהצלחה');
 }
 function openForgot() {
 openDlg('html', { html: `<h3 id="dlgTitle">איפוס סיסמה</h3><p class="tv-sub">נשלח קישור לבחירת סיסמה חדשה.</p>
@@ -3803,16 +3888,16 @@ catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
 } });
 }
 function openNewPassword() {
-openDlg('html', { html: `<h3 id="dlgTitle">בחירת סיסמה חדשה</h3><form id="newPwForm" novalidate>${pwField('password', 'סיסמה חדשה (לפחות 8 תווים) *', 'new-password')}<div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שמירה</button></form>`, after() {
+openDlg('html', { html: `<h3 id="dlgTitle">בחירת סיסמה חדשה</h3><form id="newPwForm" novalidate><input type="text" autocomplete="username" value="${escH((Backend.user() || {}).email || '')}" hidden>${pwField('password', 'סיסמה חדשה (לפחות 8 תווים) *', 'new-password')}<div class="form-err" role="alert" hidden></div><button class="btn btn-primary btn-lg" type="submit">שמירה</button></form>`, after() {
 const f = $('#newPwForm'), valid = bindValidation(f);
 f.addEventListener('submit', async e => { e.preventDefault(); if (!valid()) return; const err = $('.form-err', f);
-try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('account'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
+try { await Backend.updatePassword(f.password.value); closeDlg(); toast('הסיסמה עודכנה'); goTo('top'); } catch (ex) { err.textContent = AUTH_ERR(ex); err.hidden = false; } });
 } });
 }
 function openEditorAfterRender(kind) { ACC.kind = kind; (kind === 'car' ? openCarEditor : openEditor)(); }   // חלון צף מעל העמוד הנוכחי (חבילה 3ב)
 function needProfile() { toast('לפני פרסום משלימים פרופיל: שם וטלפון'); if (curView !== 'account') goTo('account'); setTimeout(() => $('#profForm input')?.focus(), 400); }
-function startCarPublish() { if (Backend.user()) openEditorAfterRender('car'); else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
-function startPublish() { if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
+function startCarPublish() { if (SRV === 'wait' || SRV === 'down') whenServer(startCarPublish); else if (Backend.user()) openEditorAfterRender('car'); else openAuth({ title: 'פרסום רכב — קודם נכנסים', next: 'car', role: 'owner' }); }
+function startPublish() { if (SRV === 'wait' || SRV === 'down') whenServer(startPublish); else if (Backend.user()) openEditorAfterRender('home'); else openAuth({ title: 'פרסום נכס — קודם נכנסים', next: 'new' }); }
 const profileIncomplete = u => !u.full_name || !u.phone || (u.role === 'broker' && !u.license_no);
 const premiumActive = u => u && u.premium_until && u.premium_until >= new Date().toISOString().slice(0, 10);
 const accUserKey = () => JSON.stringify(Backend.user() || null, (k, v) => k === 'bump_credits' ? undefined : v);   // יתרת ההקפצות מתעדכנת לבד (renderBumpUI)
@@ -3991,24 +4076,26 @@ function syncAuthButtons() {
 const u = Backend.user();
 $$('[data-open="login"]:not(.mb-me)').forEach(b => { const t = b.childNodes[b.childNodes.length - 1]; if (t && t.nodeType === 3) t.textContent = u ? 'החשבון שלי' : 'כניסה'; else b.lastChild.textContent = u ? 'החשבון שלי' : 'כניסה'; });
 }
+document.addEventListener('click', e => {
+const op = e.target.closest('[data-open="login"],[data-open="register"],[data-open="publish"],[data-open="pro"],[data-open="developers"]'); if (!op) return;
+e.preventDefault(); e.stopImmediatePropagation(); if ($('#nav').classList.contains('open')) $('#navClose').click();
+const k = op.dataset.open; if (k === 'publish') { startPublish(); return; }
+const go = () => { if (Backend.user()) goTo('account'); else openAuth(k === 'pro' ? { role: 'broker', title: 'הצטרפות מתווכים' } : k === 'developers' ? { role: 'developer', title: 'הצטרפות יזמים וקבלנים' } : {}, k === 'login' ? 'login' : 'signup'); };
+whenServer(go);
+}, true);
 function initAccount() {
 document.addEventListener('click', async e => {
 const t = e.target;
-const op = t.closest('[data-open="login"],[data-open="register"],[data-open="publish"],[data-open="pro"],[data-open="developers"]');
-if (op) {
-e.preventDefault(); e.stopImmediatePropagation(); if ($('#nav').classList.contains('open')) $('#navClose').click();
-const k = op.dataset.open;
-if (k === 'publish') startPublish();
-else if (Backend.user()) goTo('account');
-else openAuth(k === 'pro' ? { role: 'broker', title: 'הצטרפות מתווכים' } : k === 'developers' ? { role: 'developer', title: 'הצטרפות יזמים וקבלנים' } : {}, k === 'login' ? 'login' : 'signup');
-return;
-}
 if (t.closest('[data-auth]')) { openAuth(); return; }
-const am = t.closest('[data-auth-mode]'); if (am) { const o = { next: sessionStorage.getItem('np_next') || undefined }; openAuth(o, am.dataset.authMode); return; }
+const am = t.closest('[data-auth-mode]'); if (am) { openAuth({ next: AUTH_O.next, role: AUTH_O.role }, am.dataset.authMode); return; }
 const eye = t.closest('[data-pw-eye]'); if (eye) { const i = eye.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.setAttribute('aria-label', show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'); eye.innerHTML = `<i class="ti ${show ? 'ti-eye-off' : 'ti-eye'}"></i>`; return; }
 if (t.closest('[data-forgot]')) { openForgot(); return; }
-if (t.closest('[data-google]')) { try { await Backend.signInGoogle(); } catch (ex) { toast(backendLive() ? 'הכניסה עם Google עוד לא הופעלה' : 'בגרסת ההדגמה אין כניסה עם Google'); } return; }
-if (t.closest('[data-signout]')) { await Backend.signOut(); toast('יצאת מהחשבון'); goTo('top'); return; }
+const gb = t.closest('[data-google]'); if (gb) {
+const f = $('#authForm'), role = f && new FormData(f).get('role'), keep = f && f.elements.remember; gb.disabled = true;
+try { KEEP.set(!keep || keep.checked); await Backend.signInGoogle({ next: AUTH_O.next, role: role || AUTH_O.role, tab: role ? 'signup' : 'login' }); }
+catch (ex) { console.warn(ex); gb.disabled = false; toast(backendLive() ? 'הכניסה עם Google לא הצליחה. נסו שוב.' : 'בגרסת ההדגמה אין כניסה עם Google'); } return;
+}
+if (t.closest('[data-signout]')) { await Backend.signOut(); KEEP.set(true); toast('יצאת מהחשבון'); goTo('top'); return; }
 if (t.closest('[data-new-listing]')) { openEditor(); return; }
 if (t.closest('[data-new-car]')) { openCarEditor(); return; }
 const ec = t.closest('[data-edit-car]'); if (ec) { openCarEditor(ec.dataset.editCar); return; }
@@ -4029,8 +4116,10 @@ if (curView === 'account' && !(same && (ACC.seq !== ACC.done || viewBusy('#accou
 if (curView === 'admin' && typeof renderAdmin === 'function' && !(same && viewBusy('#adminRoot'))) renderAdmin(same);
 });
 addEventListener('hashchange', () => { if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot'))); if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin(); });
+addEventListener('pageshow', e => { if (e.persisted) $$('[data-google]').forEach(b => { b.disabled = false; }); });   // חזרו מ-Google בכפתור "אחורה"
 syncAuthButtons();
-if (/^#confirm\?/.test(location.hash)) handleEmailLink();   // initAccount רץ אחרי שהשרת נטען
+if (/^#confirm\?/.test(location.hash)) { if (SRV === 'down') whenServer(() => { }); else handleEmailLink(); }   // initAccount רץ אחרי שהשרת נטען. בלי חיבור הקישור נשאר בכתובת, ו"לנסות שוב" ממשיך ממנו
+if (OA) backFromLogin();
 if (location.hash === '#account') renderAccount().then(() => hydrateThumbs($('#accountRoot')));
 if (location.hash === '#admin' && typeof renderAdmin === 'function') renderAdmin();
 }
@@ -4054,10 +4143,17 @@ try { body.innerHTML = await ADM_RENDER[ADM_TAB](); await hydrateThumbs(body); }
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE) : '';
 const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? fmtPrice(l.price) + ' לחודש' : short(l.price);
+const admWait = it => it.status === 'approved' ? '' : ' adm-wait';
+function admMedia(it, vidLabel, plans = []) {
+const full = !!admWait(it), ph = it.photos || [];
+const pic = (u, i, name) => { const im = `<img data-ph="${escH(u)}" alt="${full ? name + ' ' + (i + 1) : ''}" loading="lazy" decoding="async">`; return full && /^https:\/\//.test(u) ? `<a href="${escH(u)}" target="_blank" rel="noopener">${im}</a>` : im; };
+return `<div class="adm-photos${full ? ' adm-full' : ''}">${(full ? ph : ph.slice(0, 4)).map((u, i) => pic(u, i, 'תמונה')).join('') || '<span class="tv-hint">בלי תמונות</span>'}${it.video ? `<video data-vid="${escH(it.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="${vidLabel}"></video>` : ''}</div>`
++ (full && plans.length ? `<div class="adm-plans"><b>תוכניות (לחיצה פותחת בגודל מלא)</b><div class="adm-photos adm-full">${plans.map((u, i) => pic(u, i, 'תוכנית')).join('')}</div></div>` : '');
+}
 function admListingHTML(l, actions) {
 const o = l.owner || {};
-return `<article class="adm-item" data-lid="${l.id}">
-<div class="adm-photos">${(l.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${l.video ? `<video data-vid="${escH(l.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
+return `<article class="adm-item${admWait(l)}" data-lid="${l.id}">
+${admMedia(l, 'סרטון ל-Reels', l.plan ? [l.plan] : [])}
 <div class="adm-main"><b>${escH(l.street)}, ${escH(l.hood ? l.hood + ', ' : '')}${escH(l.city)}</b>
 <span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : l.mode === 'business' ? 'עסק למכירה' : 'מסחרי'}${l.kind ? ' · ' + escH(l.kind) : ''}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
 ${l.description ? `<p class="adm-desc">${escH(l.description)}</p>` : ''}
@@ -4712,8 +4808,8 @@ await Backend.saveCar(row); ACC.editing = null; ACC.kind = 'home'; pubDone('car'
 }
 function admCarHTML(c, actions) {
 const o = c.owner || {};
-return `<article class="adm-item" data-cid="${c.id}">
-<div class="adm-photos">${(c.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${c.video ? `<video data-vid="${escH(c.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
+return `<article class="adm-item${admWait(c)}" data-cid="${c.id}">
+${admMedia(c, 'סרטון ל-Reels')}
 <div class="adm-main"><b><i class="ti ti-car" aria-hidden="true"></i> רכב · ${escH(c.make)} ${escH(c.model)} ${c.year}</b>
 <span>${carPrice(c)} · ${escH(c.city)} · ${c.hand === 0 ? 'חדש' : handTxt(c.hand || 1)}${c.km != null ? ' · ' + nf.format(c.km) + ' ק״מ' : ''} · ${CAR_BODY[c.body] || ''}${c.fuel ? ' · ' + escH(c.fuel) : ''}${c.plate ? ` · רישוי <span dir="ltr">${escH(c.plate)}</span>` : ''}</span>
 ${c.description ? `<p class="adm-desc">${escH(c.description)}</p>` : ''}
@@ -4996,7 +5092,7 @@ await renderAccount(); if (!p) setTimeout(() => openUnitsEditor(saved.id), 150);
 });
 box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
-const UE = { pid: null, rows: [], plans: new Map() };
+const UE = { pid: null, rows: [], plans: new Map(), live: false };   // live: הפרויקט באוויר, ותוכנית חדשה תחזיר אותו לאישור
 const unitRowHTML = (r, i) => `<tr data-ue="${i}">
 <td><input name="building" maxlength="10" value="${escH(r.building || 'A')}" aria-label="בניין"></td><td><input name="number" maxlength="10" value="${escH(r.number || '')}" aria-label="מספר דירה" required></td>
 <td><input name="floor" type="number" min="-3" max="120" value="${r.floor != null ? r.floor : ''}" aria-label="קומה"></td><td><input name="rooms" type="number" min="1" max="20" step="0.5" value="${r.rooms || ''}" aria-label="חדרים"></td>
@@ -5010,9 +5106,9 @@ const unitRowHTML = (r, i) => `<tr data-ue="${i}">
 async function openUnitsEditor(pid) {
 const box = $('#prjEditor'); if (!box) return;
 const p = (await Backend.myProjects()).find(x => String(x.id) === String(pid)); if (!p) return;
-UE.pid = p.id; UE.rows = (await Backend.projectUnits(p.id)).map(u => ({ ...u })); UE.plans = new Map();
+UE.live = p.status === 'approved' && (Backend.user() || {}).role !== 'admin'; UE.pid = p.id; UE.rows = (await Backend.projectUnits(p.id)).map(u => ({ ...u })); UE.plans = new Map();
 box.innerHTML = `<div class="ue"><h3 class="acc-h2"><i class="ti ti-table"></i> דירות ומצב · ${escH(p.name)}</h3>
-<p class="tv-hint">שינוי <b>מצב</b> של דירה קיימת נשמר מיד ומופיע לגולשים. שאר השינויים — בכפתור "שמירה". מחיר ריק = "מחיר בפנייה".</p>
+<p class="tv-hint">שינוי <b>מצב</b> של דירה קיימת נשמר מיד ומופיע לגולשים. שאר השינויים — בכפתור "שמירה". מחיר ריק = "מחיר בפנייה". תוכנית דירה חדשה עוברת אישור לפני שהיא מופיעה באתר.</p>
 <details class="ue-bulk"><summary><i class="ti ti-wand"></i>הוספה מהירה של קומות</summary><div class="ue-bulk-f">
 <label>בניין<input id="ubB" value="A" maxlength="10"></label><label>מקומה<input id="ubF1" type="number" value="1"></label><label>עד קומה<input id="ubF2" type="number" value="5"></label>
 <label>דירות בקומה<input id="ubN" type="number" value="4" min="1" max="20"></label><label>חדרים<input id="ubR" type="number" value="4" step="0.5"></label><label>מ״ר<input id="ubS" type="number" value="100"></label>
@@ -5033,18 +5129,24 @@ async function ueSave() {
 ueCollect(); const err = $('#ueErr'); err.hidden = true;
 const seen = new Set();
 for (const r of UE.rows) { if (!r.number) { err.textContent = 'לכל דירה צריך מספר.'; err.hidden = false; return; } const k = r.building + '|' + r.number; if (seen.has(k)) { err.textContent = `דירה ${r.number} בבניין ${r.building} מופיעה פעמיים.`; err.hidden = false; return; } seen.add(k); }
+const live = UE.live; if (live && UE.plans.size && !confirm('תוכנית דירה חדשה צריכה אישור, ולכן הפרויקט ירד מהאתר עד שהמנהל יאשר אותו. לשמור?')) return;
 const btn = $('[data-ue-save]'); btn.disabled = true;
 try {
 for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob]); if (UE.rows[i]) UE.rows[i].plan = url; }
 await Backend.saveUnits(UE.pid, UE.rows.map(({ updated_at, project_id, ...r }) => r)); UE.plans = new Map();
-toast('הדירות נשמרו'); await openUnitsEditor(UE.pid); loadProjects();
+await openUnitsEditor(UE.pid); loadProjects();
+if (live && !UE.live) {   // הפרויקט חזר לאישור: מעדכנים גם את השורה שלו ברשימה
+const r = $(`[data-prj-units="${UE.pid}"]`)?.closest('.acc-row'), st = r && $('.st', r), vw = r && $('[data-prj-view]', r);
+if (st) { st.className = 'st st-pending'; st.textContent = STATUS_LABEL.pending; } if (vw) vw.remove();
+toast('הדירות נשמרו. הפרויקט ממתין לאישור בגלל התוכנית החדשה.');
+} else toast('הדירות נשמרו');
 } catch (ex) { console.warn(ex); err.textContent = 'השמירה נכשלה. נסו שוב.'; err.hidden = false; btn.disabled = false; }
 }
 async function admProjectsBlock(status) {
 const list = Backend.allProjects ? await Backend.allProjects(status).catch(() => []) : [];
 if (!list.length) return '';
 return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
-return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${p.video ? `<video data-vid="${escH(p.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון של הפרויקט"></video>` : ''}</div>
+return `<article class="adm-item${admWait(p)}">${admMedia(p, 'סרטון של הפרויקט', [...new Set((p.plans || []).map(u => u.plan).filter(Boolean))])}
 <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
 <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
 <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
@@ -5082,7 +5184,7 @@ const pu = t.closest('[data-prj-units]'); if (pu) { openUnitsEditor(pu.dataset.p
 const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
 if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }
 if (t.closest('[data-ue-add]')) { ueCollect(); const l = UE.rows[UE.rows.length - 1] || {}; UE.rows.push({ building: l.building || 'A', number: '', floor: l.floor != null ? l.floor : 1, rooms: l.rooms || 4, sqm: l.sqm || null, status: 'available' }); ueRender(); return; }
-const ud = t.closest('[data-ue-del]'); if (ud) { ueCollect(); UE.rows.splice(+ud.dataset.ueDel, 1); UE.plans = new Map(); ueRender(); return; }
+const ud = t.closest('[data-ue-del]'); if (ud) { ueCollect(); const x = +ud.dataset.ueDel; UE.rows.splice(x, 1); UE.plans = new Map([...UE.plans].filter(([i]) => i !== x).map(([i, b]) => [i > x ? i - 1 : i, b])); ueRender(); return; }
 if (t.closest('[data-ue-bulk]')) {
 ueCollect(); const v = id => $('#' + id).value, b = v('ubB').trim() || 'A', f1 = +v('ubF1'), f2 = +v('ubF2'), n = Math.min(20, Math.max(1, +v('ubN')));
 if (f2 < f1 || f2 - f1 > 60) { toast('טווח קומות לא תקין'); return; }
@@ -5221,16 +5323,17 @@ if (ly.id === 'poi_r20' || ly.id === 'poi_r7') gl.setLayoutProperty(ly.id, 'visi
 });
 }
 function addBaseMap(m) {
-const box = m.getContainer();
+const box = m.getContainer(); let gone = false; m.on('unload', () => { gone = true; });   // סגרו את החלון לפני שהמפה נטענה
 loadVectorLibs().then(() => {
+if (gone) return;
 const layer = L.maplibreGL({ style: VMAP.style, interactive: false }).addTo(m);
 box.classList.add('vec');   // הקרדיט (OpenFreeMap, OpenMapTiles, OpenStreetMap) מגיע מהסגנון עצמו ומוצג אוטומטית
 const gl = layer.getMaplibreMap && layer.getMaplibreMap();
 if (gl) {
 gl.once('styledata', () => tuneStyle(gl));
-gl.on('error', e => { if (!box.dataset.fb && e && e.error && /Failed to fetch|NetworkError|style/i.test(String(e.error.message))) { box.dataset.fb = 1; m.removeLayer(layer); box.classList.remove('vec'); rasterBase(m); } });
+gl.on('error', e => { if (!gone && !box.dataset.fb && e && e.error && /Failed to fetch|NetworkError|style/i.test(String(e.error.message))) { box.dataset.fb = 1; m.removeLayer(layer); box.classList.remove('vec'); rasterBase(m); } });
 }
-}).catch(() => { rasterBase(m); });
+}).catch(() => { if (!gone) rasterBase(m); });
 }
 const PLANS = {   // המחירים מעמוד Pro באתר. לשינוי מחיר — כאן ובעמוד (#pro)
 basic: { name: 'בסיס', price: 99, perks: ['פרופיל מאומת', 'עד 15 נכסים פעילים', 'קבלת פניות במייל'] },
@@ -5319,7 +5422,7 @@ document.documentElement.classList.toggle('no-pricing', !pricingOn());   // מס
 if (!pricingOn()) $$('[data-sub-plan]').forEach(b => { b.textContent = 'הצטרפות בחינם'; });
 document.addEventListener('click', async e => {
 const t = e.target;
-const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } if (!pricingOn()) { goTo('account'); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); whenServer(() => { if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } goTo('account'); if (pricingOn()) setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); }); return; }
 const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
 const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
 const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }
@@ -5640,7 +5743,7 @@ return legalJobs[k] || (legalJobs[k] = (async () => {
 const r = await fetch('docs/legal/' + encodeURIComponent(LEGAL_FILES[k]), { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
 const html = mdToHtml(await r.text()); if (html.length <= 400) throw new Error('short');
 LEGAL[k][1] = html;
-const box = $(`.legal[data-doc="${k}"]`, dlgBody); if (box) box.innerHTML = html;   // נפתח מקישור ישיר (?doc=terms) לפני שהמסמך הגיע
+$$(`dialog .legal[data-doc="${k}"]`).forEach(box => { box.innerHTML = html; });   // נפתח מקישור ישיר (?doc=terms) לפני שהמסמך הגיע
 })().catch(() => { delete legalJobs[k]; }));   // נשאר התקציר שב-app3.js
 }
 function loadLegalDocs() { return Promise.all(Object.keys(LEGAL_FILES).map(loadLegal)); }

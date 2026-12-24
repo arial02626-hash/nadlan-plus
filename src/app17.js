@@ -5,7 +5,7 @@
    - DEMO: הכול נשמר בדפדפן הזה בלבד (localStorage + IndexedDB לתמונות). לבדיקה לפני שיש פרויקט.
    האבטחה האמיתית היא במסד הנתונים (RLS): כאן רק ממשק.
    ===================================================================== */
-const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';   // גרסה קבועה: גרסה חדשה נכנסת רק אחרי בדיקה (גם ב-admin.html)
 const ROLE_LABEL = { owner: 'בעל נכס', broker: 'מתווך', developer: 'יזם / קבלן', dealer: 'סוחר / סוכנות רכב', admin: 'מנהל האתר' };
 const STATUS_LABEL = { pending: 'ממתינה לאישור', approved: 'מאושרת ובאוויר', rejected: 'נדחתה', removed: 'ירדה מהאתר' };
 const CITY_CENTER = { 'תל אביב-יפו': [32.0853, 34.7818], 'רמת גן': [32.0823, 34.8106], 'גבעתיים': [32.0722, 34.8125], 'הרצליה': [32.1663, 34.8433], 'חולון': [32.0158, 34.7874], 'בת ים': [32.0171, 34.7454],
@@ -30,6 +30,41 @@ const DemoDB = {
     async del(k) { const db = await this.open(); return new Promise(res => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').delete(k); t.oncomplete = res; t.onerror = res; }); }
   }
 };
+/* ----- "זכור אותי" בכניסה -----
+   מסומן (ברירת המחדל): נשארים מחוברים. לא מסומן: עד שסוגרים את הדפדפן. np_open היא עוגייה זמנית בלי שום פרט אישי: היא נעלמת
+   כשהדפדפן נסגר, ואז בפתיחה הבאה הכניסה השמורה נמחקת עוד לפני שהאתר קורא אותה. אותה בדיקה גם ב-admin.html וב-p.html. */
+const KEEP = {
+  set(on) {
+    try { if (on) localStorage.removeItem('nadlanplus_keep'); else localStorage.setItem('nadlanplus_keep', '0'); } catch (e) { /* בלי זיכרון בדפדפן גם הכניסה לא נשמרת */ }
+    document.cookie = 'np_open=1; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '') + (on ? '; max-age=0' : '');
+  },
+  check() {
+    try {
+      if (localStorage.getItem('nadlanplus_keep') !== '0' || /(^|; )np_open=1/.test(document.cookie)) return;
+      Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k));
+      const d = DemoDB.load(); if (d.session) { d.session = null; DemoDB.save(d); }
+      ['nadlanplus_myads', 'nadlanplus_keep'].forEach(k => localStorage.removeItem(k));
+    } catch (e) { /* ignore */ }
+  }
+};
+KEEP.check();
+/* ----- חזרה לאתר אחרי כניסה עם Google, או מקישור במייל שנשלח בתבנית ברירת המחדל של Supabase -----
+   האסימונים (או הודעת שגיאה) מגיעים בכתובת. מוציאים אותם ממנה לפני שהאתר מצייר משהו, וחוזרים לעמוד שממנו יצאו ל-Google.
+   נכנסים לבד רק כשהכתובת מחזירה מפתח (gb) של ניסיון שהתחיל בדפדפן הזה בחצי השעה האחרונה. קישור ממייל מחכה ללחיצה (backFromLogin ב-app18), וכל השאר נדחה. */
+function gTries() {   // ניסיונות כניסה עם Google שעוד פתוחים: מפתח אקראי ← לאן חוזרים ומה ממשיכים. אחד לכל לשונית
+  let a = null; try { a = JSON.parse(localStorage.getItem('np_back')); } catch (e) { /* ignore */ }
+  return Object.fromEntries(Object.entries(a && typeof a === 'object' ? a : {}).filter(([, x]) => x && Date.now() - x.t < 30 * 60e3));
+}
+const OA = (() => {
+  const h = location.hash, s = new URLSearchParams(location.search), se = s.has('error') && (s.has('error_code') || s.has('error_description'));
+  if (!se && !/[#&](access_token|error)=/.test(h)) return null;
+  const q = new URLSearchParams(h.slice(h.lastIndexOf('#') + 1)), k = s.get('gb') || '', all = gTries(); let b = all[k] || null;
+  delete all[k];
+  try { if (Object.keys(all).length) localStorage.setItem('np_back', JSON.stringify(all)); else localStorage.removeItem('np_back'); sessionStorage.removeItem('np_next'); } catch (e) { /* ignore */ }   // מה שרצו לעשות שמור ב-b.next
+  if (b && String(b.u).split(/[?#]/)[0] !== location.pathname) b = null;
+  history.replaceState(null, '', b ? b.u : location.pathname + '#account');
+  return { at: q.get('access_token'), rt: q.get('refresh_token'), type: q.get('type') || '', back: b, google: !!k, ok: false };
+})();
 const PHOTO_URLS = new Map();
 async function demoPhotoUrl(k) {
   if (!k.startsWith('idb:')) return k;
@@ -40,7 +75,7 @@ const Demo = {
   mode: 'demo', listeners: [],
   async init() {},
   db() { const d = DemoDB.load(); d.users = d.users || []; d.listings = d.listings || []; d.ads = d.ads || []; d.seq = d.seq || 1; return d; },
-  user() { const d = this.db(); return d.users.find(u => u.id === d.session) || null; },
+  user() { if (SRV !== 'demo') return null; const d = this.db(); return d.users.find(u => u.id === d.session) || null; },   // באתר עם שרת אין משתמש עד שהחיבור מוכן
   profile() { return this.user(); },
   onChange(cb) { this.listeners.push(cb); },
   emit() { this.listeners.forEach(cb => cb(this.user())); },
@@ -119,7 +154,8 @@ const Demo = {
   async projectUnits(pid) { const d = this.db(); return (d.units || []).filter(u => u.project_id === pid); },
   async saveUnits(pid, rows) {   // מחליף את רשימת הדירות של הפרויקט (מה שלא נשלח — נמחק)
     const d = this.db(), me = this.user(), p = (d.projects || []).find(x => x.id === pid); if (!p || (p.owner_id !== me.id && me.role !== 'admin')) throw new Error('no access');
-    const now = isoDay(Date.now()); d.units = (d.units || []).filter(u => u.project_id !== pid);
+    const now = isoDay(Date.now()), was = new Map((d.units || []).filter(u => u.project_id === pid).map(u => [u.id, u.plan])); d.units = (d.units || []).filter(u => u.project_id !== pid);
+    if (p.status === 'approved' && me.role !== 'admin' && rows.some(r => r.plan && r.plan !== was.get(r.id))) p.status = 'pending';   // תוכנית חדשה עוברת אישור, כמו בשרת (034)
     rows.forEach(r => d.units.push({ ...r, id: r.id || d.seq++, project_id: pid, updated_at: now })); this.save(d);
   },
   async setUnitStatus(id, status) { const d = this.db(), u = (d.units || []).find(x => x.id === id); if (u) { u.status = status; u.updated_at = isoDay(Date.now()); this.save(d); } },
@@ -131,7 +167,7 @@ const Demo = {
         units: await Promise.all((d.units || []).filter(u => u.project_id === p.id).map(async u => ({ ...u, plan: u.plan ? await demoPhotoUrl(u.plan) : null }))) };
     }));
   },
-  async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
+  async allProjects(status) { const d = this.db(); return (d.projects || []).filter(p => !status || p.status === status).map(p => ({ ...p, owner: d.users.find(u => u.id === p.owner_id) || null, unitCount: (d.units || []).filter(u => u.project_id === p.id).length, plans: (d.units || []).filter(u => u.project_id === p.id && u.plan) })).sort((a, b) => b.updated_at.localeCompare(a.updated_at)); },
   async setProjectStatus(id, status, reason) { const d = this.db(), p = (d.projects || []).find(x => x.id === id); if (!p) return; p.status = status; p.reject_reason = status === 'rejected' ? (reason || '') : null; if (status === 'approved') p.approved_at = isoDay(Date.now()); this.save(d); },
   // הודעות בין קונה למפרסם
   async sellerPhone(kind, id) {   // רק למודעה מאושרת, ורק אם המפרסם בחר להציג
@@ -204,10 +240,10 @@ const Live = {
   async init() {
     const { createClient } = await import(SB_CDN);
     // implicit: קישור במייל (אישור / איפוס) עובד גם אם נפתח בדפדפן או במכשיר אחר
-    this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
+    this.sb = createClient(CONFIG.supabase.url, CONFIG.supabase.key, { auth: { persistSession: true, detectSessionInUrl: false, flowType: 'implicit' } });   // אסימונים שבכתובת: OA
+    if (OA && OA.back && OA.at) OA.ok = await this.useTokens(OA.at, OA.rt).then(() => true, ex => { console.warn('כניסה עם Google', ex); return false; });
     const { data } = await this.sb.auth.getSession(); this.session = data.session; await this.loadProfile();
     this.sb.auth.onAuthStateChange(async (ev, s) => { this.session = s; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user()));
-      if (ev === 'PASSWORD_RECOVERY') setTimeout(() => openNewPassword(), 300);
       if (ev === 'SIGNED_IN' && sessionStorage.getItem('np_next')) setTimeout(() => { if (sessionStorage.getItem('np_next')) afterLogin(); }, 300); });   // החלון כבר המשיך? לא פעמיים
   },
   async loadProfile() {   // חידוש חיבור או תקלת רשת לא מוחקים פרופיל שכבר נטען
@@ -221,11 +257,12 @@ const Live = {
   profile() { return this.user(); },
   onChange(cb) { this.listeners.push(cb); },
   async signIn(email, meta = {}) {
-    const { error } = await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + location.pathname + '#account', data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
+    const { error } = await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: this._back(), data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
     if (error) throw error; return { done: false, sent: true };
   },
-  async signOut() { await this.sb.auth.signOut(); },
-  _back() { return location.origin + location.pathname + '#account'; },
+  async signOut() { await this.sb.auth.signOut({ scope: 'local' }); },   // רק המכשיר הזה, וגם בלי רשת. ברירת המחדל של הספרייה מנתקת את כל המכשירים
+  _back() { return location.origin + location.pathname.replace(/[^/]*$/, ''); },   // בלי #: השרת מוסיף אחריו את האסימונים
+  async useTokens(access_token, refresh_token) { const { error } = await this.sb.auth.setSession({ access_token, refresh_token }); if (error) throw error; },
   async signUp(email, password, meta = {}) {
     const { data, error } = await this.sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: this._back(), data: { role: meta.role || 'owner', full_name: meta.full_name || '' } } });
     if (error) throw error; if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
@@ -233,9 +270,14 @@ const Live = {
   },
   async signInPassword(email, password) { const { error } = await this.sb.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; },
   async resetPassword(email) { const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: this._back() }); if (error) throw error; },
-  async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; },
+  async updatePassword(password) { const { error } = await this.sb.auth.updateUser({ password }); if (error) throw error; this.sb.auth.signOut({ scope: 'others' }).catch(() => { }); },   // מי שנכנס קודם במכשיר אחר מתנתק ממנו
   async verifyLink(token_hash, type) { const { error } = await this.sb.auth.verifyOtp({ token_hash, type }); if (error) throw error; },
-  async signInGoogle() { const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this._back() } }); if (error) throw error; },
+  async signInGoogle(o = {}) {   // o.next / o.role — מה לעשות אחרי החזרה. העמוד שממנו יוצאים נשמר ב-np_back תחת מפתח אקראי, שחוזר בכתובת (ראו OA)
+    const drop = ['doc', 'open', 'gb', ...(o.next ? ['l', 'listing', 'car', 'prj', 'agency', 'agent', 'dealer'] : [])];   // בלי לפתוח שוב את החלון שממנו יצאו
+    const s = location.search.slice(1).split('&').filter(p => p && !drop.includes(p.split('=')[0])).join('&'), page = location.pathname + (s ? '?' + s : ''), k = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('np_back', JSON.stringify({ ...gTries(), [k]: { t: Date.now(), u: page + location.hash, next: o.next || '', role: o.role || '', tab: o.tab || 'login' } }));
+    const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + page + (s ? '&' : '?') + 'gb=' + k, queryParams: { prompt: 'select_account' } } }); if (error) throw error;
+  },
   async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
   async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
   async uploadPhotos(files) {
@@ -318,7 +360,7 @@ const Live = {
     const [{ data: ps, error: e1 }, { data: us, error: e2 }] = await Promise.all([this.sb.from('public_projects').select('*').limit(200), this.sb.from('public_units').select('*').limit(5000)]);
     if (e1) throw e1; if (e2) throw e2; return ps.map(p => ({ ...p, units: us.filter(u => u.project_id === p.id) }));
   },
-  async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count)').order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
+  async allProjects(status) { let q = this.sb.from('projects').select('*, owner:profiles(id, full_name, phone, role, company), units(count), plans:units(plan)').not('plans.plan', 'is', null).order('updated_at', { ascending: false }).limit(200); if (status) q = q.eq('status', status); const { data, error } = await q; if (error) throw error; return data.map(p => ({ ...p, unitCount: (p.units && p.units[0] && p.units[0].count) || 0 })); },
   async setProjectStatus(id, status, reason) { const { error } = await this.sb.from('projects').update({ status, reject_reason: status === 'rejected' ? reason || null : null }).eq('id', id); if (error) throw error; },
   // הודעות (005_messages.sql)
   async sellerPhone(kind, id) { const { data, error } = await this.sb.rpc('listing_phone', { p_kind: kind, p_id: +id }); if (error) throw error; return data || null; },
@@ -360,6 +402,21 @@ for (const E of [Live, Demo]) {
   E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
   E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
 }
+/* החיבור לשרת: wait = עוד מתחברים, up = מחובר, down = לא הצלחנו להתחבר. demo = אין שרת, או ‎?demo בבדיקה מקומית */
+const SB_ON = !!(CONFIG.supabase && CONFIG.supabase.url && CONFIG.supabase.key) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search));
+let SRV = SB_ON ? 'wait' : 'demo', srvWant = null, srvDone; const SRV_READY = new Promise(r => { srvDone = r; });
+/* כניסה, פרסום או הודעה לפני שהחיבור מוכן: חלון קטן שממתין לו, ואז ממשיכים. בלי זה נפתח חלון של מצב ההדגמה, ומי שנרשם בו נרשם רק בדפדפן שלו */
+function whenServer(fn) {
+  if (SRV === 'up' || SRV === 'demo') { fn(); return; }
+  openDlg('html', { html: SRV === 'down' ? '<h3 id="dlgTitle">אין חיבור לשרת כרגע</h3><p class="tv-sub">כדי להיכנס, להירשם או לפרסם צריך חיבור.</p><p class="tv-sub">בדקו את החיבור לאינטרנט ונסו שוב.</p><button type="button" class="btn btn-primary btn-lg" data-srv-retry><i class="ti ti-refresh"></i>לנסות שוב</button>'
+    : '<h3 id="dlgTitle">מתחברים…</h3><p class="tv-sub srv-wait" role="status"><i class="ti ti-loader-2" aria-hidden="true"></i>עוד רגע ממשיכים.</p>' });
+  srvWant = SRV === 'wait' ? fn : null;
+}
+function srvGo() {   // החיבור מוכן (או נכשל): ממשיכים את מה שביקשו, אם החלון עוד פתוח
+  const fn = srvWant; srvWant = null; if (!fn || !dlg.open || !$('.srv-wait', dlgBody)) return;
+  dlg.addEventListener('close', () => setTimeout(() => whenServer(fn), 0), { once: true }); closeDlg();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-srv-retry]')) location.reload(); });
 let Backend = Demo;
 const backendLive = () => Backend.mode === 'live';
 
@@ -410,13 +467,18 @@ async function loadUserCars() {
   } catch (e) { console.warn('טעינת מודעות רכב נכשלה', e); }
 }
 async function initBackend() {
-  const sb = CONFIG.supabase || {};
-  const demoTest = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);   // בדיקות מקומיות בלבד: ?demo
-  if (sb.url && sb.key && !demoTest) {
+  let down = false;
+  if (SB_ON) {
     try { await Live.init(); Backend = Live; Demo.listeners.forEach(cb => Live.listeners.push(cb)); }   // מאזינים שנרשמו לפני ההחלפה (הודעות, כונס)
-    catch (e) { console.warn('Supabase לא נטען', e); HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. רעננו את הדף בעוד רגע — מה שתפרסמו עכשיו לא יישמר.'), 800); }
+    catch (e) { console.warn('Supabase לא נטען', e); down = true; HF.down = !DEMO_MODE; setTimeout(() => toast('אין חיבור לשרת כרגע. בדקו את החיבור לאינטרנט ורעננו את הדף.'), 800); }
   }
-  await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
-  if (typeof loadAds === 'function') loadAds();
+  const lists = (async () => {
+    await loadUserListings(); loadUserCars(); if (typeof loadProjects === 'function') loadProjects();
+    if (typeof loadAds === 'function') loadAds();
+  })();
+  await Promise.race([lists, new Promise(r => setTimeout(r, 4000))]);   // המודעות קודם (אחרי כניסה אפשר לחזור להודעה על מודעה), אבל שרת איטי לא מעכב את הכניסה
+  if (SB_ON) SRV = down ? 'down' : 'up';
   if (typeof initAccount === 'function') initAccount();
+  srvDone(); srvGo();
+  await lists;
 }

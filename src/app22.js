@@ -99,8 +99,8 @@ async function openCarEditor(id) {
 /* ----- ניהול: מודעות רכב לאישור ----- */
 function admCarHTML(c, actions) {
   const o = c.owner || {};
-  return `<article class="adm-item" data-cid="${c.id}">
-    <div class="adm-photos">${(c.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${c.video ? `<video data-vid="${escH(c.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
+  return `<article class="adm-item${admWait(c)}" data-cid="${c.id}">
+    ${admMedia(c, 'סרטון ל-Reels')}
     <div class="adm-main"><b><i class="ti ti-car" aria-hidden="true"></i> רכב · ${escH(c.make)} ${escH(c.model)} ${c.year}</b>
       <span>${carPrice(c)} · ${escH(c.city)} · ${c.hand === 0 ? 'חדש' : handTxt(c.hand || 1)}${c.km != null ? ' · ' + nf.format(c.km) + ' ק״מ' : ''} · ${CAR_BODY[c.body] || ''}${c.fuel ? ' · ' + escH(c.fuel) : ''}${c.plate ? ` · רישוי <span dir="ltr">${escH(c.plate)}</span>` : ''}</span>
       ${c.description ? `<p class="adm-desc">${escH(c.description)}</p>` : ''}

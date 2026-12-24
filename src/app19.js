@@ -22,10 +22,18 @@ async function renderAdmin(quiet) {   // quiet === true: רענון אוטומט
 }
 const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE) : '';
 const priceTxt = l => (l.mode === 'rent' || l.sub === 'rent') ? fmtPrice(l.price) + ' לחודש' : short(l.price);
+/* עוד לא מאושרת: כל התמונות והתוכניות, ולחיצה פותחת בגודל מלא, כדי שלא יעלה לאתר משהו שלא נראה כאן. מאושרת: 4 תמונות קטנות */
+const admWait = it => it.status === 'approved' ? '' : ' adm-wait';
+function admMedia(it, vidLabel, plans = []) {
+  const full = !!admWait(it), ph = it.photos || [];
+  const pic = (u, i, name) => { const im = `<img data-ph="${escH(u)}" alt="${full ? name + ' ' + (i + 1) : ''}" loading="lazy" decoding="async">`; return full && /^https:\/\//.test(u) ? `<a href="${escH(u)}" target="_blank" rel="noopener">${im}</a>` : im; };
+  return `<div class="adm-photos${full ? ' adm-full' : ''}">${(full ? ph : ph.slice(0, 4)).map((u, i) => pic(u, i, 'תמונה')).join('') || '<span class="tv-hint">בלי תמונות</span>'}${it.video ? `<video data-vid="${escH(it.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="${vidLabel}"></video>` : ''}</div>`
+    + (full && plans.length ? `<div class="adm-plans"><b>תוכניות (לחיצה פותחת בגודל מלא)</b><div class="adm-photos adm-full">${plans.map((u, i) => pic(u, i, 'תוכנית')).join('')}</div></div>` : '');
+}
 function admListingHTML(l, actions) {
   const o = l.owner || {};
-  return `<article class="adm-item" data-lid="${l.id}">
-    <div class="adm-photos">${(l.photos || []).slice(0, 4).map(p => `<img data-ph="${escH(p)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${l.video ? `<video data-vid="${escH(l.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון ל-Reels"></video>` : ''}</div>
+  return `<article class="adm-item${admWait(l)}" data-lid="${l.id}">
+    ${admMedia(l, 'סרטון ל-Reels', l.plan ? [l.plan] : [])}
     <div class="adm-main"><b>${escH(l.street)}, ${escH(l.hood ? l.hood + ', ' : '')}${escH(l.city)}</b>
       <span>${priceTxt(l)} · ${l.mode === 'buy' ? 'מכירה' : l.mode === 'rent' ? 'השכרה' : l.mode === 'business' ? 'עסק למכירה' : 'מסחרי'}${l.kind ? ' · ' + escH(l.kind) : ''}${l.rooms ? ' · ' + l.rooms + ' חד׳' : ''}${l.sqm ? ' · ' + l.sqm + ' מ״ר' : ''}${l.floor != null ? ' · קומה ' + l.floor : ''}</span>
       ${l.description ? `<p class="adm-desc">${escH(l.description)}</p>` : ''}

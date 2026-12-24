@@ -95,7 +95,7 @@ function initSubscriptions() {
   if (!pricingOn()) $$('[data-sub-plan]').forEach(b => { b.textContent = 'הצטרפות בחינם'; });
   document.addEventListener('click', async e => {
     const t = e.target;
-    const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } if (!pricingOn()) { goTo('account'); return; } goTo('account'); setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); return; }
+    const pl = t.closest('[data-sub-plan]'); if (pl) { e.preventDefault(); whenServer(() => { if (!Backend.user()) { openAuth({ role: 'broker', title: pricingOn() ? 'מנוי NexIL Pro — קודם נכנסים' : 'הצטרפות ל-NexIL Pro — בחינם' }); return; } goTo('account'); if (pricingOn()) setTimeout(() => $('#mySub')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 250); }); return; }
     const tr = t.closest('[data-sub-trial]'); if (tr) { openTrialConsent(tr.dataset.subTrial); return; }
     const py = t.closest('[data-sub-pay]'); if (py) { Billing.checkout(py.dataset.subPay); return; }
     const dp = t.closest('[data-demo-pay]'); if (dp) { if (dp.dataset.demoPay === 'fc') { await Backend.demoPayFc(); closeDlg(); toast('תשלום לדוגמה התקבל — הגישה לכונס נכסים פתוחה'); if (typeof refreshFc === 'function') refreshFc(); if (curView === 'account') renderAccount(); return; }

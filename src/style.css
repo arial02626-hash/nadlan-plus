@@ -1385,7 +1385,10 @@ html.a11y-still *,html.a11y-still *::before,html.a11y-still *::after{animation:n
 .adm-tabs{margin-bottom:14px}.adm-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--brand);color:#fff;font-size:.72rem}
 .adm-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
 .adm-item:last-child{border-bottom:0}.adm-item.done{opacity:.55}
+.adm-wait{grid-template-columns:minmax(0,1fr) auto}.adm-wait>.adm-photos,.adm-plans{grid-column:1/-1}
 .adm-photos{display:grid;grid-template-columns:repeat(2,64px);gap:4px}.adm-photos img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:var(--sand)}
+.adm-photos.adm-full{display:flex;flex-wrap:wrap;gap:6px}.adm-full a{display:block;border-radius:6px}.adm-full img{display:block;width:112px;height:84px}
+.adm-plans{display:grid;gap:6px;font-size:.86rem}.adm-plans img{object-fit:contain;background:var(--paper);border:1px solid var(--line)}
 .adm-main{display:grid;gap:4px;min-width:0}.adm-main span,.adm-main small{font-size:.86rem;color:var(--ink-3)}
 .adm-desc{font-size:.86rem;white-space:pre-line;margin:0;max-height:7.5em;overflow:auto}
 .adm-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -1745,7 +1748,17 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .auth-forgot{justify-self:start;font-size:.88rem}
 .auth-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:2px 0}
 .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
-.g-btn{justify-content:center;gap:10px;width:100%}
+/* כפתור Google לפי ההנחיות שלהם: רקע לבן, מסגרת וטקסט בצבעים קבועים, הסמל בצבעים המקוריים */
+.btn.g-btn{--g-line:#747775;--g-ink:#1F1F1F;justify-content:center;gap:10px;width:100%;background:#fff;border:1px solid var(--g-line);color:var(--g-ink);font-weight:500;box-shadow:none}
+.btn.g-btn:hover{background:var(--sand)}
+.g-terms{font-size:.8rem;line-height:1.5;color:var(--muted);text-align:center;text-wrap:balance;margin:-4px 0 0}
+.g-terms a{text-decoration:underline;text-underline-offset:3px}
+.auth-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin:-4px 0}
+.auth-row .opt{min-height:44px}
+.srv-wait{display:flex;align-items:center;gap:10px}
+.srv-wait .ti{font-size:1.4rem;color:var(--brand);animation:tvspin 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.srv-wait .ti{animation:none}}
+.auth-keep{margin:0}
 .dlg label.opt{display:flex;gap:8px;align-items:center;font-size:.9rem}
 
 /* ===== שיתוף מודעות + שרטוט תוכנית (app31) ===== */

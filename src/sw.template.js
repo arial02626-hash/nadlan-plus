@@ -27,7 +27,7 @@ async function networkFirst(req, fallbackUrl) {
     let net = req;
     if (req.mode === 'navigate') { try { net = new Request(req, { cache: 'no-cache' }); } catch (e) { /* דפדפן ישן — כמו קודם */ } }
     const res = await fetch(net);
-    if (res.ok) { const c = await caches.open(RUNTIME); c.put(req, res.clone()); }
+    if (res.ok) { const c = await caches.open(RUNTIME); c.put(req.mode === 'navigate' ? req.url.split(/[?#]/)[0] : req, res.clone()); }   // דף: עותק אחד, בלי מה שבא בכתובת
     return res;
   } catch (err) {
     return (await caches.match(req, { ignoreSearch: req.mode === 'navigate' })) || (fallbackUrl && await caches.match(fallbackUrl)) || Response.error();

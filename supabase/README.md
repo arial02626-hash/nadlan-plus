@@ -16,7 +16,7 @@
    supabase: { url: 'https://xxxx.supabase.co', key: 'sb_publishable_...' },
    ```
    המפתח הזה ציבורי ומיועד לדפדפן. **לעולם לא** להכניס לאתר את ה-secret / service_role key.
-4. **כתובות מותרות לכניסה:** Authentication ← URL Configuration: ב-Site URL לשים את כתובת האתר, וב-Redirect URLs להוסיף את כתובת האתר עם `#account` בסוף.
+4. **כתובות מותרות לכניסה:** Authentication ← URL Configuration. ב-**Site URL** לשים את כתובת האתר, עם `/` בסוף (ממנה נבנים גם הקישורים והלוגו במיילים). ב-**Redirect URLs** להוסיף את אותה כתובת עם `**` בסוף, למשל `https://הדומיין/**`, ולמחוק את הכתובת הישנה עם `#account`. אחרי מעבר לדומיין משאירים כאן רק את הדומיין החדש.
 5. **מיילים של כניסה:** שירות המיילים המובנה של Supabase מוגבל בכמות לשעה, ולפי התיעוד שולח לכל כתובת רק אחרי חיבור שירות מייל חיצוני (Custom SMTP). לפני שפותחים להרשמה לציבור: לחבר שירות מייל (Authentication ← Emails ← SMTP Settings). זה יכול לעלות כסף — לבדוק לפני.
 6. **להפוך את עצמך למנהל:** להירשם באתר עם המייל שלך, ואז להריץ ב-SQL Editor:
    ```sql
@@ -24,11 +24,16 @@
    ```
 7. **לבנות ולהעלות:** `python src/build.py`, ולהעלות ל-GitHub.
 
-## כניסה עם Google (להפעלה פעם אחת)
-1. ב-https://console.cloud.google.com: פרויקט חדש ← APIs & Services ← OAuth consent screen (External, שם האפליקציה "NexIL", מייל תמיכה) ← Credentials ← Create credentials ← OAuth client ID ← Web application.
-2. ב-Authorized redirect URIs להוסיף: `https://lyuyfhlyxaiqfeairjwe.supabase.co/auth/v1/callback`
-3. להעתיק את Client ID ואת Client Secret ← Supabase ← Authentication ← Sign In / Providers ← Google ← להדביק ← Enable. (ה-Secret נשאר רק אצל Supabase, לא באתר.)
-4. ב-`src/app1.js` לשנות `google: false` ל-`google: true`, לבנות ולהעלות.
+## כניסה עם Google (להפעלה פעם אחת, אחרי שיש דומיין)
+הקוד באתר מוכן: כפתור "המשך עם Google" בראש חלון הכניסה, חזרה לעמוד שממנו נכנסו, ופתיחת פרופיל אוטומטית. מה שחסר הוא המפתחות של Google:
+1. ב-https://console.cloud.google.com: פרויקט חדש בשם "NexIL" ← Google Auth Platform (לשעבר OAuth consent screen): שם האפליקציה "NexIL", מייל תמיכה, קהל External. ב-Branding: כתובת האתר, קישור למדיניות הפרטיות (`https://הדומיין/?doc=privacy`) ולתקנון (`https://הדומיין/?doc=terms`), והדומיין ב-Authorized domains.
+2. Clients ← Create client ← Web application. ב-Authorized redirect URIs להוסיף: `https://lyuyfhlyxaiqfeairjwe.supabase.co/auth/v1/callback`
+3. להעתיק את Client ID ואת Client Secret ← Supabase ← Authentication ← Sign In / Providers ← Google ← להדביק ← Enable. ה-Secret נשאר רק אצל Supabase. לא באתר ולא בצ׳אט.
+4. ב-Google ← Audience ← **Publish app**. בלי זה רק משתמשי בדיקה שהוספתם ידנית יכולים להיכנס.
+5. ב-`src/app1.js` לשנות `google: false` ל-`google: true`, לבנות ולהעלות.
+6. לבדוק: הרשמה עם Google מעמוד של מודעה (חוזרים לאותה מודעה), ביטול באמצע (הודעה ברורה), וכניסה מתוך האפליקציה המותקנת באייפון.
+
+אם אחרי Google מופיעה באתר ההודעה "הקישור כבר נוצל או פג תוקף", הכתובת חסרה ב-Redirect URLs (צעד 4 למעלה): Supabase החזיר לכתובת הראשית, בלי המפתח שהאתר מחכה לו.
 
 ## הגדרות כניסה במייל וסיסמה
 - **Authentication ← Sign In / Providers ← Email:** סיסמה מינימלית 8. "Confirm email" דלוק = כל נרשם מאשר את המייל שלו (מומלץ). בלי שירות מייל חיצוני (SMTP) אפשר לשלוח רק כמה מיילים בשעה — לחבר Resend לפני פתיחה לציבור.
@@ -46,11 +51,11 @@
 - מודעה חדשה או ערוכה תמיד נכנסת כ"ממתינה" — רק מנהל מאשר. (גם מודעות רכב.)
 - משתמש לא יכול להפוך את עצמו למנהל או לתת לעצמו פרימיום.
 - הציבור רואה רק מודעות מאושרות ופרסומות מאושרות בתוקף.
-- תמונות: כל משתמש מעלה רק לתיקייה שלו, עד 3MB לתמונה, רק תמונות.
+- תמונות: כל משתמש מעלה רק לתיקייה שלו, עד 10MB לתמונה, רק תמונות.
 - פניות מטפסים: כל אחד שולח, רק מנהל קורא.
 
 ## מה לא נבדק עדיין
-המנוע של Supabase (`Live` ב-`src/app17.js`) נכתב לפי התיעוד אבל **לא הורץ מול פרויקט אמיתי** — אין עדיין פרויקט. ביום החיבור צריך לעבור על כל התהליך פעם אחת: הרשמה, מודעה עם תמונה, אישור, פרסומת, פנייה.
+המנוע של Supabase נבדק מול השרת האמיתי (הרשמה, מודעה עם תמונה, אישור, צ׳אט, הצעות, דפי עסק). עוד לא נבדקו מול השרת: כניסה עם Google (חסרים מפתחות), מיילים דרך שירות מייל משלנו (חסר דומיין), ומנויים בתשלום.
 
 ## מייל על פנייה מיזם — "בקשת הצעת מחיר לפרסום פרויקט" (חבילה 10)
 **מה זה עושה:** כשיזם ממלא באתר את הטופס לפרסום פרויקט, הפנייה נשמרת בשרת (בטבלה `leads`, סוג `project_ad`) ומופיעה בלוח המנהל (`admin.html`). מסד הנתונים קורא **לבד** לפונקציית השרת `notify-lead`, והיא שולחת לך מייל עם פרטי הפרויקט ופרטי הקשר. **אין צורך להגדיר Webhook** — זה כבר מחובר (`030_project_leads.sql`).

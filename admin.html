@@ -86,8 +86,10 @@ if (DEMO) {
     setReview: async (id, patch) => { const d = JSON.parse(localStorage.getItem('nadlanplus_db') || '{}'), r = (d.reviews || []).find(x => x.id === id); if (!r) return; Object.assign(r, patch, { updated_at: new Date().toISOString() }); localStorage.setItem('nadlanplus_db', JSON.stringify(d)); }
   };
 } else try {
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  const sb = createClient(SB.url, SB.key, { auth: { persistSession: true, flowType: 'implicit' } });
+  // נכנסו בלי "זכור אותי" והדפדפן נסגר מאז: הכניסה השמורה נמחקת לפני שקוראים אותה (KEEP ב-app17)
+  try { if (localStorage.getItem('nadlanplus_keep') === '0' && !/(^|; )np_open=1/.test(document.cookie)) Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm');
+  const sb = createClient(SB.url, SB.key, { auth: { persistSession: true, detectSessionInUrl: false, flowType: 'implicit' } });
   const ok = ({ data, error }) => { if (error) throw error; return data; };
   api = {
     signedIn: async () => !!(await sb.auth.getSession()).data.session,

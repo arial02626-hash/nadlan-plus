@@ -47,6 +47,8 @@ async function submitLead(type, data, opened) {
   for (const [k, v] of Object.entries(clean)) rec[HE[k] || k] = v === 'on' ? 'כן' : v;
   rec['נשלח'] = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' }); rec['עמוד'] = location.origin + location.pathname + location.hash;
   const url = formUrl();
+  if (SRV === 'wait') await Promise.race([SRV_READY, new Promise(r => setTimeout(r, 10000))]);   // שלחו לפני שהחיבור לשרת מוכן
+  if (!url && (SRV === 'wait' || SRV === 'down')) return navigator.onLine === false ? 'offline' : 'error';   // באתר עם שרת לא "שומרים" פנייה בדפדפן בלבד
   if (typeof Backend !== 'undefined' && backendLive()) {   // עם שרת: כל פנייה נשמרת במסד ומופיעה בניהול → פניות
     try { await Backend.addLead(type, rec); if (!url) return 'sent'; } catch (e) { if (!url) return navigator.onLine === false ? 'offline' : 'error'; }
   }
@@ -96,11 +98,12 @@ function formHTML(type, intro) {
     <div class="form-err" role="alert" hidden></div>
     <button class="btn btn-primary btn-lg" type="submit">${c.submit}</button></form>`;
 }
+const legalHTML = (k, id) => `<h3 id="${id}">${LEGAL[k][0]}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal" data-doc="${k}"${HE_ONLY}>${LEGAL[k][1]}</div>`;
 function openDlg(type, data = {}) {
   prevView = view; view = { type, data };
   let h = '';
   if (type === 'legal') {
-    const [t, b] = LEGAL[data.k]; h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button><h3 id="dlgTitle">${t}</h3>${LANG !== 'he' ? '<p class="a-flag"><i class="ti ti-info-circle"></i>המסמך זמין כרגע בעברית בלבד. הנוסח העברי הוא הנוסח המחייב.</p>' : ''}<div class="legal" data-doc="${data.k}"${HE_ONLY}>${b}</div>${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
+    h = `<button class="x" aria-label="סגירה" data-close><i class="ti ti-x"></i></button>${legalHTML(data.k, 'dlgTitle')}${prevView && prevView.type !== 'legal' ? '<button class="btn btn-line" data-back>חזרה</button>' : ''}`;
   } else if (type === 'listing') {
     h = listingHTML(data.l);
   } else if (type === 'html') {
@@ -136,8 +139,16 @@ function openDlg(type, data = {}) {
     });
   }
 }
+/* תקנון או פרטיות מתוך חלון שיש בו טופס: חלון שני מעליו. קודם המסמך החליף את הטופס, ומה שהוקלד נמחק */
+function openLegalOver(k) {
+  let d = $('#dlg2');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dlg2'; d.setAttribute('aria-labelledby', 'dlg2Title'); d.innerHTML = '<div class="dlg"></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close2]')) d.close(); }); }
+  $('.dlg', d).innerHTML = `<button class="x" aria-label="סגירה" data-close2><i class="ti ti-x"></i></button>${legalHTML(k, 'dlg2Title')}<button class="btn btn-line" data-close2>חזרה לטופס</button>`;   // רק הפנים: toast() יכול לשבת בתוך החלון
+  if (!d.open) d.showModal();
+  d.scrollTop = 0; if (typeof loadLegal === 'function') loadLegal(k);
+}
 function closeDlg() { if (dlg.open) dlg.close(); }
-dlg.addEventListener('close', () => { if (mini) { mini.remove(); mini = null; } view = null; prevView = null; });
+dlg.addEventListener('close', () => { const d2 = $('#dlg2'); if (d2 && d2.open && !dlg.open) d2.close(); if (mini) { mini.remove(); mini = null; } view = null; prevView = null; });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 
 /* ---------- עמוד נכס (חלון) עם מפה צדדית ---------- */
@@ -210,7 +221,7 @@ function initUI() {
     const vis = t.closest('[data-visit]'); if (vis) { openDlg('visit', { l: LISTINGS.find(x => x.id === vis.dataset.visit) }); return; }
     if (t.closest('[data-close]')) { closeDlg(); return; }
     if (t.closest('[data-back]')) { if (prevView) { const p = prevView; view = null; openDlg(p.type, p.data); } else closeDlg(); return; }
-    const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); openDlg('legal', { k: lg.dataset.legal }); return; }
+    const lg = t.closest('[data-legal]'); if (lg) { e.preventDefault(); if (lg.closest('#dlg2') || (dlg.open && dlg.contains(lg) && $('form', dlgBody))) openLegalOver(lg.dataset.legal); else openDlg('legal', { k: lg.dataset.legal }); return; }
     const card = t.closest('.card[data-id]'); if (card) { openListing(card.dataset.id); return; }
     const op = t.closest('[data-open]'); if (op) { if (op.tagName === 'A') e.preventDefault(); closeNav(); openDlg(op.dataset.open === 'login' ? 'register' : op.dataset.open); return; }
     const md = t.closest('[data-mode]');

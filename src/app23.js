@@ -272,7 +272,7 @@ async function openProjectEditor(id) {
   });
   box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
-const UE = { pid: null, rows: [], plans: new Map() };
+const UE = { pid: null, rows: [], plans: new Map(), live: false };   // live: הפרויקט באוויר, ותוכנית חדשה תחזיר אותו לאישור
 const unitRowHTML = (r, i) => `<tr data-ue="${i}">
   <td><input name="building" maxlength="10" value="${escH(r.building || 'A')}" aria-label="בניין"></td><td><input name="number" maxlength="10" value="${escH(r.number || '')}" aria-label="מספר דירה" required></td>
   <td><input name="floor" type="number" min="-3" max="120" value="${r.floor != null ? r.floor : ''}" aria-label="קומה"></td><td><input name="rooms" type="number" min="1" max="20" step="0.5" value="${r.rooms || ''}" aria-label="חדרים"></td>
@@ -286,9 +286,9 @@ const unitRowHTML = (r, i) => `<tr data-ue="${i}">
 async function openUnitsEditor(pid) {
   const box = $('#prjEditor'); if (!box) return;
   const p = (await Backend.myProjects()).find(x => String(x.id) === String(pid)); if (!p) return;
-  UE.pid = p.id; UE.rows = (await Backend.projectUnits(p.id)).map(u => ({ ...u })); UE.plans = new Map();
+  UE.live = p.status === 'approved' && (Backend.user() || {}).role !== 'admin'; UE.pid = p.id; UE.rows = (await Backend.projectUnits(p.id)).map(u => ({ ...u })); UE.plans = new Map();
   box.innerHTML = `<div class="ue"><h3 class="acc-h2"><i class="ti ti-table"></i> דירות ומצב · ${escH(p.name)}</h3>
-    <p class="tv-hint">שינוי <b>מצב</b> של דירה קיימת נשמר מיד ומופיע לגולשים. שאר השינויים — בכפתור "שמירה". מחיר ריק = "מחיר בפנייה".</p>
+    <p class="tv-hint">שינוי <b>מצב</b> של דירה קיימת נשמר מיד ומופיע לגולשים. שאר השינויים — בכפתור "שמירה". מחיר ריק = "מחיר בפנייה". תוכנית דירה חדשה עוברת אישור לפני שהיא מופיעה באתר.</p>
     <details class="ue-bulk"><summary><i class="ti ti-wand"></i>הוספה מהירה של קומות</summary><div class="ue-bulk-f">
       <label>בניין<input id="ubB" value="A" maxlength="10"></label><label>מקומה<input id="ubF1" type="number" value="1"></label><label>עד קומה<input id="ubF2" type="number" value="5"></label>
       <label>דירות בקומה<input id="ubN" type="number" value="4" min="1" max="20"></label><label>חדרים<input id="ubR" type="number" value="4" step="0.5"></label><label>מ״ר<input id="ubS" type="number" value="100"></label>
@@ -309,11 +309,17 @@ async function ueSave() {
   ueCollect(); const err = $('#ueErr'); err.hidden = true;
   const seen = new Set();
   for (const r of UE.rows) { if (!r.number) { err.textContent = 'לכל דירה צריך מספר.'; err.hidden = false; return; } const k = r.building + '|' + r.number; if (seen.has(k)) { err.textContent = `דירה ${r.number} בבניין ${r.building} מופיעה פעמיים.`; err.hidden = false; return; } seen.add(k); }
+  const live = UE.live; if (live && UE.plans.size && !confirm('תוכנית דירה חדשה צריכה אישור, ולכן הפרויקט ירד מהאתר עד שהמנהל יאשר אותו. לשמור?')) return;
   const btn = $('[data-ue-save]'); btn.disabled = true;
   try {
     for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob]); if (UE.rows[i]) UE.rows[i].plan = url; }
     await Backend.saveUnits(UE.pid, UE.rows.map(({ updated_at, project_id, ...r }) => r)); UE.plans = new Map();
-    toast('הדירות נשמרו'); await openUnitsEditor(UE.pid); loadProjects();
+    await openUnitsEditor(UE.pid); loadProjects();
+    if (live && !UE.live) {   // הפרויקט חזר לאישור: מעדכנים גם את השורה שלו ברשימה
+      const r = $(`[data-prj-units="${UE.pid}"]`)?.closest('.acc-row'), st = r && $('.st', r), vw = r && $('[data-prj-view]', r);
+      if (st) { st.className = 'st st-pending'; st.textContent = STATUS_LABEL.pending; } if (vw) vw.remove();
+      toast('הדירות נשמרו. הפרויקט ממתין לאישור בגלל התוכנית החדשה.');
+    } else toast('הדירות נשמרו');
   } catch (ex) { console.warn(ex); err.textContent = 'השמירה נכשלה. נסו שוב.'; err.hidden = false; btn.disabled = false; }
 }
 
@@ -322,7 +328,7 @@ async function admProjectsBlock(status) {
   const list = Backend.allProjects ? await Backend.allProjects(status).catch(() => []) : [];
   if (!list.length) return '';
   return `<h3 class="adm-sub"><i class="ti ti-building-skyscraper"></i>פרויקטים חדשים</h3>` + list.map(p => { const o = p.owner || {};
-    return `<article class="adm-item"><div class="adm-photos">${(p.photos || []).slice(0, 4).map(ph => `<img data-ph="${escH(ph)}" alt="">`).join('') || '<span class="tv-hint">בלי תמונות</span>'}${p.video ? `<video data-vid="${escH(p.video)}" muted playsinline controls preload="metadata" class="adm-vid" aria-label="סרטון של הפרויקט"></video>` : ''}</div>
+    return `<article class="adm-item${admWait(p)}">${admMedia(p, 'סרטון של הפרויקט', [...new Set((p.plans || []).map(u => u.plan).filter(Boolean))])}
       <div class="adm-main"><b>${escH(p.name)}</b><span>${escH(p.hood ? p.hood + ', ' : '')}${escH(p.city)} · ${p.unitCount || 0} דירות${p.delivery ? ' · אכלוס <span>' + escH(p.delivery) + '</span>' : ''}</span>${p.description ? `<p class="adm-desc">${escH(p.description)}</p>` : ''}
         <small>יזם: ${escH(o.full_name || '—')}${o.company ? ' · ' + escH(o.company) : ''}${o.phone ? ` · <span dir="ltr">${escH(o.phone)}</span>` : ''} · עודכן ${fmtDate(p.updated_at)}</small>
         <span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span>${p.reject_reason ? `<small class="tv-err">סיבת דחייה: ${escH(p.reject_reason)}</small>` : ''}</div>
@@ -362,7 +368,7 @@ function initProjects() {
     const pv = t.closest('[data-prj-view]'); if (pv) { await loadProjects(); PRJ.cur = pv.dataset.prjView; goTo('projects'); renderProjects(); return; }
     if (t.closest('[data-prj-cancel]')) { $('#prjEditor').innerHTML = ''; return; }
     if (t.closest('[data-ue-add]')) { ueCollect(); const l = UE.rows[UE.rows.length - 1] || {}; UE.rows.push({ building: l.building || 'A', number: '', floor: l.floor != null ? l.floor : 1, rooms: l.rooms || 4, sqm: l.sqm || null, status: 'available' }); ueRender(); return; }
-    const ud = t.closest('[data-ue-del]'); if (ud) { ueCollect(); UE.rows.splice(+ud.dataset.ueDel, 1); UE.plans = new Map(); ueRender(); return; }
+    const ud = t.closest('[data-ue-del]'); if (ud) { ueCollect(); const x = +ud.dataset.ueDel; UE.rows.splice(x, 1); UE.plans = new Map([...UE.plans].filter(([i]) => i !== x).map(([i, b]) => [i > x ? i - 1 : i, b])); ueRender(); return; }
     if (t.closest('[data-ue-bulk]')) {
       ueCollect(); const v = id => $('#' + id).value, b = v('ubB').trim() || 'A', f1 = +v('ubF1'), f2 = +v('ubF2'), n = Math.min(20, Math.max(1, +v('ubN')));
       if (f2 < f1 || f2 - f1 > 60) { toast('טווח קומות לא תקין'); return; }

@@ -4,9 +4,9 @@
    - קבצי האתר (assets): מהזיכרון, ומתעדכנים ברקע
    - גופנים, סמלים, ספריות ותמונות מ-CDN: מהזיכרון אחרי הפעם הראשונה (עם תקרה למספר התמונות)
    - לא נשמרים: שליחת טפסים, אריחי מפה, ובקשות שאינן GET */
-const VERSION = '455d58494d';
+const VERSION = 'd71a47a563';
 const CORE = 'np-core-' + VERSION, RUNTIME = 'np-runtime-v1', IMAGES = 'np-images-v1', MAX_IMAGES = 80;
-const PRECACHE = ["./", "index.html", "assets/app.css?v=455d58494d", "assets/app.js?v=455d58494d", "manifest.webmanifest", "assets/icons/icon-192.png"];
+const PRECACHE = ["./", "index.html", "assets/app.css?v=d71a47a563", "assets/app.js?v=d71a47a563", "manifest.webmanifest", "assets/icons/icon-192.png"];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
 
 self.addEventListener('install', e => {
@@ -27,7 +27,7 @@ async function networkFirst(req, fallbackUrl) {
     let net = req;
     if (req.mode === 'navigate') { try { net = new Request(req, { cache: 'no-cache' }); } catch (e) { /* דפדפן ישן — כמו קודם */ } }
     const res = await fetch(net);
-    if (res.ok) { const c = await caches.open(RUNTIME); c.put(req, res.clone()); }
+    if (res.ok) { const c = await caches.open(RUNTIME); c.put(req.mode === 'navigate' ? req.url.split(/[?#]/)[0] : req, res.clone()); }   // דף: עותק אחד, בלי מה שבא בכתובת
     return res;
   } catch (err) {
     return (await caches.match(req, { ignoreSearch: req.mode === 'navigate' })) || (fallbackUrl && await caches.match(fallbackUrl)) || Response.error();

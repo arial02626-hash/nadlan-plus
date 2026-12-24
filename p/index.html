@@ -305,7 +305,8 @@ const Live = {
   phone() { return rpc('listing_phone', { p_kind: Q.kind, p_id: +Q.id }); },
   log(ev) {   // מחוברים לאתר בדפדפן הזה: שולחים את הזיהוי, כדי שהשרת לא יספור את הבעלים
     const h = {}, read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-    const s = read(`sb-${new URL(SB.url).hostname.split('.')[0]}-auth-token`), uid = s && s.user && s.user.id, my = read('nadlanplus_myads');
+    const over = read('nadlanplus_keep') === 0 && !/(^|; )np_open=1/.test(document.cookie);   // נכנסו בלי "זכור אותי" והדפדפן נסגר מאז
+    const s = over ? null : read(`sb-${new URL(SB.url).hostname.split('.')[0]}-auth-token`), uid = s && s.user && s.user.id, my = read('nadlanplus_myads');
     if (my && Array.isArray(my.ids) && (!uid || uid === my.u) && my.ids.includes(Q.kind + Q.id)) return;   // המודעה שלי (app18), גם כשהאסימון השמור פג; רשימה של משתמש אחר לא נחשבת
     if (s && s.access_token && s.expires_at * 1000 > Date.now() + 1e4) h.Authorization = 'Bearer ' + s.access_token;
     rpc('log_listing_event', { p_kind: Q.kind, p_id: +Q.id, p_ev: ev }, { keepalive: true, headers: h }).catch(() => {});

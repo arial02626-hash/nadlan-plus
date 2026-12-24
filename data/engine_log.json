@@ -664,5 +664,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-24",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: כתבה על קפריסין פורסמה ב-22.12; אין נתון חדש מאז (הנתון הרבעוני האחרון כבר כוסה)"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: כתבת רכב וחו״ל כבר פורסמו ב-22.12; לא נמצא חומר חדש ומהימן מ-7 הימים האחרונים שנקרא במקור הרשמי"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: כתבה על מדד מחירי הדירות פורסמה ב-18.12; המדד הבא של הלמ״ס טרם פורסם"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: לא נמצאה החלטת ריבית או פרסום רשמי חדש מאז הכתבה מ-7.12; החיפוש החזיר תוצאות סותרות שלא ניתן לאמת"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

@@ -188,7 +188,7 @@ function fcCard(f) {
   const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
   const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
   return `<article class="fc st-${f.status}">
-    <div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" onerror="this.remove()"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-disc">${f.status === 'sold' ? 'נמכר ' : ''}${disc}% מתחת לשומה</span></div>
+    <div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" data-err="rm"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-disc">${f.status === 'sold' ? 'נמכר ' : ''}${disc}% מתחת לשומה</span></div>
     <div class="fc-b">
       <div class="fc-pr"><span class="num">${short(f.sold || f.min)}</span><small>${f.status === 'sold' ? 'מחיר מכירה' : 'הצעה מינימלית'}</small></div>
       <div class="fc-ap">שומת שמאי: <b class="num">${short(f.appr)}</b></div>

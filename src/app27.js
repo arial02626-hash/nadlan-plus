@@ -18,7 +18,7 @@ function priceRange(n) { const step = n >= 2e6 ? 500000 : 250000, lo = Math.floo
 function fcTeaserCard(f) {
   const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
   return `<article class="fc fc-lock st-${f.status}">
-    <div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" onerror="this.remove()"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-lockic"><i class="ti ti-lock"></i>למנויים</span></div>
+    <div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" data-err="rm"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-lockic"><i class="ti ti-lock"></i>למנויים</span></div>
     <div class="fc-b">
       <div class="fc-pr"><span class="num">${priceRange(f.sold || f.min)}</span><small>טווח מחיר</small></div>
       <h3 class="fc-blur" aria-label="הכתובת למנויים בלבד">כתובת למנויים</h3><div class="where">${f.city}</div>

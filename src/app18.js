@@ -275,7 +275,7 @@ async function openEditor(id) {
       const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
       row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
       row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
-      row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan]))[0] : ACC.plan;
+      row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan], true))[0] : ACC.plan;
       await Backend.saveListing(row); ACC.editing = null; pubDone('home');
     } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
   });

@@ -280,13 +280,17 @@ const Live = {
   },
   async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
   async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
-  async uploadPhotos(files) {
+  async uploadPhotos(files, plan) {   // plan: תוכנית דירה — בלי עותק לתצוגה המקדימה
     const out = [];
     for (const f of files) {   // חבילה 4: שלושה גדלים (1600 / 800 / 400). הראשי נשמר במודעה, הקטנים לפי השם (_h-800 / _h-400)
       const ext = f.type === 'image/webp' ? 'webp' : 'jpg', base = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}_h`;
       const put = async (p, b) => { const { error } = await this.sb.storage.from('listing-photos').upload(p, b, { contentType: b.type || f.type, upsert: false }); if (error) throw error; };
       await put(`${base}.${ext}`, f);
-      try { const bm = await toBitmap(f); for (const w of [800, 400]) { const b = await encode(bm, w); await put(`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b); } if (bm.close) bm.close(); } catch (e) { console.warn('גדלים קטנים', e); }
+      try {
+        const bm = await toBitmap(f), enc = async (w, jpg) => { const b = await encode(bm, w, jpg); return [`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b]; };
+        const small = await Promise.all([enc(800), enc(400), ...(!plan && ext === 'webp' ? [enc(800, true)] : [])]);   // _h-800.jpg: לתמונה של קישור ששותף (hosting/preview.mjs), כי לא כל אפליקציה מציגה WebP. נמחק עם השאר (phAll, queue_files)
+        if (bm.close) bm.close(); await Promise.all(small.map(([p, b]) => put(p, b)));
+      } catch (e) { console.warn('גדלים קטנים', e); }
       out.push(this.sb.storage.from('listing-photos').getPublicUrl(`${base}.${ext}`).data.publicUrl);
     }
     return out;
@@ -400,7 +404,7 @@ const UP_DONE = new WeakMap();
 for (const E of [Live, Demo]) {
   const vid = E.uploadVideo, ph = E.uploadPhotos;
   E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
-  E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
+  E.uploadPhotos = async function (files, plan) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f], plan))[0]); out.push(UP_DONE.get(f)); } return out; };
 }
 /* החיבור לשרת: wait = עוד מתחברים, up = מחובר, down = לא הצלחנו להתחבר. demo = אין שרת, או ‎?demo בבדיקה מקומית */
 const SB_ON = !!(CONFIG.supabase && CONFIG.supabase.url && CONFIG.supabase.key) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search));

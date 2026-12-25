@@ -4,7 +4,7 @@
 const PH_RE = /_h\.(webp|jpg)(?=$|[?#])/;
 const phUrl = (u, w) => (w >= 1600 || !PH_RE.test(String(u))) ? u : String(u).replace(PH_RE, (_, x) => `_h-${w}.${x}`);
 const phAll = u => PH_RE.test(String(u)) ? [u, phUrl(u, 800), phUrl(u, 400), String(u).replace(PH_RE, '_h-800.jpg'), String(u).replace(PH_RE, '_h-400.jpg')].filter((v, i, a) => a.indexOf(v) === i) : [u];
-const PH_ERR = ' onerror="this.style.display=\'none\'"';
+const PH_ERR = ' data-err="hide"';
 /* kind: 'main' — התמונה הראשית בדף מודעה (1600, נטענת מיד); 'card' — ברשימה (400 או 800 לפי המסך, נטענת בגלילה) */
 function phImg(u, kind, cls) {
   const c = cls ? ` class="${cls}"` : '';

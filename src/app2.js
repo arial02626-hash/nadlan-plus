@@ -14,7 +14,7 @@ function art(l, ctx) {
   s += `<rect y="172" width="320" height="28" fill="${p[2]}" opacity=".55"/><rect y="172" width="320" height="3" fill="#fff" opacity=".6"/></svg>`;
   if (l.photos && l.photos.length) return s + phImg(l.photos[0], ctx === 'd' ? 'main' : 'card', 'lp');   // צילום אמיתי של המפרסם
   const ph = listingPhoto(l);                  // צילום להמחשה. אם לא נטען, נשאר האיור
-  return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : s;
+  return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" data-err="rm">` : s;
 }
 function factsHTML(l) {
   const k = kindOf(l), out = [];

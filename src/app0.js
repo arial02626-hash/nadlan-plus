@@ -8,6 +8,10 @@
    - ערכי נתונים בקוד נשארים בעברית (למשל סוג נכס "דירה"), ולכן החיפוש והסינון לא משתנים.
    הוספת טקסט חדש: כותבים בעברית בקוד, מריצים python scripts/i18n_extract.py ומוסיפים תרגום ל-en.json ול-ar.json.
    ===================================================================== */
+/* הגדרות הדף (העיר, רשימת הערים) מגיעות כנתונים ולא כקוד: מדיניות האבטחה באחסון (hosting/) חוסמת קוד מוטמע */
+try { const d = document.getElementById('npPage'); if (d) window.NP_PAGE = JSON.parse(d.textContent); } catch (e) { /* דף בלי הגדרות */ }
+/* תמונה שלא נטענה: data-err="rm" מוסרת (נשאר האיור שמתחתיה), data-err="hide" מוסתרת. במקום onerror בתוך ה-HTML, מאותה סיבה */
+document.addEventListener('error', e => { const t = e.target, k = t && t.dataset && t.dataset.err; if (k === 'rm') t.remove(); else if (k === 'hide') t.style.display = 'none'; }, true);
 const LANG = /^(en|ar)$/.test(window.NP_LANG) ? window.NP_LANG : 'he';
 const LOCALE = { he: 'he-IL', en: 'en-IL', ar: 'ar-IL-u-nu-latn' }[LANG];   // בערבית ספרות 0–9 (כמקובל בישראל)
 const DIR = LANG === 'en' ? 'ltr' : 'rtl';
@@ -231,7 +235,7 @@ function initLangSwitch() {
     const l = a.dataset.lang;
     try { localStorage.setItem('nadlanplus_lang', l); } catch (x) {}
     const u = new URL(location.href);
-    if (/\/(?:index\.html|en\.html|ar\.html)?$/.test(u.pathname)) {   // דף הבית: לכל שפה דף משלו (גם לגוגל ולתצוגה המקדימה בוואטסאפ)
+    if (/\/(?:(?:index|en|ar)(?:\.html)?)?$/.test(u.pathname)) {   // דף הבית: לכל שפה דף משלו (גם לגוגל ולתצוגה המקדימה בוואטסאפ)
       u.searchParams.delete('lang');
       u.pathname = u.pathname.replace(/[^/]*$/, '') + { he: '', en: 'en.html', ar: 'ar.html' }[l];
     } else u.searchParams.set('lang', l);

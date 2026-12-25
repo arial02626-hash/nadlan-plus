@@ -1821,6 +1821,8 @@ html.reels-on #reelsRoot{position:fixed;inset:0;z-index:90;background:var(--nigh
 .fav,.shr,.cmp,.mic,.car-shr,.shr-row{width:44px!important;height:44px!important;min-width:44px}
 .link-btn,.adv-toggle{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px}
 @media (min-width:760px){.ld-dock .btn{flex:0 1 220px}.ld-dock .btn.ic{flex:0 0 46px}}
+@media (max-width:759px){.ld-dock{flex-wrap:wrap}.ld-dock .btn.phone-num{flex:1 1 100%;font-size:1.05rem}}
+@media (max-width:400px){.ld-dock{gap:4px;padding-inline:8px}.ld-dock .btn{flex:1 1 auto;padding-inline:.35em}.ld-dock .btn.ic{flex:0 0 44px;width:44px;padding:0}.ld-dock .btn:not(.ic)>i{display:none}}
 @media (max-width:720px){
 .mbar,.a11y,.cmp-tray{transition:transform .2s ease}
 .mb-hide .mbar,.mb-typing .mbar{transform:translateY(105%)}

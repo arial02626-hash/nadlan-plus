@@ -27,6 +27,7 @@ async function networkFirst(req, fallbackUrl) {
     let net = req;
     if (req.mode === 'navigate') { try { net = new Request(req, { cache: 'no-cache' }); } catch (e) { /* דפדפן ישן — כמו קודם */ } }
     const res = await fetch(net);
+    if (req.mode === 'navigate' && (res.status === 429 || res.status >= 500)) { const old = (await caches.match(req, { ignoreSearch: true })) || (fallbackUrl && await caches.match(fallbackUrl)); if (old) return old; }   // השרת עמוס או נפל: העותק האחרון עדיף על דף שגיאה
     if (res.ok) { const c = await caches.open(RUNTIME); c.put(req.mode === 'navigate' ? req.url.split(/[?#]/)[0] : req, res.clone()); }   // דף: עותק אחד, בלי מה שבא בכתובת
     return res;
   } catch (err) {
@@ -58,6 +59,7 @@ async function landingFirst(req, key) {   // תמיד מהרשת; עותק אח�
   try {
     const res = await fetch(req.url, { cache: 'no-cache' });
     if (res.ok) { const c = await caches.open(RUNTIME); c.put(key, res.clone()); }
+    else if (res.status === 429 || res.status >= 500) return (await caches.match(key)) || res;
     return res;
   } catch (e) { return (await caches.match(key)) || Response.error(); }
 }
@@ -66,7 +68,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate' && LANDING.test(url.pathname)) { e.respondWith(landingFirst(req, url.origin + url.pathname)); return; }
-    if (req.mode === 'navigate') { e.respondWith(networkFirst(req, 'index.html')); return; }
+    if (req.mode === 'navigate') { e.respondWith(networkFirst(req, './')); return; }
     if (url.pathname.endsWith('/version.json')) return;   // בדיקת העדכון: רק מהרשת, בלי לשמור עותק
     if (url.pathname.includes('/i18n/')) { e.respondWith(i18nFirst(req)); return; }   // חבילה 11: מילון התרגום
     if (url.pathname.endsWith('.json')) { e.respondWith(networkFirst(req)); return; }   // כתבות: תמיד עדכני כשיש רשת

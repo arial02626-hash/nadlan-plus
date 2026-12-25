@@ -1,6 +1,8 @@
 (() => {
 'use strict';
 const SOCIAL_LINKS = {"facebook": "https://www.facebook.com/profile.php?id=61597513767816", "instagram": "", "tiktok": "", "youtube": "", "linkedin": "", "x": "", "whatsapp": ""};
+try { const d = document.getElementById('npPage'); if (d) window.NP_PAGE = JSON.parse(d.textContent); } catch (e) { /* דף בלי הגדרות */ }
+document.addEventListener('error', e => { const t = e.target, k = t && t.dataset && t.dataset.err; if (k === 'rm') t.remove(); else if (k === 'hide') t.style.display = 'none'; }, true);
 const LANG = /^(en|ar)$/.test(window.NP_LANG) ? window.NP_LANG : 'he';
 const LOCALE = { he: 'he-IL', en: 'en-IL', ar: 'ar-IL-u-nu-latn' }[LANG];   // בערבית ספרות 0–9 (כמקובל בישראל)
 const DIR = LANG === 'en' ? 'ltr' : 'rtl';
@@ -215,7 +217,7 @@ e.preventDefault();
 const l = a.dataset.lang;
 try { localStorage.setItem('nadlanplus_lang', l); } catch (x) {}
 const u = new URL(location.href);
-if (/\/(?:index\.html|en\.html|ar\.html)?$/.test(u.pathname)) {   // דף הבית: לכל שפה דף משלו (גם לגוגל ולתצוגה המקדימה בוואטסאפ)
+if (/\/(?:(?:index|en|ar)(?:\.html)?)?$/.test(u.pathname)) {   // דף הבית: לכל שפה דף משלו (גם לגוגל ולתצוגה המקדימה בוואטסאפ)
 u.searchParams.delete('lang');
 u.pathname = u.pathname.replace(/[^/]*$/, '') + { he: '', en: 'en.html', ar: 'ar.html' }[l];
 } else u.searchParams.set('lang', l);
@@ -583,7 +585,7 @@ s += `<g><rect x="${mx.toFixed(0)}" y="${172 - mh}" width="${mw}" height="${mh}"
 s += `<rect y="172" width="320" height="28" fill="${p[2]}" opacity=".55"/><rect y="172" width="320" height="3" fill="#fff" opacity=".6"/></svg>`;
 if (l.photos && l.photos.length) return s + phImg(l.photos[0], ctx === 'd' ? 'main' : 'card', 'lp');   // צילום אמיתי של המפרסם
 const ph = listingPhoto(l);                  // צילום להמחשה. אם לא נטען, נשאר האיור
-return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : s;
+return ph ? s + `<img class="lp" src="${imgURL(ph, ctx === 'd' ? 1100 : 640, 68)}" alt="" loading="lazy" decoding="async" data-err="rm">` : s;
 }
 function factsHTML(l) {
 const k = kindOf(l), out = [];
@@ -1655,7 +1657,7 @@ const disc = Math.round((1 - (f.sold || f.min) / f.appr) * 100), d = dayISO(f.da
 const when = f.status === 'sold' ? `נמכר ב-${dd}` : f.status === 'auction' ? `התמחרות ב-${dd} · עוד ${f.days} ימים` : `הצעות עד ${dd} · עוד ${f.days} ימים`;
 const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
 return `<article class="fc st-${f.status}">
-<div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" onerror="this.remove()"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-disc">${f.status === 'sold' ? 'נמכר ' : ''}${disc}% מתחת לשומה</span></div>
+<div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" data-err="rm"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-disc">${f.status === 'sold' ? 'נמכר ' : ''}${disc}% מתחת לשומה</span></div>
 <div class="fc-b">
 <div class="fc-pr"><span class="num">${short(f.sold || f.min)}</span><small>${f.status === 'sold' ? 'מחיר מכירה' : 'הצעה מינימלית'}</small></div>
 <div class="fc-ap">שומת שמאי: <b class="num">${short(f.appr)}</b></div>
@@ -1842,9 +1844,10 @@ async function toBitmap(file) {
 if (window.createImageBitmap) { try { return await createImageBitmap(file); } catch (e) { /* ננסה בדרך השנייה */ } }
 return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
 }
-function encode(src, w) {
+function encode(src, w, jpg) {   // jpg: תמיד JPEG
 const sw = src.width, sh = src.height, W = Math.min(w, sw), H = Math.round(W * sh / sw);
-const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(src, 0, 0, W, H);
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); if (jpg) { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); } x.drawImage(src, 0, 0, W, H);   // ב-JPEG אין שקיפות: רקע לבן ולא שחור
+if (jpg) return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('jpeg')), 'image/jpeg', .8));
 return new Promise(res => cv.toBlob(b => {
 if (b && b.type === 'image/webp') return res(b);
 cv.toBlob(res, 'image/jpeg', .85);
@@ -3603,13 +3606,17 @@ const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', optio
 },
 async saveProfile(p) { const { data, error } = await this.sb.from('profiles').update(p).eq('id', this.session.user.id).select().single(); if (error) throw error; await this.loadProfile(); this.listeners.forEach(cb => cb(this.user())); return data; },
 async myListings() { const { data, error } = await this.sb.from('listings').select('*').eq('owner_id', this.session.user.id).order('updated_at', { ascending: false }); if (error) throw error; return data; },
-async uploadPhotos(files) {
+async uploadPhotos(files, plan) {   // plan: תוכנית דירה — בלי עותק לתצוגה המקדימה
 const out = [];
 for (const f of files) {   // חבילה 4: שלושה גדלים (1600 / 800 / 400). הראשי נשמר במודעה, הקטנים לפי השם (_h-800 / _h-400)
 const ext = f.type === 'image/webp' ? 'webp' : 'jpg', base = `${this.session.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}_h`;
 const put = async (p, b) => { const { error } = await this.sb.storage.from('listing-photos').upload(p, b, { contentType: b.type || f.type, upsert: false }); if (error) throw error; };
 await put(`${base}.${ext}`, f);
-try { const bm = await toBitmap(f); for (const w of [800, 400]) { const b = await encode(bm, w); await put(`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b); } if (bm.close) bm.close(); } catch (e) { console.warn('גדלים קטנים', e); }
+try {
+const bm = await toBitmap(f), enc = async (w, jpg) => { const b = await encode(bm, w, jpg); return [`${base}-${w}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b]; };
+const small = await Promise.all([enc(800), enc(400), ...(!plan && ext === 'webp' ? [enc(800, true)] : [])]);   // _h-800.jpg: לתמונה של קישור ששותף (hosting/preview.mjs), כי לא כל אפליקציה מציגה WebP. נמחק עם השאר (phAll, queue_files)
+if (bm.close) bm.close(); await Promise.all(small.map(([p, b]) => put(p, b)));
+} catch (e) { console.warn('גדלים קטנים', e); }
 out.push(this.sb.storage.from('listing-photos').getPublicUrl(`${base}.${ext}`).data.publicUrl);
 }
 return out;
@@ -3716,7 +3723,7 @@ const UP_DONE = new WeakMap();
 for (const E of [Live, Demo]) {
 const vid = E.uploadVideo, ph = E.uploadPhotos;
 E.uploadVideo = async function (f) { if (!UP_DONE.has(f)) UP_DONE.set(f, await vid.call(this, f)); return UP_DONE.get(f); };
-E.uploadPhotos = async function (files) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f]))[0]); out.push(UP_DONE.get(f)); } return out; };
+E.uploadPhotos = async function (files, plan) { const out = []; for (const f of files) { if (!UP_DONE.has(f)) UP_DONE.set(f, (await ph.call(this, [f], plan))[0]); out.push(UP_DONE.get(f)); } return out; };
 }
 const SB_ON = !!(CONFIG.supabase && CONFIG.supabase.url && CONFIG.supabase.key) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search));
 let SRV = SB_ON ? 'wait' : 'demo', srvWant = null, srvDone; const SRV_READY = new Promise(r => { srvDone = r; });
@@ -4049,7 +4056,7 @@ Object.assign(row, await locRow(f));
 const up = ACC.newPhotos.length ? await Backend.uploadPhotos(ACC.newPhotos) : [];
 row.photos = [...ACC.keptPhotos, ...up]; if (l) row.id = l.id;
 row.video = ACC.newVideo ? await Backend.uploadVideo(ACC.newVideo) : ACC.video;
-row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan]))[0] : ACC.plan;
+row.plan = ACC.newPlan ? (await Backend.uploadPhotos([ACC.newPlan], true))[0] : ACC.plan;
 await Backend.saveListing(row); ACC.editing = null; pubDone('home');
 } catch (ex) { console.warn(ex); b.disabled = false; b.innerHTML = label; err.textContent = 'השליחה נכשלה. בדקו חיבור ונסו שוב.'; err.hidden = false; }
 });
@@ -5132,7 +5139,7 @@ for (const r of UE.rows) { if (!r.number) { err.textContent = 'לכל דירה �
 const live = UE.live; if (live && UE.plans.size && !confirm('תוכנית דירה חדשה צריכה אישור, ולכן הפרויקט ירד מהאתר עד שהמנהל יאשר אותו. לשמור?')) return;
 const btn = $('[data-ue-save]'); btn.disabled = true;
 try {
-for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob]); if (UE.rows[i]) UE.rows[i].plan = url; }
+for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob], true); if (UE.rows[i]) UE.rows[i].plan = url; }
 await Backend.saveUnits(UE.pid, UE.rows.map(({ updated_at, project_id, ...r }) => r)); UE.plans = new Map();
 await openUnitsEditor(UE.pid); loadProjects();
 if (live && !UE.live) {   // הפרויקט חזר לאישור: מעדכנים גם את השורה שלו ברשימה
@@ -5448,7 +5455,7 @@ function priceRange(n) { const step = n >= 2e6 ? 500000 : 250000, lo = Math.floo
 function fcTeaserCard(f) {
 const ph = LISTING_PHOTOS[[...f.id].reduce((a, c) => a + c.charCodeAt(0) * 5, 0) % LISTING_PHOTOS.length];
 return `<article class="fc fc-lock st-${f.status}">
-<div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" onerror="this.remove()"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-lockic"><i class="ti ti-lock"></i>למנויים</span></div>
+<div class="fc-ph"><img src="${imgURL(ph, 640, 66)}" alt="" loading="lazy" data-err="rm"><span class="fc-st">${FC_ST[f.status]}</span><span class="fc-lockic"><i class="ti ti-lock"></i>למנויים</span></div>
 <div class="fc-b">
 <div class="fc-pr"><span class="num">${priceRange(f.sold || f.min)}</span><small>טווח מחיר</small></div>
 <h3 class="fc-blur" aria-label="הכתובת למנויים בלבד">כתובת למנויים</h3><div class="where">${f.city}</div>
@@ -7466,7 +7473,7 @@ else { const l = LISTINGS.find(x => String(x.id) === String(st.id)); if (l) open
 const PH_RE = /_h\.(webp|jpg)(?=$|[?#])/;
 const phUrl = (u, w) => (w >= 1600 || !PH_RE.test(String(u))) ? u : String(u).replace(PH_RE, (_, x) => `_h-${w}.${x}`);
 const phAll = u => PH_RE.test(String(u)) ? [u, phUrl(u, 800), phUrl(u, 400), String(u).replace(PH_RE, '_h-800.jpg'), String(u).replace(PH_RE, '_h-400.jpg')].filter((v, i, a) => a.indexOf(v) === i) : [u];
-const PH_ERR = ' onerror="this.style.display=\'none\'"';
+const PH_ERR = ' data-err="hide"';
 function phImg(u, kind, cls) {
 const c = cls ? ` class="${cls}"` : '';
 if (kind === 'main') return `<img${c} src="${escH(u)}" alt="" decoding="async" fetchpriority="high"${PH_ERR}>`;

@@ -107,9 +107,10 @@ async function toBitmap(file) {
   if (window.createImageBitmap) { try { return await createImageBitmap(file); } catch (e) { /* ננסה בדרך השנייה */ } }
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
 }
-function encode(src, w) {
+function encode(src, w, jpg) {   // jpg: תמיד JPEG
   const sw = src.width, sh = src.height, W = Math.min(w, sw), H = Math.round(W * sh / sw);
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(src, 0, 0, W, H);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); if (jpg) { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); } x.drawImage(src, 0, 0, W, H);   // ב-JPEG אין שקיפות: רקע לבן ולא שחור
+  if (jpg) return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('jpeg')), 'image/jpeg', .8));
   return new Promise(res => cv.toBlob(b => {
     if (b && b.type === 'image/webp') return res(b);
     cv.toBlob(res, 'image/jpeg', .85);

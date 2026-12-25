@@ -15,6 +15,11 @@ import datetime, hashlib, html as H, json, pathlib, re, struct, zlib
 
 # ===== הגדרות =====
 SITE_URL = 'https://arial02626-hash.github.io/nadlan-plus/'   # כתובת האתר המלאה עם / בסוף, למשל 'https://username.github.io/nadlan-plus/'. בלי זה אין sitemap וכתובות קנוניות
+OLD_HOST = 'arial02626-hash.github.io'   # הכתובת הישנה. כש-SITE_URL יוחלף לדומיין: כתובות בלי .html, ומי שמגיע לכתובת הישנה עובר לאותו דף בחדשה (hosting/README.md)
+MOVED = bool(SITE_URL) and OLD_HOST not in SITE_URL
+MOVE_JS = f"<script>if(location.hostname==='{OLD_HOST}')location.replace('{SITE_URL}'+location.pathname.replace(/^\\/[^\\/]*\\/?/,'')+location.search+location.hash)</script>" if MOVED else ''
+def addr(path):   # הכתובת של דף: דף הבית בלי שם קובץ, ובאחסון החדש tel-aviv.html מוגש בכתובת /tel-aviv
+    return '' if path == 'index.html' else re.sub(r'\.html$', '', path) if MOVED else path
 CITY_SLUGS = {'תל אביב-יפו': 'tel-aviv', 'רמת גן': 'ramat-gan', 'גבעתיים': 'givatayim', 'הרצליה': 'herzliya', 'חולון': 'holon', 'בת ים': 'bat-yam',
               'ירושלים': 'jerusalem', 'חיפה': 'haifa', 'פתח תקווה': 'petah-tikva', 'ראשון לציון': 'rishon-lezion', 'נתניה': 'netanya'}
 JS_FILES = ['app0.js', 'app1.js', 'app2.js', 'app3.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js', 'app13.js', 'app14.js', 'app15.js', 'app16.js', 'app17.js', 'app18.js', 'app19.js', 'app20.js', 'app21.js', 'app22.js', 'app23.js', 'app24.js', 'app25.js', 'app26.js', 'app27.js', 'app28.js', 'app29.js', 'app30.js', 'app31.js', 'app32.js', 'app33.js', 'app34.js', 'app35.js', 'app36.js', 'app37.js', 'app38.js', 'app39.js', 'app40.js', 'app41.js', 'app42.js', 'app43.js', 'app44.js', 'app45.js', 'app46.js', 'app47.js', 'app48.js', 'app49.js', 'app50.js', 'app51.js', 'app52.js', 'app53.js', 'app54.js']
@@ -124,15 +129,18 @@ ORG = {"@type": "Organization", "name": "NexIL", "description": "פלטפורמ�
 SOCIAL = {k: v for k, v in json.loads((d / 'social.json').read_text(encoding='utf8')).items() if not k.startswith('_') and v}   # חבילה 3ג
 if SOCIAL: ORG['sameAs'] = list(SOCIAL.values())
 
+def page_data(o):   # הגדרות הדף כנתונים (app0 קורא אותן), לא כקוד: מדיניות האבטחה באחסון חוסמת קוד מוטמע שלא מוכר לה
+    return '<script type="application/json" id="npPage">' + json.dumps(o, ensure_ascii=False).replace('</', '<\\/') + '</script>'
+
 def page(path, title, desc, preset=None, noindex=False, ld_extra=None, lang='he'):
-    url = SITE_URL + ('' if path == 'index.html' else path) if SITE_URL else ''
+    url = SITE_URL + addr(path) if SITE_URL else ''
     ld = {"@context": "https://schema.org", "@graph": [ORG, {"@type": "WebSite", "name": "NexIL", "inLanguage": lang, **({"url": SITE_URL} if SITE_URL else {})}] + (ld_extra or [])}
     e = lambda s: H.escape(s, quote=True)
     head = [
         f'<title>{e(title)}</title>', f'<meta name="description" content="{e(desc)}">',
         '<meta name="robots" content="noindex,follow">' if noindex else '',
         f'<link rel="canonical" href="{url}">' if url else '',
-        (''.join(f'<link rel="alternate" hreflang="{l}" href="{SITE_URL}{"" if p == "index.html" else p}">' for l, p in LANG_PAGES.items())
+        (''.join(f'<link rel="alternate" hreflang="{l}" href="{SITE_URL}{addr(p)}">' for l, p in LANG_PAGES.items())
          + f'<link rel="alternate" hreflang="x-default" href="{SITE_URL}">') if (url and path in LANG_PAGES.values()) else '',
         '<meta name="theme-color" content="#9B5470">',
         f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
@@ -140,15 +148,14 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None, lang='he'
         f'<meta property="og:url" content="{url}">' if url else '',
         f'<meta property="og:image" content="{SITE_URL}assets/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if SITE_URL else '',
     ]
-    preset_js = f'<script>window.NP_PAGE={json.dumps(preset, ensure_ascii=False)};</script>' if preset else ''
-    plang = '' if lang == 'he' else lang   # דף אנגלית/ערבית: השפה קבועה (ונשמרת כבחירה)
+    preset_js = page_data(preset) if preset else ''
     return f'''<!doctype html>
 <html lang="{lang}" dir="{'ltr' if lang == 'en' else 'rtl'}">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">{MOVE_JS}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 {chr(10).join(x for x in head if x)}
-<link rel="icon" href="{fav}">
+<link rel="icon" href="{fav}"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NexIL"><meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -156,7 +163,7 @@ def page(path, title, desc, preset=None, noindex=False, ld_extra=None, lang='he'
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"}}}}</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script>/* 20.12.2026: האם זו האפליקציה (ממסך הבית)? כמו IS_APP ב-app21 — רק באפליקציה יש סרגל תחתון בטלפון */(function(){{var a=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;try{{if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('np_app','1');a=a||sessionStorage.getItem('np_app')==='1'}}catch(e){{}}if(a)document.documentElement.classList.add('is-app');/* הודעת התקנון: עד 31.12.2026, עד שסוגרים אותה (app49) */try{{if(Date.now()<Date.parse('2026-12-31T00:00:00+02:00')&&!localStorage.getItem('nadlanplus_notice_t32'))document.documentElement.classList.add('note-on')}}catch(e){{}}}})();</script>
-<script>/* חבילה 11: שפה — דף השפה (en.html / ar.html), אחרת ?lang=he|en|ar, אחרת מה שנשמר. בשפה שאינה עברית: כיוון, ומילון התרגום נטען מיד, עם ניסיון שני אם השרת לא ענה (הדף מוסתר עד שהוא מתורגם, לכל היותר 3 שניות) */(function(){{var d=document.documentElement,P='{plang}',q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=P||(q&&q[1]);try{{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}}catch(e){{}}if(l!=='en'&&l!=='ar')l='he';window.NP_LANG=l;if(l==='he')return;d.lang=l;d.dir=l==='en'?'ltr':'rtl';d.classList.add('i18n-wait');window.NP_I18N_P=(function g(n){{return fetch('i18n/'+l+'.json?v={I18N_VER}').then(function(r){{return r.ok?r.json():Promise.reject()}}).catch(function(){{return n?new Promise(function(o){{setTimeout(o,500)}}).then(function(){{return g(n-1)}}):null}})}})(1);setTimeout(function(){{d.classList.remove('i18n-wait')}},3000)}})();</script><style>html.i18n-wait body{{visibility:hidden}}</style>
+<script>/* חבילה 11: שפה — דף השפה (en.html / ar.html, לפי ה-lang שבקובץ), אחרת ?lang=he|en|ar, אחרת מה שנשמר. בשפה שאינה עברית: כיוון, ומילון התרגום נטען מיד, עם ניסיון שני אם השרת לא ענה (הדף מוסתר עד שהוא מתורגם, לכל היותר 3 שניות) */(function(){{var d=document.documentElement,P=d.lang==='he'?'':d.lang,q=location.search.match(/[?&]lang=(he|en|ar)(?:&|$)/),l=P||(q&&q[1]);try{{if(l)localStorage.setItem('nadlanplus_lang',l);else l=localStorage.getItem('nadlanplus_lang')}}catch(e){{}}if(l!=='en'&&l!=='ar')l='he';window.NP_LANG=l;if(l==='he')return;d.lang=l;d.dir=l==='en'?'ltr':'rtl';d.classList.add('i18n-wait');window.NP_I18N_P=(function g(n){{return fetch('i18n/'+l+'.json?v={I18N_VER}').then(function(r){{return r.ok?r.json():Promise.reject()}}).catch(function(){{return n?new Promise(function(o){{setTimeout(o,500)}}).then(function(){{return g(n-1)}}):null}})}})(1);setTimeout(function(){{d.classList.remove('i18n-wait')}},3000)}})();</script><style>html.i18n-wait body{{visibility:hidden}}</style>
 <script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('nadlanplus_theme');if(/^(bougainvillea|sea|sunset|indigo)$/.test(t))document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 {preset_js}
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -178,15 +185,15 @@ pages = {'index.html': page('index.html', HOME_T, HOME_D)}
 for _l, _t in I18N_T.items():
     if HOME_T not in _t or HOME_D not in _t: print(f'אזהרה: אין תרגום {_l} לכותרת/לתיאור של דף הבית ({_l}.html בעברית)')
     pages[LANG_PAGES[_l]] = page(LANG_PAGES[_l], _t.get(HOME_T, HOME_T), _t.get(HOME_D, HOME_D), lang=_l)
-city_links = [{'name': c, 'href': CITY_SLUGS[c] + '.html'} for c in cities]
+city_links = [{'name': c, 'href': addr(CITY_SLUGS[c] + '.html')} for c in cities]
 for c in cities:
     slug = CITY_SLUGS[c] + '.html'
-    crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "NexIL", **({"item": SITE_URL} if SITE_URL else {})}, {"@type": "ListItem", "position": 2, "name": c, **({"item": SITE_URL + slug} if SITE_URL else {})}]}
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "NexIL", **({"item": SITE_URL} if SITE_URL else {})}, {"@type": "ListItem", "position": 2, "name": c, **({"item": SITE_URL + addr(slug)} if SITE_URL else {})}]}
     # בזמן גרסת הדגמה: noindex — שגוגל לא יאנדקס מודעות לדוגמה כאילו הן אמיתיות
     pages[slug] = page(slug, f'דירות למכירה ולהשכרה ב{c} | NexIL', f'נכסים למכירה ולהשכרה ב{c}: חיפוש לפי מחיר, חדרים ושכונה, ניתוח מחיר ומחשבוני משכנתא ועלויות — במקום אחד.',
                        preset={'city': c, 'title': f'נכסים ב{c} | NexIL', 'cities': city_links}, noindex=DEMO, ld_extra=[crumbs])
 for _p in LANG_PAGES.values():
-    if _p in pages: pages[_p] = pages[_p].replace('<script src="https://cdnjs', f'<script>window.NP_PAGE={json.dumps({"cities": city_links}, ensure_ascii=False)};</script>\n<script src="https://cdnjs', 1)
+    if _p in pages: pages[_p] = pages[_p].replace('<script src="https://cdnjs', page_data({'cities': city_links}) + '\n<script src="https://cdnjs', 1)
 for name, h in pages.items(): (root / name).write_text(h, encoding='utf8')
 
 # ===== אפליקציה: manifest ו-service worker =====
@@ -200,7 +207,7 @@ manifest = {
     "shortcuts": [{"name": "נכסים", "url": "./#listings"}, {"name": "מחשבונים", "url": "./#insights"}, {"name": "מחשבון תשואה", "url": "./#yield"}]
 }
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf8')
-precache = ['./', 'index.html', f'assets/app.css?v={VER}', f'assets/app.js?v={VER}', 'manifest.webmanifest', 'assets/icons/icon-192.png']
+precache = ['./', f'assets/app.css?v={VER}', f'assets/app.js?v={VER}', 'manifest.webmanifest', 'assets/icons/icon-192.png']
 (root / 'version.json').write_text(json.dumps({'v': VER}), encoding='utf8')   # 20.12.2026: לבדיקת העדכון האוטומטי (app14)
 (root / 'sw.js').write_text((d / 'sw.template.js').read_text(encoding='utf8').replace('__VERSION__', VER).replace('__PRECACHE__', json.dumps(precache)), encoding='utf8')
 
@@ -211,7 +218,7 @@ if not _m or not _m.group(1) or not _m.group(2):
     print('אזהרה: לא נמצאו כתובת ומפתח Supabase ב-src/app1.js, ולכן admin.html לא נבנה.')
     (root / 'admin.html').unlink(missing_ok=True)
 else:
-    (root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
+    (root / 'admin.html').write_text((root / 'src' / 'admin.html').read_text(encoding='utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8">' + MOVE_JS, 1).replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
 
 # ===== חבילה 14: דף נחיתה למודעה (p/?123 · p/?c123), מ-src/p.html. ערכות הצבעים מגיעות מ-style.css =====
 (root / 'p').mkdir(exist_ok=True)
@@ -220,7 +227,7 @@ if not _m or not _m.group(1) or not _m.group(2):
 else:
     _theme = ''.join(re.findall(r'^(?::root,)?\[data-theme=\w+\]\{[^{}]*\}\n?', css, flags=re.M))
     if not _theme: print('אזהרה: לא נמצאו ערכות הצבעים ב-style.css, ולכן דף הנחיתה (p/) בלי צבעים')
-    _land = (d / 'p.html').read_text(encoding='utf8').replace('/*__THEME__*/', _theme).replace('__SITE_URL__', SITE_URL)
+    _land = (d / 'p.html').read_text(encoding='utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8">' + MOVE_JS, 1).replace('/*__THEME__*/', _theme).replace('__SITE_URL__', SITE_URL)
     (root / 'p' / 'index.html').write_text(_land.replace('__SB_URL__', _m.group(1)).replace('__SB_KEY__', _m.group(2)), encoding='utf8')
 
 # ===== גוגל: robots, sitemap, 404 =====
@@ -228,10 +235,10 @@ else:
 sm = root / 'sitemap.xml'
 if SITE_URL:
     today = datetime.date.today().isoformat()
-    urls = [SITE_URL] + [SITE_URL + LANG_PAGES[l] for l in I18N_T] + ([] if DEMO else [SITE_URL + CITY_SLUGS[c] + '.html' for c in cities])
+    urls = [SITE_URL] + [SITE_URL + addr(LANG_PAGES[l]) for l in I18N_T] + ([] if DEMO else [SITE_URL + addr(CITY_SLUGS[c] + '.html') for c in cities])
     sm.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf8')
 elif sm.exists(): sm.unlink()
-(root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | NexIL</title>
+(root / '404.html').write_text('''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">''' + MOVE_JS + '''<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>העמוד לא נמצא | NexIL</title>
 <style>body{font-family:Heebo,system-ui,sans-serif;background:#FCFAF8;color:#2B2326;display:grid;place-content:center;min-height:100vh;margin:0;text-align:center;padding:24px}a{display:inline-block;margin-top:16px;padding:.7em 1.4em;border-radius:999px;background:#9B5470;color:#fff;text-decoration:none;font-weight:700}</style></head>
 <body><h1>העמוד לא נמצא</h1><p>אולי הכתובת השתנתה. אפשר להמשיך מדף הבית.</p><a id="home" href="/">לדף הבית של NexIL</a>
 <script>/* באתר פרויקט ב-GitHub Pages הבית הוא /שם-המאגר/ */var p=location.pathname.split('/').filter(Boolean);if(/github\\.io$/.test(location.hostname)&&p.length)document.getElementById('home').href='/'+p[0]+'/';</script></body></html>

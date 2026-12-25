@@ -312,7 +312,7 @@ async function ueSave() {
   const live = UE.live; if (live && UE.plans.size && !confirm('תוכנית דירה חדשה צריכה אישור, ולכן הפרויקט ירד מהאתר עד שהמנהל יאשר אותו. לשמור?')) return;
   const btn = $('[data-ue-save]'); btn.disabled = true;
   try {
-    for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob]); if (UE.rows[i]) UE.rows[i].plan = url; }
+    for (const [i, blob] of UE.plans) { const [url] = await Backend.uploadPhotos([blob], true); if (UE.rows[i]) UE.rows[i].plan = url; }
     await Backend.saveUnits(UE.pid, UE.rows.map(({ updated_at, project_id, ...r }) => r)); UE.plans = new Map();
     await openUnitsEditor(UE.pid); loadProjects();
     if (live && !UE.live) {   // הפרויקט חזר לאישור: מעדכנים גם את השורה שלו ברשימה

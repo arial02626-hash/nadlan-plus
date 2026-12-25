@@ -695,5 +695,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-25",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: אין חומר חדש ומהימן מ-7 הימים האחרונים; הכתבה האחרונה (קפריסין) פורסמה ב-22.12"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: נתוני הלמ״ס של ספטמבר-אוקטובר כבר כוסו ב-18.12; נתון חדש יפורסם רק בינואר"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: החלטת הריבית האחרונה כוסתה ב-7.12; אין החלטה או נתון משכנתאות חדש מאומת"
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: אין חדשות תכנון חדשות מאומתות מהימים האחרונים; הכתבה האחרונה פורסמה ב-17.12"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

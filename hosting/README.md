@@ -22,11 +22,11 @@
 ## החיבור הראשון (פעם אחת, לפי הסדר)
 
 ### 1. כתובת לבדיקה (אריאל, 5 דקות)
-Cloudflare ← **Workers & Pages** ← **Create application** ← **Import a repository** ← GitHub ← לאשר גישה **רק** ל-`nadlan-plus`.
+Cloudflare ← **Workers & Pages** ← **Create application** ← **GitHub** ← לאשר גישה **רק** ל-`nadlan-plus` (‏Only select repositories) ← לבחור אותו ברשימה.
 - Project name: `nexil` (חייב להיות זהה ל-`name` ב-`wrangler.jsonc`)
 - Build command: `node hosting/pack.mjs`
 - Deploy command: `npx wrangler@4.177.0 deploy`
-- Production branch: `main`. לכבות builds לענפים אחרים.
+- Production branch: `main`. בכל השאר לא נוגעים (יש רק ענף אחד, לכן אין משמעות להגדרות Preview). בסוף: **Save and Deploy**.
 
 אחרי כשתי דקות האתר עובד ב-`https://nexil.<שם החשבון>.workers.dev`. הכתובת הזאת לא נכנסת לגוגל.
 תצוגה מקדימה בודקים שם עם `/_ad/?listing=u<מספר>` ו-`/_ad/p/?<מספר>`, כי הכלל מסעיף 3 קיים רק בדומיין.

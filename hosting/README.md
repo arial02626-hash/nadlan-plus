@@ -21,14 +21,14 @@
 
 ## החיבור הראשון (פעם אחת, לפי הסדר)
 
-### 1. כתובת לבדיקה (אריאל, 5 דקות)
-Cloudflare ← **Workers & Pages** ← **Create application** ← **GitHub** ← לאשר גישה **רק** ל-`nadlan-plus` (‏Only select repositories) ← לבחור אותו ברשימה.
+### 1. כתובת לבדיקה ✅ בוצע ב-26.12.2026: https://nexil.arial02626.workers.dev
+Cloudflare ← **Workers & Pages** ← **Create application** ← **From Git repository** ← **Connect GitHub** ← לאשר גישה **רק** ל-`nadlan-plus` (‏Only select repositories) ← לבחור אותו ברשימה.
 - Project name: `nexil` (חייב להיות זהה ל-`name` ב-`wrangler.jsonc`)
 - Build command: `node hosting/pack.mjs`
 - Deploy command: `npx wrangler@4.177.0 deploy`
-- Production branch: `main`. בכל השאר לא נוגעים (יש רק ענף אחד, לכן אין משמעות להגדרות Preview). בסוף: **Save and Deploy**.
+- **Enable Preview builds** כבוי, כדי שענף עבודה לא יעלה לכתובת ציבורית. **Protect with Cloudflare Access** כבוי. את מפתח הבנייה (`nexil build token`) Cloudflare יוצר ושומר לבד. בסוף: **Deploy**.
 
-אחרי כשתי דקות האתר עובד ב-`https://nexil.<שם החשבון>.workers.dev`. הכתובת הזאת לא נכנסת לגוגל.
+בנייה לוקחת פחות מדקה, והיומן נמצא ב-Deployments. הכתובת הזאת לא נכנסת לגוגל. קישורים שנשלחים במייל (איפוס סיסמה) מובילים עדיין לכתובת הישנה, עד סעיף 4.
 תצוגה מקדימה בודקים שם עם `/_ad/?listing=u<מספר>` ו-`/_ad/p/?<מספר>`, כי הכלל מסעיף 3 קיים רק בדומיין.
 
 ### 2. הדומיין (אריאל)

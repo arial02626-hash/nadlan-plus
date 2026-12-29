@@ -913,5 +913,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-29",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: לא ניתן היה לקרוא את דפי המקור (403 / שגיאה באתר הלמ\"ס) ואין חומר מאומת מ-48 השעות האחרונות"
+   },
+   {
+    "category": "commercial",
+    "status": "not_published",
+    "reason": "skip: לא ניתן היה לקרוא את דפי המקור (403 / שגיאה באתר הלמ\"ס) ואין חומר מאומת מ-48 השעות האחרונות"
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: לא ניתן היה לקרוא את דפי המקור (403 / שגיאה באתר הלמ\"ס) ואין חומר מאומת מ-48 השעות האחרונות"
+   },
+   {
+    "category": "rent",
+    "status": "not_published",
+    "reason": "skip: לא ניתן היה לקרוא את דפי המקור (403 / שגיאה באתר הלמ\"ס) ואין חומר מאומת מ-48 השעות האחרונות"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

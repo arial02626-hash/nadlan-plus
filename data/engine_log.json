@@ -1254,5 +1254,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2026-12-31",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: קפריסין כוסתה ב-22.12; המקורות החדשים על יוון/פורטוגל נחסמו לקריאה ובעלי אינטרס מסחרי"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: נושא מכירות 2026 ושיא 300 אלף כוסה ב-22.12; אין נתוני דצמבר חדשים שנקראו ממקור רשמי"
+   },
+   {
+    "category": "law",
+    "status": "not_published",
+    "reason": "skip: לא נמצא חומר חדש ומאומת מ-48 השעות האחרונות; מקורות מס רכישה ומס שבח נחסמו לקריאה (403) והחומר הזמין ישן (מרץ 2026)"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: נתוני הלמ״ס כוסו ב-18.12 וב-27.12; אין פרסום חדש, וקובץ הלמ״ס לא נקרא"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

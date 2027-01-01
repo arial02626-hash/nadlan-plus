@@ -1285,5 +1285,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2027-01-01",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: קפריסין כוסתה ב-22.12; לא פורסם מדד הרבעון השלישי ב-CBC/CYSTAT ולא נמצא חומר חדש ומאומת"
+   },
+   {
+    "category": "cars",
+    "status": "not_published",
+    "reason": "skip: שוק הרכב ב-2026 כוסה ב-22.12; לא נמצא סיכום שנתי רשמי חדש או נתון דצמבר של משרד התחבורה (תוצאות סותרות בין מקורות)"
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: מדד הלמ״ס (ספטמבר-אוקטובר, פורסם 15.12) כבר כוסה ב-18.12 וב-27.12; נתוני אוקטובר-נובמבר טרם פורסמו"
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: החלטת הריבית האחרונה (3.25%) וסקירת המשכנתאות כוסו ב-7.12 וב-26.12; ההחלטה הבאה ב-4.1.2027"
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]

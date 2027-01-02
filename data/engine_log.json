@@ -1316,5 +1316,36 @@
    "out": 0,
    "searches": 0
   }
+ },
+ {
+  "date": "2027-01-02",
+  "model": "claude-subscription-routine",
+  "results": [
+   {
+    "category": "abroad",
+    "status": "not_published",
+    "reason": "skip: קפריסין כוסתה ב-22.12; לא נמצא חומר חדש ממקור ראשוני שנקרא בפועל."
+   },
+   {
+    "category": "market",
+    "status": "not_published",
+    "reason": "skip: אין נתון חדש: מדד הלמ״ס הבא (נובמבר–דצמבר) יפורסם באמצע ינואר, והמדד האחרון כבר כוסה ב-18.12."
+   },
+   {
+    "category": "mortgage",
+    "status": "not_published",
+    "reason": "skip: אין חומר חדש: נתוני המשכנתאות לנובמבר כוסו ב-26.12, נתוני דצמבר יתפרסמו בהמשך ינואר, והחלטת הריבית הבאה טרם התקבלה."
+   },
+   {
+    "category": "new",
+    "status": "not_published",
+    "reason": "skip: אין נתון חדש: מכירות ומלאי הדירות החדשות כבר כוסו ב-27.12, והפרסום הבא של הלמ״ס עוד לא יצא."
+   }
+  ],
+  "usage": {
+   "in": 0,
+   "out": 0,
+   "searches": 0
+  }
  }
 ]
